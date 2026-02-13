@@ -12,9 +12,10 @@
   "app": {
     "windows": [
       {
-        "title": "calendar-app",
-        "width": 800,
-        "height": 600
+        "label": "main",
+        "visible": false,
+        "decorations": true,
+        "skipTaskbar": false
       }
     ],
     "security": {

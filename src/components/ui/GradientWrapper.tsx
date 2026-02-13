@@ -1,0 +1,125 @@
+import React, { useEffect, useState, useRef } from 'react';
+
+type GradientBorderVariant = 'linear' | 'rotate';
+
+interface GradientBorderWrapperProps {
+  children: React.ReactNode;
+  padding?: string;
+  rounding?: string;
+  className?: string;
+  colors?: readonly string[];
+  variant?: GradientBorderVariant;
+}
+
+export const GradientBorderWrapper: React.FC<GradientBorderWrapperProps> = ({
+  children,
+  padding = 'p-[2px]',
+  rounding = 'rounded-lg',
+  className = '',
+  colors = ['#FF0055', '#FF6A00', '#FFD300', '#00FFAA', '#00AAFF'],
+  variant = 'linear',
+}) => {
+  if (variant === 'rotate') {
+    return (
+      <GradientBorderWrapperRotate className={className} padding={padding} rounding={rounding} colors={colors}>
+        {children}
+      </GradientBorderWrapperRotate>
+    );
+  }
+
+  return (
+    <div className={`relative border border-black ${padding} ${rounding} ${className}`}>
+      <div 
+        className={`absolute ${rounding} inset-0`}
+        style={{
+          background: `linear-gradient(${colors.join(', ')})`,
+        }}
+      />
+      <div className="relative z-10">
+        {children}
+      </div>
+    </div>
+  );
+};
+
+export const GradientBorderWrapperRotate: React.FC<GradientBorderWrapperProps> = ({
+  children,
+  padding = 'p-[2px]',
+  rounding = 'rounded-lg',
+  className = '',
+  colors = ['#FF0055', '#FF6A00', '#FFD300', '#00FFAA', '#00AAFF'],
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerDimensions, setContainerDimensions] = useState({ width: 0, height: 0 });
+  const [backgroundSize, setBackgroundSize] = useState('0%')
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const updateDimensions = () => {
+      const { width, height } = containerRef.current!.getBoundingClientRect();
+      setContainerDimensions({ width, height });
+    };
+
+    updateDimensions();
+
+    const resizeObserver = new ResizeObserver(updateDimensions);
+    resizeObserver.observe(containerRef.current);
+
+    return () => resizeObserver.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (containerDimensions.width === 0 || containerDimensions.height === 0) {
+      setBackgroundSize('100%')
+      return;
+    } 
+
+    const diagonal = Math.sqrt(containerDimensions.width ** 2 + containerDimensions.height ** 2);
+    const scale = diagonal / Math.min(containerDimensions.width, containerDimensions.height);
+    const bgSize = `${scale * 100}%`;
+    setBackgroundSize(bgSize);
+  }, [containerDimensions])
+
+  const createGradient = () => {
+    if (colors.length < 2) return colors[0];
+    
+    const numColors = colors.length;
+    const segment = 100 / numColors;
+    
+    let gradientStops = [];
+
+    for (let i = 0; i <= numColors; i++) {
+      const colorIndex = i % numColors;
+      const position = i * segment;
+      gradientStops.push(`${colors[colorIndex]} ${position}%`);
+    }
+    
+    gradientStops.push(`${colors[0]} 100%`);
+    
+    return `conic-gradient(from 0deg at 50% 50%, ${gradientStops.join(', ')})`;
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className={`relative border border-black overflow-hidden ${padding} ${rounding} ${className}`}
+    >
+      <div 
+        className="absolute"
+        style={{
+          background: createGradient(),
+          animation: 'rotate 2s linear infinite',
+          transformOrigin: 'center center',
+          width: backgroundSize,
+          height: backgroundSize,
+          top: `calc(50% - ${backgroundSize} / 2)`,
+          left: `calc(50% - ${backgroundSize} / 2)`,
+        }}
+      />  
+      <div className="relative z-10">
+        {children}
+      </div>
+    </div>
+  );
+};
