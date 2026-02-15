@@ -82,11 +82,12 @@ pub fn seed_reference_data(app: tauri::AppHandle) -> Result<(), String> {
 
     // A few example categories.
     let categories = [
-        ("Exploration", "#FF6B6B"),
-        ("Main Stroy", "#4ECDC4"),
-        ("Side Story", "#FFD93D"),
-        ("Combat", "#FFD93D"),
-        ("Other", "#FFD93D"),
+        ("Exploration", "#4CAF50"),
+        ("Main Story", "#FFB347"),
+        ("Side Story", "#87CEEB"),
+        ("Combat", "#DC143C"),
+        ("Events", "#6A0DAD"),
+        ("Other", "#9E9E9E")
     ];
 
     for (name, color) in categories {
