@@ -62,9 +62,7 @@ function App() {
     const newTask = {
       title: "New Task",
       description: "",
-      due_date: new Date().toISOString().split('T')[0],
-      category_id: 1,
-      genre_id: 2
+      due_date: new Date().toISOString().split('T')[0]
     };
   
     try {
