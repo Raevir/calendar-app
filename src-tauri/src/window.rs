@@ -9,6 +9,6 @@ pub fn setup_window(app: &tauri::App) -> tauri::Result<()> {
             let _ = window_clone.hide();
         }
     });
-    
+
     Ok(())
 }

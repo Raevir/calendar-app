@@ -25,8 +25,8 @@ pub fn create_tray(app: &tauri::App) -> tauri::Result<()> {
                 app.exit(0);
             }
             _ => {}
-        }) 
+        })
         .build(app)?;
-    
+
     Ok(())
 }
