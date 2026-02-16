@@ -2,7 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { TaskGenre } from "../../types";
 import { Button } from "../ui/Button";
-import { FaPlus, FaX, FaTrash } from "react-icons/fa6";
+import { 
+  FaPlus,
+  FaXmark,
+  FaTrash
+} from "react-icons/fa6";
 
 interface GenresModalProps {
   genres: TaskGenre[];
@@ -203,7 +207,7 @@ export function GenresModal({
         onClick={hideModal}
         className="absolute top-8 right-8 text-gray-400 hover:text-white"
       >
-        <FaX className="w-5 h-5" />
+        <FaXmark className="w-5 h-5" />
       </button>
     </div>
   );
