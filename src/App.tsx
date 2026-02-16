@@ -61,12 +61,10 @@ function App() {
   const createTask = async () => {
     const newTask = {
       title: "New Task",
-      description: "",
-      due_date: new Date().toISOString().split('T')[0]
+      due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
     };
   
     try {
-      console.log('invoking')
       const createdTask = await invoke<Task>("create_task", { dto: newTask });
       
       setTasks(prevTasks => [...prevTasks, createdTask]);
