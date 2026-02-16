@@ -1,9 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Task, TaskCategory, TaskGenre } from "../../types";
 import { Button } from '../ui/Button';
-import { FaCalendarCheck, FaCalendarXmark } from 'react-icons/fa6';
+import { ToastContext } from "./ToastProvider";
+import { 
+  FaCalendarCheck, 
+  FaCalendarXmark,
+  FaTrash
+ } from 'react-icons/fa6';
 
 interface TaskCardProps {
   initialTask: Task
@@ -20,36 +25,84 @@ export function TaskCard({
 }: TaskCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [task, setTask] = useState(initialTask);
+  const [localDate, setLocalDate] = useState(task.due_date?.split('T')[0] || '');
+  const { showToast } = useContext(ToastContext);
 
   const handleSave = async () => {
-    setIsEditing(false);
-    
+
     try {
       const updateDto = {
         id: task.id,
         title: task.title,
         description: task.description || null,
-        due_date: task.due_date || null,
-        completed_date: task.completed_date || null,
+        due_date: localDate || null,
         category_id: task.category?.id || null,
         genre_id: task.genre?.id || null
       };
-  
+
       const updatedTask = await invoke<Task>("update_task", { dto: updateDto });
-      
+
+      setTask(updatedTask);
       setTasks(allTasks => {
-        return allTasks.map(sTask =>
-          sTask.id === updatedTask.id ? updatedTask : sTask
+        return allTasks.map(t =>
+          t.id === updatedTask.id ? updatedTask : t
         );
       });
+
+      showToast('Task updated successfully', { type: 'success' });
+      setIsEditing(false);
     } catch (error) {
-      console.error("Failed to update task:", error);
+      showToast(`Failed to update task: ${error}`, { type: 'error', persistent: true });
     }
   };
+
+  const handleDelete = async() => {
+    try {
+      if (!confirm(`Are you sure you want to delete the task: ${task.title}?`)) {
+        return;
+      }
+  
+      await invoke<Task>("delete_task", { id: task.id });
+
+      setTasks(allTasks => {
+        return allTasks.filter(t => t.id !== task.id);
+      });
+
+      showToast('Task deleted successfully', { type: 'success' });
+      setIsEditing(false);
+    } catch (error) {
+      showToast(`Failed to delete task: ${error}`, { type: 'error', persistent: true });
+    }
+  }
 
   const handleCancel = () => {
     setTask(initialTask);
     setIsEditing(false);
+  };
+
+  const handleComplete = async () => {
+    try {
+      const newCompletedValue = !task.completed;
+
+      const updateDto = {
+        id: task.id,
+        completed: newCompletedValue
+      };
+
+      const updatedTask = await invoke<Task>("update_task", { dto: updateDto });
+
+      setTask(updatedTask);
+      setTasks(allTasks => {
+        return allTasks.map(t =>
+          t.id === updatedTask.id ? updatedTask : t
+        );
+      });
+
+      showToast(`Task marked as ${newCompletedValue ? 'completed' : 'incomplete'}`, { type: 'success' });
+
+    } catch (error) {
+      showToast(`Failed to toggle task completion: ${error}`, { type: 'error', persistent: true });
+    }
   };
 
   const isPastDue = (dueDate?: string) => {
@@ -71,7 +124,6 @@ export function TaskCard({
     return diffDays <= 3;
   };
   
-  // Determine variant and colors
   const hasMissingInfo = !task.category || !task.genre;
   const pastDue = isPastDue(task.due_date);
 
@@ -81,7 +133,6 @@ export function TaskCard({
     isDueSoon(task.due_date);
 
   const variant = needsAttention ? "rotate" : "linear";
-  
   
   const colors = pastDue ? ['#F43F5E', '#E11D48', '#9F1239']
       : hasMissingInfo ? ['#4F46E5', '#7E22CE', '#831843']
@@ -205,7 +256,7 @@ export function TaskCard({
                 <option value="">None</option>
                 {genres.map(gen => (
                   <option key={gen.id} value={gen.id}>
-                    {gen.icon} {gen.name}
+                    {gen.name}
                   </option>
                 ))}
               </select>
@@ -220,8 +271,8 @@ export function TaskCard({
             {isEditing ? (
               <input
                 type='date'
-                value={task.due_date?.split('T')[0] || ''}
-                onChange={(e) => setTask({ ...task, due_date: e.target.value })}
+                value={localDate}
+                onChange={(e) => setLocalDate(e.target.value)}
                 className='bg-gray-800 text-white text-xs px-2 py-1 rounded'
               />
             ): (
@@ -229,23 +280,26 @@ export function TaskCard({
                 Due: {task.due_date}
               </span>
             )}
+
+            {/* Delete Task Button */}
+            {isEditing && (
+              <Button
+                onClick={handleDelete}
+                color='error'
+                size='sm'
+              >
+                <FaTrash />
+              </Button>
+            )}
+
             {/* Completion Toggle */}
             <Button
-              onClick={() => {
-                 if (!isEditing) {
-                   setTask({
-                    ...task,
-                    completed_date: task.completed_date
-                      ? undefined
-                      : new Date().toISOString()
-                  });
-                }
-              }}
+              onClick={handleComplete}
               disabled={isEditing}
-              color={task.completed_date ? 'success' : 'info'}
+              color={task.completed ? 'success' : 'info'}
               size='sm'
             >
-              {task.completed_date ? (
+              {task.completed ? (
                 <FaCalendarCheck/>
               ) : (
                 <FaCalendarXmark/>
