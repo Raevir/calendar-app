@@ -16,7 +16,7 @@ export interface Task {
   title: string
   description?: string
   due_date?: string
-  completed_date?: string
+  completed?: boolean
   category?: TaskCategory
   genre?: TaskGenre
 }
