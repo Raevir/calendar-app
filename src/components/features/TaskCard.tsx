@@ -1,13 +1,20 @@
 import { invoke } from "@tauri-apps/api/core";
+import { toLocal, formatDisplay, getRelativeTime } from "../../lib/time";
 import { useContext, useState } from 'react';
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Task, TaskCategory, TaskGenre } from "../../types";
 import { Button } from '../ui/Button';
+import DurationInput from '../input/DurationInput';
 import { ToastContext } from "./ToastProvider";
-import { 
+import {
+  FaPenToSquare,
+  FaSquarePen,
+  FaClock,
+  FaCalendar,
   FaCalendarCheck, 
   FaCalendarXmark,
-  FaTrash
+  FaTrash,
+  FaPencil
  } from 'react-icons/fa6';
 
 interface TaskCardProps {
@@ -25,7 +32,9 @@ export function TaskCard({
 }: TaskCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [task, setTask] = useState(initialTask);
-  const [localDate, setLocalDate] = useState(task.due_date?.split('T')[0] || '');
+  const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('relative');
+  const [localDate, setLocalDate] = useState(task.due_datetime ? toLocal(task.due_datetime) : '');
+
   const { showToast } = useContext(ToastContext);
 
   const handleSave = async () => {
@@ -35,7 +44,7 @@ export function TaskCard({
         id: task.id,
         title: task.title,
         description: task.description || null,
-        due_date: localDate || null,
+        due_datetime: localDate || null,
         category_id: task.category?.id || null,
         genre_id: task.genre?.id || null
       };
@@ -125,12 +134,12 @@ export function TaskCard({
   };
   
   const hasMissingInfo = !task.category || !task.genre;
-  const pastDue = isPastDue(task.due_date);
+  const pastDue = isPastDue(task.due_datetime);
 
   const needsAttention =
     hasMissingInfo ||
-    isPastDue(task.due_date) ||
-    isDueSoon(task.due_date);
+    isPastDue(task.due_datetime) ||
+    isDueSoon(task.due_datetime);
 
   const variant = needsAttention ? "rotate" : "linear";
   
@@ -145,25 +154,6 @@ export function TaskCard({
       colors={colors}
     >
       <div className={`flex flex-col relative group text-white bg-black p-4 rounded-lg w-[300px] h-[300px]`}>
-        {/* Edit/Save buttons */}
-        <div className="absolute top-4 right-4 flex flex-col opacity-0 group-hover:opacity-100 transition-opacity">
-          {!isEditing ? (
-            <Button onClick={() => setIsEditing(true)} color='info' size='sm' className='h-16 w-16 rounded-none'>
-              Edit
-            </Button>
-          ) : (
-            <>
-              <Button onClick={handleSave} color='success' size='sm' className='h-8 w-16 rounded-none'>
-                Save
-              </Button>
-              
-              <Button onClick={handleCancel} color='info' size='sm' className='h-8 w-16 rounded-none'>
-                Cancel
-              </Button>
-            </>
-          )}
-        </div>
-
         {/* Header */}
         <div className="flex justify-between items-start">
           {isEditing ? (
@@ -187,12 +177,11 @@ export function TaskCard({
 
         {/* Description */}
         {isEditing ? (
-          <textarea
+          <input
             value={task.description || ''}
             onChange={(e) => setTask({ ...task, description: e.target.value })}
             className='bg-gray-800 text-white px-2 py-1 rounded text-sm mt-2 w-full'
             placeholder='Add description...'
-            rows={3}
           />
         ) : (
           task.description && (
@@ -205,39 +194,38 @@ export function TaskCard({
         {/* Category & Genre Selectors */}
         <div className="flex flex-col gap-2 mt-auto">
           {/* Category Select */}
-          <div className="flex justify-center w-full gap-2">
-              {isEditing ? (
-                <>
-                  <span className="text-xs text-gray-400 w-16">Category:</span>
-                  <select
-                    value={task.category?.id || ''}
-                    onChange={(e) => {
-                      const categoryId = parseInt(e.target.value);
-                      const category = categories.find(c => c.id === categoryId);
-                      setTask({ ...task, category });
-                    }}
-                    className="bg-gray-800 text-white text-xs px-2 py-1 rounded flex-1"
-                  >
-                    <option value="">None</option>
-                    {categories.map(cat => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              ) : (
-                <span 
-                  className="text-xs px-2 py-1 rounded-full"
-                  style={{ 
-                    backgroundColor: task.category?.color + '20',
-                    color: task.category?.color,
-                    border: `1px solid ${task.category?.color}40`
+          <div className="flex justify-end w-full gap-2">
+            {isEditing ? (
+              <>
+                <span className="text-xs text-gray-400 w-16">Category:</span>
+                <select
+                  value={task.category?.id || ''}
+                  onChange={(e) => {
+                    const categoryId = parseInt(e.target.value);
+                    const category = categories.find(c => c.id === categoryId);
+                    setTask({ ...task, category });
                   }}
+                  className="bg-gray-800 text-white text-xs px-2 py-1 rounded flex-1"
                 >
-                  {task.category?.name || 'Uncategorized'}
-                </span>
-              )}
+                  <option value="">None</option>
+                  {categories.map(cat => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : (
+              <span 
+                className="text-xs text-gray-200 px-2 py-1 rounded"
+                style={{ 
+                  backgroundColor: task.category?.color + '30',
+                  border: `1px solid ${task.category?.color}60`
+                }}
+              >
+                {task.category?.name || 'Uncategorized'}
+              </span>
+            )}
           </div>
 
           {/* Genre Select */}
@@ -265,46 +253,108 @@ export function TaskCard({
         </div>
 
         {/* Footer */}
-        <div className="mt-4 pt-4 border-t border-gray-800">
-          <div className="flex justify-between items-center">
-            {/* Due Date */}
-            {isEditing ? (
-              <input
-                type='date'
-                value={localDate}
-                onChange={(e) => setLocalDate(e.target.value)}
-                className='bg-gray-800 text-white text-xs px-2 py-1 rounded'
-              />
-            ): (
-              <span className='text-xs text-gray-400'>
-                Due: {task.due_date}
-              </span>
-            )}
+        <div className="mt-2 pt-2 border-t border-gray-800">
+          <div className="flex flex-col gap-2">
+            {/* Upper Bar */}
+            <div className="grid grid-cols-4 gap-4">
+              {/* Display mode toggle */}
+              <div className='col-span-1 flex justify-center items-center'>
+                <Button
+                  onClick={() => setDateDisplayMode(dateDisplayMode === 'datetime' ? 'relative' : 'datetime')}
+                  color='info'
+                  size='sm'
+                >
+                  {dateDisplayMode === 'datetime'
+                    ? <FaClock /> 
+                    : <FaCalendar />
+                  }
+                </Button>
+              </div>
 
-            {/* Delete Task Button */}
-            {isEditing && (
-              <Button
-                onClick={handleDelete}
-                color='error'
-                size='sm'
-              >
-                <FaTrash />
-              </Button>
-            )}
+              {/* Due Date */}
+              <div className={`col-span-3 flex justify-end ${isEditing ? 'mr-2' : 'mr-3'} items-center`}>
+                {isEditing ? (
+                  dateDisplayMode === 'datetime' ? (
+                    <input
+                      type='datetime-local'
+                      value={localDate}
+                      onChange={(e) => setLocalDate(e.target.value)}
+                      className='bg-gray-800 text-white text-xs px-2 py-1 rounded'
+                    />
+                  ) : (
+                    <DurationInput
+                      value={localDate}
+                      onChange={(utcString) => setLocalDate(utcString)}
+                    />
+                  )
+                ) : (
+                  task.due_datetime && (
+                    <span className='text-xs text-gray-400'>
+                      {dateDisplayMode === 'datetime' 
+                        ? formatDisplay(task.due_datetime)
+                        : getRelativeTime(task.due_datetime)
+                      }
+                    </span>
+                  )
+                )}
+              </div>
+            </div>
 
-            {/* Completion Toggle */}
-            <Button
-              onClick={handleComplete}
-              disabled={isEditing}
-              color={task.completed ? 'success' : 'info'}
-              size='sm'
-            >
-              {task.completed ? (
-                <FaCalendarCheck/>
-              ) : (
-                <FaCalendarXmark/>
-              )}
-            </Button>
+            {/* Lower Bar */}
+            <div className="grid grid-cols-4 gap-4">
+              {/* Edit Task Button */}
+              <div className='col-span-1 flex justify-center items-center'>
+                <Button
+                  onClick={() => {
+                    if (!isEditing) setIsEditing(true);
+                    else handleCancel();
+                  }}
+                  color='info'
+                  size='sm'
+                >
+                  {isEditing
+                    ? <FaSquarePen />
+                    : <FaPenToSquare />
+                  }
+                </Button>
+              </div>
+
+              {/* Save Task Button */}
+              <div className={`flex justify-center items-center ${isEditing ? '' : 'invisible'} col-span-1`}>
+                <Button
+                  onClick={handleSave}
+                  color='success'
+                  size='sm'
+                >
+                  <FaPencil />
+                </Button>
+              </div>
+
+              {/* Delete Task Button */}
+              <div className={`flex justify-center items-center ${isEditing ? '' : 'invisible'} col-span-1`}>
+                <Button
+                  onClick={handleDelete}
+                  color='error'
+                  size='sm'
+                >
+                  <FaTrash />
+                </Button>
+              </div>
+
+              {/* Completion Toggle */}
+              <div className='col-span-1 flex justify-center items-center'>
+                <Button
+                  onClick={handleComplete}
+                  color={task.completed ? 'success' : 'info'}
+                  size='sm'
+                >
+                  {task.completed
+                    ? <FaCalendarCheck/>
+                    : <FaCalendarXmark/>
+                  }
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
