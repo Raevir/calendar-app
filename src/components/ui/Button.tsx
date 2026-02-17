@@ -18,7 +18,7 @@ export function Button({
     primary: 'bg-linear-to-r from-sky-700 to-indigo-800 hover:from-sky-800 hover:to-indigo-900',
     secondary: 'bg-linear-to-r from-purple-700 to-pink-800 hover:from-purple-800 hover:to-pink-900',
     success: 'bg-linear-to-r from-green-700 to-emerald-800 hover:from-green-800 hover:to-emerald-900',
-    info: 'bg-linear-to-r from-gray-800 to-stone-800 hover:from-gray-900 hover:to-stone-900',
+    info: 'bg-linear-to-r from-gray-800 to-stone-800 hover:from-gray-700 hover:to-stone-700',
     warning: 'bg-linear-to-r from-orange-700 to-amber-800 hover:from-orange-800 hover:to-amber-900',
     error: 'bg-linear-to-r from-red-600 to-rose-700 hover:from-red-800 hover:to-rose-900'
   };
