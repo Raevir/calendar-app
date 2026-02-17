@@ -46,7 +46,7 @@ pub struct UpdateTaskDto {
     pub id: i64,
     pub title: Option<String>,
     pub description: Option<String>,
-    pub due_date: Option<String>,
+    pub due_datetime: Option<String>,
     pub completed: Option<bool>,
     pub category_id: Option<i64>,
     pub genre_id: Option<i64>,
@@ -248,7 +248,7 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
                 t.id,
                 t.title,
                 t.description,
-                t.due_date,
+                t.due_datetime,
                 t.completed,
                 t.created_at,
                 c.id,
@@ -261,7 +261,7 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
             FROM tasks t
             LEFT JOIN task_categories c ON t.category_id = c.id
             LEFT JOIN task_genres g ON t.genre_id = g.id
-            ORDER BY t.due_date IS NULL, t.due_date, t.created_at
+            ORDER BY t.due_datetime IS NULL, t.due_datetime, t.created_at
             "#,
         )
         .map_err(|e| e.to_string())?;
@@ -293,7 +293,7 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
                 id: row.get(0)?,
                 title: row.get(1)?,
                 description: row.get(2)?,
-                due_date: row.get(3)?,
+                due_datetime: row.get(3)?,
                 completed: row.get(4)?,
                 created_at: row.get(5)?,
                 category,
@@ -320,15 +320,14 @@ pub fn create_task(app: tauri::AppHandle, dto: CreateTaskDto) -> Result<Task, St
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
     tx.execute(
-        "INSERT INTO tasks (category_id, genre_id, title, description, due_date, created_at) 
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO tasks (category_id, genre_id, title, description, due_datetime) 
+         VALUES (?1, ?2, ?3, ?4, ?5)",
         params![
             dto.category_id,
             dto.genre_id,
             dto.title,
             dto.description,
-            dto.due_date,
-            now,
+            due_datetime_utc,
         ],
     )
     .map_err(|e| e.to_string())?;
@@ -382,11 +381,6 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
         params.push(description as &dyn ToSql);
     }
 
-    if let Some(due_date) = &dto.due_date {
-        updates.push("due_date = ?");
-        params.push(due_date as &dyn ToSql);
-    }
-
     if let Some(completed) = &dto.completed {
         updates.push("completed = ?");
         params.push(completed as &dyn ToSql);
@@ -417,7 +411,7 @@ fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, St
                 t.id,
                 t.title,
                 t.description,
-                t.due_date,
+                t.due_datetime,
                 t.completed,
                 t.created_at,
                 c.id,
@@ -462,7 +456,7 @@ fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, St
                 id: row.get(0)?,
                 title: row.get(1)?,
                 description: row.get(2)?,
-                due_date: row.get(3)?,
+                due_datetime: row.get(3)?,
                 completed: row.get(4)?,
                 created_at: row.get(5)?,
                 category,

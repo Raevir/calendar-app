@@ -42,7 +42,7 @@ pub fn init_db(app: &tauri::App) -> Result<(), rusqlite::Error> {
             genre_id INTEGER,
             title TEXT NOT NULL,
             description TEXT,
-            due_date TEXT,
+            due_datetime TEXT,
             completed INTEGER DEFAULT 0,
             created_at TEXT NOT NULL DEFAULT (datetime('now')),
             FOREIGN KEY (category_id) REFERENCES task_categories(id),

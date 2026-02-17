@@ -7,7 +7,7 @@ use tauri_plugin_notification::NotificationExt;
 pub struct DueTask {
     pub id: i64,
     pub title: String,
-    pub due_date: String,
+    pub due_datetime: String,
     pub days_until_due: i64
 }
 
