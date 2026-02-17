@@ -15,7 +15,7 @@ export function Header({
   return (
     <header className="bg-black/50 backdrop-blur-sm border-b border-gray-800 px-6 py-4">
       <div className="flex justify-between items-center">
-        <h1 className="text-xl font-bold text-white">A</h1>
+        <h1 className="text-xl font-bold text-white">Calendar App</h1>
           
         <div className="flex gap-3">
           <Button
