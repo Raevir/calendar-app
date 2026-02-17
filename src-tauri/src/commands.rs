@@ -1,9 +1,7 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-
 use crate::db;
+use crate::datetime;
 use rusqlite::{params, Connection, ToSql};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
 
 #[derive(Serialize)]
 pub struct TaskCategory {
@@ -27,7 +25,7 @@ pub struct Task {
     pub genre: Option<TaskGenre>,
     pub title: String,
     pub description: Option<String>,
-    pub due_date: Option<String>,
+    pub due_datetime: Option<String>,
     pub completed: Option<bool>,
     pub created_at: String,
 }
@@ -36,7 +34,7 @@ pub struct Task {
 pub struct CreateTaskDto {
     pub title: String,
     pub description: Option<String>,
-    pub due_date: Option<String>,
+    pub due_datetime: Option<String>,
     pub category_id: Option<i64>,
     pub genre_id: Option<i64>,
 }
@@ -54,13 +52,13 @@ pub struct UpdateTaskDto {
 }
 
 #[tauri::command]
-pub fn get_available_icons(_app: tauri::AppHandle) -> Result<Vec<String>, String> {
+pub fn get_available_icons(app: tauri::AppHandle) -> Result<Vec<String>, String> {
     let mut icons = Vec::new();
 
     #[cfg(debug_assertions)]
     {
-        let dev_path = PathBuf::from("../public/icons");
-        println!("Dev mode: reading from {:?}", dev_path);
+        let dev_path = std::path::PathBuf::from("../public/icons");
+        println!("Dev mode: reading icons from {:?}", dev_path);
 
         if dev_path.exists() {
             if let Ok(entries) = std::fs::read_dir(dev_path) {
@@ -79,10 +77,10 @@ pub fn get_available_icons(_app: tauri::AppHandle) -> Result<Vec<String>, String
 
     #[cfg(not(debug_assertions))]
     {
-        let mut prod_path = app.path().app_data_dir().map_err(|e| e.to_string())?;
+        let mut prod_path = tauri::Manager::path(&app).app_data_dir().map_err(|e: tauri::Error| e.to_string())?;
         prod_path.push("icons");
 
-        println!("Production mode: reading from {:?}", prod_path);
+        println!("Production mode: reading icons from {:?}", prod_path);
 
         if prod_path.exists() {
             if let Ok(entries) = std::fs::read_dir(prod_path) {
@@ -315,10 +313,10 @@ pub fn create_task(app: tauri::AppHandle, dto: CreateTaskDto) -> Result<Task, St
     let db_path = db::get_db_path(&app);
     let mut conn = Connection::open(db_path).map_err(|e| e.to_string())?;
 
-    let now = chrono::Local::now().to_rfc3339();
-
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
+    let due_datetime_utc = datetime::parse_frontend_datetime(dto.due_datetime)?;
+    
     tx.execute(
         "INSERT INTO tasks (category_id, genre_id, title, description, due_datetime) 
          VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -360,6 +358,13 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
 
     let mut updates = Vec::new();
     let mut params: Vec<&dyn ToSql> = Vec::new();
+
+    let due_datetime_utc = datetime::parse_frontend_datetime(dto.due_datetime)?;
+
+    if due_datetime_utc.is_some() {
+        updates.push("due_datetime = ?");
+        params.push(&due_datetime_utc);
+    }
 
     if let Some(category_id) = &dto.category_id {
         updates.push("category_id = ?");

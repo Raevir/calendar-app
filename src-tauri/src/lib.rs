@@ -1,4 +1,5 @@
 mod commands;
+mod datetime;
 mod notification;
 mod db;
 mod tray;
