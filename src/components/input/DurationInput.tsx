@@ -36,22 +36,28 @@ export default function DurationInput({
     
     const now = new Date();
     const target = new Date(value);
-    const diffMs = target.getTime() - now.getTime();
-
-    if (diffMs <= 0) {
-      setDays(0);
-      setHours(0);
-      setMinutes(0);
-    } else {
-      const totalMinutes = Math.floor(diffMs / (1000 * 60));
-      const newDays = Math.floor(totalMinutes / (60 * 24));
-      const newHours = Math.floor((totalMinutes % (60 * 24)) / 60);
-      const newMinutes = totalMinutes % 60;
-      
-      setDays(newDays);
-      setHours(newHours);
-      setMinutes(newMinutes);
+    
+    const nowDate = new Date(now);
+    nowDate.setHours(0, 0, 0, 0);
+    const targetDate = new Date(target);
+    targetDate.setHours(0, 0, 0, 0);
+    
+    const dayDiff = Math.round((targetDate.getTime() - nowDate.getTime()) / (1000 * 60 * 60 * 24));
+    
+    const targetTime = target.getHours() * 60 + target.getMinutes();
+    const nowTime = now.getHours() * 60 + now.getMinutes();
+    
+    let totalMinutes = targetTime - nowTime;
+    let finalDays = dayDiff;
+    
+    if (totalMinutes < 0) {
+      finalDays -= 1;
+      totalMinutes += 24 * 60;
     }
+    
+    setDays(finalDays);
+    setHours(Math.floor(totalMinutes / 60));
+    setMinutes(totalMinutes % 60);
   }, []);
 
   // Update input fields when internal state changes
@@ -82,7 +88,6 @@ export default function DurationInput({
     const day = String(targetDate.getDate()).padStart(2, '0');
     const hours = String(targetDate.getHours()).padStart(2, '0');
     const minutes = String(targetDate.getMinutes()).padStart(2, '0');
-    console.log(`${year}-${month}-${day}T${hours}:${minutes}`)
     onChange(`${year}-${month}-${day}T${hours}:${minutes}`);
   };
 

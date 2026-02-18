@@ -30,20 +30,38 @@ export function formatDisplay(utcDateTime: string): string {
 export function getRelativeTime(utcDateTime: string): string {
   const due = new Date(utcDateTime + ' UTC');
   const now = new Date();
-  const diffMs = due.getTime() - now.getTime();
-  const absMs = Math.abs(diffMs);
-
-  const days = Math.floor(absMs / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((absMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-  const minutes = Math.floor((absMs % (1000 * 60 * 60)) / (1000 * 60));
-
-  if (diffMs < 0) {
-      if (days > 0) return `Overdue by ${days}d ${hours}h`;
-      if (hours > 0) return `Overdue by ${hours}h ${minutes}m`;
-      return `Overdue by ${minutes}m`;
-  } else {
-      if (days > 0) return `Due in ${days}d ${hours}h`;
-      if (hours > 0) return `Due in ${hours}h ${minutes}m`;
-      return `Due in ${minutes}m`;
+  
+  const nowDate = new Date(now);
+  nowDate.setHours(0, 0, 0, 0);
+  const dueDate = new Date(due);
+  dueDate.setHours(0, 0, 0, 0);
+  
+  const dayDiff = Math.round((dueDate.getTime() - nowDate.getTime()) / (1000 * 60 * 60 * 24));
+  
+  const dueTime = due.getHours() * 60 + due.getMinutes();
+  const nowTime = now.getHours() * 60 + now.getMinutes();
+  
+  let totalMinutes = dueTime - nowTime;
+  let finalDays = dayDiff;
+  
+  if (totalMinutes < 0) {
+    finalDays -= 1;
+    totalMinutes += 24 * 60;
   }
-};
+  
+  const absDays = Math.abs(finalDays);
+  const absHours = Math.floor(Math.abs(totalMinutes) / 60);
+  const absMinutes = Math.abs(totalMinutes) % 60;
+  
+  if (due < now) {
+    // Overdue
+    if (absDays > 0) return `Overdue by ${absDays}d ${absHours}h`;
+    if (absHours > 0) return `Overdue by ${absHours}h ${absMinutes}m`;
+    return `Overdue by ${absMinutes}m`;
+  } else {
+    // Due in future
+    if (absDays > 0) return `Due in ${absDays}d ${absHours}h`;
+    if (absHours > 0) return `Due in ${absHours}h ${absMinutes}m`;
+    return `Due in ${absMinutes}m`;
+  }
+}
