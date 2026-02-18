@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { useData } from "../../contexts/DataContext";
 import { useState } from "react";
-import { TaskCategory } from "../../types";
 import { Button } from "../ui/Button";
 import { 
   FaPlus,
@@ -9,20 +9,17 @@ import {
 } from "react-icons/fa6";
 
 interface CategoriesModalProps {
-  categories: TaskCategory[];
-  onCategoriesChange: () => void;
   hideModal: () => void;
 }
 
 export function CategoriesModal({
-  categories,
-  onCategoriesChange,
   hideModal
 }: CategoriesModalProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newColor, setNewColor] = useState('#3B82F6');
 
+  const { categories, fetchCategories } = useData();
 
   const handleAddCategory = async () => {
     if (!newName.trim()) return;
@@ -35,7 +32,7 @@ export function CategoriesModal({
       setNewName('');
       setNewColor('#3B82F6');
       setIsAdding(false);
-      onCategoriesChange();
+      fetchCategories();
     } catch (error) {
       console.error('Failed to create category:', error);
     }
@@ -46,7 +43,7 @@ export function CategoriesModal({
 
     try {
       await invoke('delete_category', { id });
-      onCategoriesChange();
+      fetchCategories();
     } catch (error) {
       console.error('Failed to delete category:', error)
     }

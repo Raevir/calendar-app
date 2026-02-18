@@ -1,11 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
+import { useData } from "../../contexts/DataContext";
 import { toLocal, formatDisplay, getRelativeTime } from "../../lib/time";
 import { useContext, useState } from 'react';
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
-import { Task, TaskCategory, TaskGenre } from "../../types";
+import { Task } from "../../types/taskTypes";
 import { Button } from '../ui/Button';
 import DurationInput from '../input/DurationInput';
-import { ToastContext } from "./ToastProvider";
+import { ToastContext } from "../../contexts/ToastContext";
 import {
   FaPenToSquare,
   FaSquarePen,
@@ -15,25 +16,21 @@ import {
   FaCalendarXmark,
   FaTrash,
   FaPencil
- } from 'react-icons/fa6';
+} from 'react-icons/fa6';
 
 interface TaskCardProps {
   initialTask: Task
-  setTasks: React.Dispatch<React.SetStateAction<Task[]>>,
-  categories?: TaskCategory[]
-  genres?: TaskGenre[]
 }
 
 export function TaskCard({
-  initialTask,
-  setTasks,
-  categories = [],
-  genres = []
+  initialTask
 }: TaskCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [task, setTask] = useState(initialTask);
   const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('relative');
   const [localDate, setLocalDate] = useState(task.due_datetime ? toLocal(task.due_datetime) : '');
+
+  const { categories, genres, setTasks } = useData();
 
   const { showToast } = useContext(ToastContext);
 
@@ -153,7 +150,7 @@ export function TaskCard({
       variant={variant}
       colors={colors}
     >
-      <div className={`flex flex-col relative group text-white bg-black p-4 rounded-lg w-[300px] h-[300px]`}>
+      <div className={`flex flex-col relative text-white border border-black bg-gray-950 p-4 rounded-lg w-[300px] h-[300px]`}>
         {/* Header */}
         <div className="flex justify-between items-start">
           {isEditing ? (
@@ -185,7 +182,7 @@ export function TaskCard({
           />
         ) : (
           task.description && (
-            <p className='text-sm text-gray-300 mt-2 line-clamp-3'>
+            <p className='text-sm text-gray-200 mt-2 line-clamp-3'>
               {task.description}
             </p>
           )
@@ -197,7 +194,7 @@ export function TaskCard({
           <div className="flex justify-end w-full gap-2">
             {isEditing ? (
               <>
-                <span className="text-xs text-gray-400 w-16">Category:</span>
+                <span className="text-xs text-gray-200 w-16">Category:</span>
                 <select
                   value={task.category?.id || ''}
                   onChange={(e) => {
@@ -231,7 +228,7 @@ export function TaskCard({
           {/* Genre Select */}
           {isEditing && (
             <div className="flex w-full items-center gap-2">
-              <span className="text-xs text-gray-400 w-16">Genre:</span>
+              <span className="text-xs text-gray-200 w-16">Genre:</span>
               <select
                 value={task.genre?.id || ''}
                 onChange={(e) => {
@@ -261,7 +258,11 @@ export function TaskCard({
               <div className='col-span-1 flex justify-center items-center'>
                 <Button
                   onClick={() => setDateDisplayMode(dateDisplayMode === 'datetime' ? 'relative' : 'datetime')}
-                  color='info'
+                  color={
+                    dateDisplayMode === 'datetime'
+                      ? 'primary'
+                      : 'secondary'
+                  }
                   size='sm'
                 >
                   {dateDisplayMode === 'datetime'
@@ -272,7 +273,11 @@ export function TaskCard({
               </div>
 
               {/* Due Date */}
-              <div className={`col-span-3 flex justify-end ${isEditing ? 'mr-2' : 'mr-3'} items-center`}>
+              <div className={`
+                col-span-3 flex justify-end items-center
+                ${isEditing ? 'mr-2' : 'mr-3'}
+                ${needsAttention && 'animate-pulse'}
+              `}>
                 {isEditing ? (
                   dateDisplayMode === 'datetime' ? (
                     <input
@@ -289,7 +294,7 @@ export function TaskCard({
                   )
                 ) : (
                   task.due_datetime && (
-                    <span className='text-xs text-gray-400'>
+                    <span className='text-xs text-gray-200'>
                       {dateDisplayMode === 'datetime' 
                         ? formatDisplay(task.due_datetime)
                         : getRelativeTime(task.due_datetime)
@@ -309,7 +314,11 @@ export function TaskCard({
                     if (!isEditing) setIsEditing(true);
                     else handleCancel();
                   }}
-                  color='info'
+                  color={
+                    isEditing
+                      ? 'primary'
+                      : 'secondary'
+                  }
                   size='sm'
                 >
                   {isEditing

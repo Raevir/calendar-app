@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { useData } from "../../contexts/DataContext";
 import { useEffect, useState } from "react";
-import { TaskGenre } from "../../types";
 import { Button } from "../ui/Button";
 import { 
   FaPlus,
@@ -9,14 +9,10 @@ import {
 } from "react-icons/fa6";
 
 interface GenresModalProps {
-  genres: TaskGenre[];
-  onGenresChange: () => void;
   hideModal: () => void;
 }
 
 export function GenresModal({
-  genres,
-  onGenresChange,
   hideModal
 }: GenresModalProps) {
   const [isAdding, setIsAdding] = useState(false);
@@ -24,6 +20,8 @@ export function GenresModal({
   const [newColor, setNewColor] = useState('#885CF6');
   const [selectedIcon, setSelectedIcon] = useState<string>('');
   const [availableIcons, setAvailableIcons] = useState<string[]>([]);
+
+  const { genres, fetchGenres } = useData();
 
   useEffect(() => {
     loadAvailableIcons();
@@ -52,7 +50,7 @@ export function GenresModal({
       setNewColor('#885CF6');
       setSelectedIcon(availableIcons[0] || '');
       setIsAdding(false);
-      onGenresChange();
+      fetchGenres();
     } catch (error) {
       console.error('Failed to create genre:', error);
     }
@@ -63,7 +61,7 @@ export function GenresModal({
 
     try {
       await invoke('delete_genre', { id });
-      onGenresChange();
+      fetchGenres();
     } catch (error) {
       console.error('Failed to delete genre:', error)
     }
