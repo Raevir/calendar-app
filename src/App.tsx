@@ -126,59 +126,6 @@ function App() {
         showGenresModal={() => setIsGenresModalOpen(true)}
         showCategoriesModal={() => setIsCategoriesModalOpen(true)}
       />
-
-      {/* Compact Filter Bar */}
-      <div className="bg-gray-800/50 rounded-lg shadow-sm p-3 mx-4 flex flex-wrap items-center gap-3">
-        <select 
-          value={filterCategory}
-          onChange={(e) => setFilterCategory(e.target.value)}
-          className="px-2 py-1 text-sm border rounded-md bg-gray-800 text-white"
-        >
-          <option value="all">All Categories</option>
-          {categories.map(cat => (
-            <option key={cat.id} value={cat.id}>{cat.name}</option>
-          ))}
-        </select>
-
-        <select 
-          value={filterGenre}
-          onChange={(e) => setFilterGenre(e.target.value)}
-          className="px-2 py-1 text-sm border rounded-md bg-gray-800 text-white"
-        >
-          <option value="all">All Genres</option>
-          {genres.map(genre => (
-            <option key={genre.id} value={genre.id}>{genre.name}</option>
-          ))}
-        </select>
-
-        <select 
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-          className="px-2 py-1 text-sm border rounded-md bg-gray-800 text-white"
-        >
-          <option value="all">All Tasks</option>
-          <option value="completed">Completed</option>
-          <option value="incomplete">Incomplete</option>
-        </select>
-
-        {(filterCategory !== "all" || filterGenre !== "all" || filterStatus !== "all") && (
-          <button
-            onClick={() => {
-              setFilterCategory("all");
-              setFilterGenre("all");
-              setFilterStatus("all");
-            }}
-            className="px-2 py-1 text-sm text-red-600 hover:text-red-800"
-          >
-            Clear
-          </button>
-        )}
-
-        <span className="text-sm text-gray-200 ml-auto">
-          {filteredTasks.length} tasks
-        </span>
-      </div>
-
       {/* Tasks Grid */}
       <div className="flex flex-wrap justify-center my-4 gap-4">
         {isFetching ? (
