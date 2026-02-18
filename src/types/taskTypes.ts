@@ -1,0 +1,23 @@
+export interface TaskCategory {
+  id: number;
+  name: string;
+  color: string;
+}
+
+export interface TaskGenre {
+  id: number;
+  name: string;
+  color: string;
+  icon?: string;
+}
+
+export interface Task {
+  id: number;
+  title: string;
+  description?: string;
+  due_datetime?: string;
+  completed?: boolean;
+  category?: TaskCategory;
+  genre?: TaskGenre;
+}
+
