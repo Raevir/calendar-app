@@ -17,7 +17,6 @@ pub fn init_db(app: &tauri::App) -> Result<(), rusqlite::Error> {
     fs::create_dir_all(&app_data_dir).expect("failed to create app data directory");
 
     let db_path = db_path_from_dir(app_data_dir);
-    println!("Database location: {}", db_path.display());
 
     let conn = Connection::open(db_path)?;
 
