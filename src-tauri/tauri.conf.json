@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "title": "Calendar App",
         "label": "main",
         "visible": false,
         "decorations": true,
