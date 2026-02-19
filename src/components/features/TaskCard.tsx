@@ -6,6 +6,7 @@ import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Task } from "../../types/taskTypes";
 import { Button } from '../ui/Button';
 import DurationInput from '../input/DurationInput';
+import { parseColors, DANGER_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
 import { ToastContext } from "../../contexts/ToastContext";
 import {
   FaPenToSquare,
@@ -35,7 +36,6 @@ export function TaskCard({
   const { showToast } = useContext(ToastContext);
 
   const handleSave = async () => {
-
     try {
       const updateDto = {
         id: task.id,
@@ -127,7 +127,7 @@ export function TaskCard({
     const diffMs = due.getTime() - now.getTime();
     const diffDays = diffMs / (1000 * 60 * 60 * 24);
   
-    return diffDays <= 3;
+    return diffDays <= 7;
   };
   
   const hasMissingInfo = !task.category || !task.genre;
@@ -139,14 +139,14 @@ export function TaskCard({
     isDueSoon(task.due_datetime);
 
   const variant = needsAttention ? "rotate" : "linear";
-  
-  const colors = pastDue ? ['#F43F5E', '#E11D48', '#9F1239']
-      : hasMissingInfo ? ['#4F46E5', '#7E22CE', '#831843']
-      : [task.category!.color, task.genre!.color];
+
+  const colors = pastDue ? DANGER_COLOR_GRADIENT 
+      : hasMissingInfo ? WARNING_COLOR_GRADIENT
+      : parseColors(task.genre!.colors);
 
   return (
     <GradientBorderWrapper
-      padding="p-[5px]"
+      padding="p-[10px]"
       variant={variant}
       colors={colors}
     >
