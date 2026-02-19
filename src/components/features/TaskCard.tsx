@@ -214,10 +214,10 @@ export function TaskCard({
               </>
             ) : (
               <span 
-                className="text-xs text-gray-200 px-2 py-1 rounded"
+                className="text-xs text-gray-300 px-2 py-1 rounded"
                 style={{ 
-                  backgroundColor: task.category?.color + '30',
-                  border: `1px solid ${task.category?.color}60`
+                  backgroundColor: `${task.category?.color}70`,
+                  border: `1px solid ${task.category?.color}`
                 }}
               >
                 {task.category?.name || 'Uncategorized'}
