@@ -1,4 +1,4 @@
-use chrono::{Local, Duration, NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, Local, Duration, NaiveDateTime, TimeZone, Utc};
 
 pub fn get_date_range_utc(days_ahead: i64) -> (String, String) {
     let today = Utc::now().date_naive();
@@ -15,37 +15,16 @@ pub fn parse_frontend_datetime(input: Option<String>) -> Result<Option<String>, 
         _ => return Ok(None),
     };
 
-    let datetime_str = input
-        .replace('T', " ")
-        .trim()
-        .to_string();
+    let utc_datetime = 
+        DateTime::parse_from_rfc3339(&input)
+            .map(|dt| dt.with_timezone(&Utc))
+            .or_else(|_| NaiveDateTime::parse_from_str(&input, "%Y-%m-%dT%H:%M")
+                .map(|dt| Local.from_local_datetime(&dt).unwrap().with_timezone(&Utc)))
+            .or_else(|_| DateTime::parse_from_str(&input, "%Y-%m-%dT%H:%M:%S%.3fZ")
+                .map(|dt| dt.with_timezone(&Utc)))
+            .or_else(|_| DateTime::parse_from_str(&input, "%Y-%m-%dT%H:%M:%SZ")
+                .map(|dt| dt.with_timezone(&Utc)))
+            .map_err(|_| format!("Unable to parse datetime: '{}'", input))?;
 
-    let naive = if datetime_str.contains(':') {
-        if datetime_str.len() <= 10 {
-            NaiveDateTime::parse_from_str(
-                &format!("{} 00:00:00", datetime_str),
-                "%Y-%m-%d %H:%M:%S"
-            )
-        } else if datetime_str.len() <= 16 {
-            NaiveDateTime::parse_from_str(
-                &format!("{}:00", datetime_str),
-                "%Y-%m-%d %H:%M:%S"
-            )
-        } else {
-            NaiveDateTime::parse_from_str(&datetime_str, "%Y-%m-%d %H:%M:%S")
-        }
-    } else {
-        NaiveDateTime::parse_from_str(
-            &format!("{} 00:00:00", datetime_str),
-            "%Y-%m-%d %H:%M:%S"
-        )
-    }.map_err(|e| format!("Invalid datetime format '{}': {}", input, e))?;
-
-    let local = Local.from_local_datetime(&naive)
-        .single()
-        .ok_or_else(|| format!("Ambiguous local time: {}", naive))?;
-    
-    let utc = local.with_timezone(&Utc);
-    
-    Ok(Some(utc.format("%Y-%m-%d %H:%M:%S").to_string()))
+    Ok(Some(utc_datetime.format("%Y-%m-%d %H:%M:%S").to_string()))
 }
