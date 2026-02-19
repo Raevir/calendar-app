@@ -32,7 +32,7 @@ pub fn init_db(app: &tauri::App) -> Result<(), rusqlite::Error> {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             icon TEXT,
             name TEXT NOT NULL UNIQUE,
-            color TEXT NOT NULL
+            colors TEXT NOT NULL
         );
 
         CREATE TABLE IF NOT EXISTS tasks (
@@ -43,7 +43,7 @@ pub fn init_db(app: &tauri::App) -> Result<(), rusqlite::Error> {
             description TEXT,
             due_datetime TEXT,
             completed INTEGER DEFAULT 0,
-            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (category_id) REFERENCES task_categories(id),
             FOREIGN KEY (genre_id) REFERENCES task_genres(id)
         );
@@ -75,18 +75,20 @@ pub fn seed_reference_data(conn: &Connection) -> Result<(), rusqlite::Error> {
     }
 
     let genres = [
-        ("1.png", "AK", "#3c77d6"),
-        ("2.png", "AKE", "#cdc4b5"),
-        ("3.png", "GI", "#fbfbfb"),
-        ("4.png", "HSR", "#c07a9f"),
-        ("5.png", "ZZZ", "#fed866"),
+        ("1.png", "AK",  r##"["#0FBAE5", "#5E4A3E", "#43B3D2", "#243C5C", "#55959C", "#FDF1DB"]"##),
+        ("2.png", "AKE", r##"["#E8E100", "#DFD8C4", "#B9B19A", "#A5C2D9", "#3B3431"]"##),
+        ("3.png", "GI",  r##"["#F9F9F4", "#E3E9D2", "#1347A4", "#0A1342", "#F6E06D", "#FBCEC1"]"##),
+        ("4.png", "HSR", r##"["#FFFFFF", "#E7C5D9", "#77EBFB", "#C15ED4", "#62CCFF"]"##),
+        ("5.png", "ZZZ", r##"["#F58A27", "#E1E8E9", "#AABAC1", "#F7C93F", "#2C3E25"]"##),
+        ("6.png", "WW",  r##"["#1B1C22", "#8D92A1", "#3B5291", "#99B4D1", "#EAEAEA", "#F2D7C5"]"##)
     ];
 
-    for (icon, name, color) in genres {
+
+    for (icon, name, colors) in genres {
         conn.execute(
-            "INSERT OR IGNORE INTO task_genres (icon, name, color)
+            "INSERT OR IGNORE INTO task_genres (icon, name, colors)
              VALUES (?1, ?2, ?3)",
-            params![icon, name, color],
+            params![icon, name, colors],
         )?;
     }
 

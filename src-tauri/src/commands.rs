@@ -181,7 +181,7 @@ pub fn get_all_genres(app: tauri::AppHandle) -> Result<Vec<TaskGenre>, String> {
 
     let mut stmt = conn
         .prepare(
-            "SELECT id, icon, name, color
+            "SELECT id, icon, name, colors
              FROM task_genres",
         )
         .map_err(|e| e.to_string())?;
@@ -192,7 +192,7 @@ pub fn get_all_genres(app: tauri::AppHandle) -> Result<Vec<TaskGenre>, String> {
                 id: row.get(0)?,
                 icon: row.get(1)?,
                 name: row.get(2)?,
-                color: row.get(3)?,
+                colors: row.get(3)?,
             })
         })
         .map_err(|e| e.to_string())?;
@@ -209,7 +209,7 @@ pub fn get_all_genres(app: tauri::AppHandle) -> Result<Vec<TaskGenre>, String> {
 pub fn create_genre(
     app: tauri::AppHandle,
     name: String,
-    color: String,
+    colors: String,
     icon: Option<String>,
 ) -> Result<TaskGenre, String> {
     let db_path = db::get_db_path(&app);
@@ -217,15 +217,15 @@ pub fn create_genre(
 
     let id = conn
         .execute(
-            "INSERT INTO task_genres (name, color, icon) VALUES (?1, ?2, ?3)",
-            params![name, color, icon],
+            "INSERT INTO task_genres (name, colors, icon) VALUES (?1, ?2, ?3)",
+            params![name, colors, icon],
         )
         .map_err(|e| e.to_string())?;
 
     Ok(TaskGenre {
         id: id as i64,
         name,
-        color,
+        colors,
         icon,
     })
 }
@@ -304,7 +304,7 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
                 g.id,
                 g.icon,
                 g.name,
-                g.color
+                g.colors
             FROM tasks t
             LEFT JOIN task_categories c ON t.category_id = c.id
             LEFT JOIN task_genres g ON t.genre_id = g.id
@@ -331,7 +331,7 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
                     id,
                     icon: row.get(10)?,
                     name: row.get(11)?,
-                    color: row.get(12)?,
+                    colors: row.get(12)?,
                 }),
                 None => None,
             };
@@ -474,7 +474,7 @@ fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, St
                 g.id,
                 g.icon,
                 g.name,
-                g.color
+                g.colors
             FROM tasks t
             LEFT JOIN task_categories c ON t.category_id = c.id
             LEFT JOIN task_genres g ON t.genre_id = g.id
@@ -501,7 +501,7 @@ fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, St
                     id,
                     icon: row.get(10)?,
                     name: row.get(11)?,
-                    color: row.get(12)?,
+                    colors: row.get(12)?,
                 }),
                 None => None,
             };

@@ -24,6 +24,7 @@ pub fn run() {
             commands::delete_category,
             commands::get_all_genres,
             commands::create_genre,
+            commands::update_genre,
             commands::delete_genre,
             commands::get_all_tasks,
             commands::create_task,

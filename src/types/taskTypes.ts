@@ -7,7 +7,7 @@ export interface TaskCategory {
 export interface TaskGenre {
   id: number;
   name: string;
-  color: string;
+  colors: string[];
   icon?: string;
 }
 
