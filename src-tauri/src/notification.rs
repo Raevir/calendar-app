@@ -12,6 +12,16 @@ pub struct DueTask {
     pub days_until_due: i64
 }
 
+pub fn setup_notification_handlers(app: &tauri::App) {
+    let app_handle = app.handle().clone();
+
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = check_and_notify_due_tasks(&app_handle) {
+            eprintln!("Failed to check due tasks: {}", e);
+        }
+    });
+}
+
 pub fn check_and_notify_due_tasks(app: &tauri::AppHandle) -> Result<(), String> {
     let db_path = db::get_db_path(&app);
     let conn = Connection::open(db_path).map_err(|e| e.to_string())?;

@@ -13,12 +13,7 @@ pub fn run() {
             window::setup_window(app)?;
             db::init_db(app).expect("failed to initialize database");
             tray::create_tray(app)?;
-            let app_handle = app.handle().clone();
-            tauri::async_runtime::spawn(async move {
-                if let Err(e) = notification::check_and_notify_due_tasks(&app_handle) {
-                    eprintln!("Failed to check due tasks: {}", e);
-                }
-            });
+            notification::setup_notification_handlers(app);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
