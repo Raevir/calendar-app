@@ -14,7 +14,7 @@
       {
         "title": "Calendar App",
         "label": "main",
-        "visible": false,
+        "visible": true,
         "decorations": true,
         "skipTaskbar": false
       }
