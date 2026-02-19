@@ -15,7 +15,15 @@ pub struct TaskGenre {
     pub id: i64,
     pub icon: Option<String>,
     pub name: String,
-    pub color: String,
+    pub colors: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UpdateTaskGenreDto {
+    pub id: i64,
+    pub icon: Option<String>,
+    pub name: Option<String>,
+    pub colors: Option<String>
 }
 
 #[derive(Serialize)]
@@ -220,6 +228,47 @@ pub fn create_genre(
         color,
         icon,
     })
+}
+
+#[tauri::command]
+pub fn update_genre(app: tauri::AppHandle, dto: UpdateTaskGenreDto) -> Result<TaskGenre, String> {
+    let db_path = db::get_db_path(&app);
+    let mut conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+
+    let mut updates = Vec::new();
+    let mut params: Vec<&dyn ToSql> = Vec::new();
+
+    if let Some(icon) = &dto.icon {
+        updates.push("icon = ?");
+        params.push(icon as &dyn ToSql);
+    }
+
+    if let Some(name) = &dto.name {
+        updates.push("name = ?");
+        params.push(name as &dyn ToSql);
+    }
+
+    if let Some(colors) = &dto.colors {
+        updates.push("colors = ?");
+        params.push(colors as &dyn ToSql);
+    }
+
+    if updates.is_empty() {
+        return fetch_task_genre(&tx, dto.id);
+    }
+
+    let query = format!("UPDATE task_genres SET {} WHERE id = ?", updates.join(", "));
+
+    params.push(&dto.id as &dyn ToSql);
+
+    tx.execute(&query, params.as_slice())
+        .map_err(|e| e.to_string())?;
+
+    let task_genre = fetch_task_genre(&tx, dto.id)?;
+    tx.commit().map_err(|e| e.to_string())?;
+
+    Ok(task_genre)
 }
 
 #[tauri::command]
@@ -471,4 +520,29 @@ fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, St
         .map_err(|e| e.to_string())?;
 
     Ok(task)
+}
+
+fn fetch_task_genre(conn: &Connection, task_genre_id: i64) -> Result<TaskGenre, String> {
+    let mut stmt = conn
+        .prepare(
+            r#"
+            SELECT id, icon, name, colors
+            FROM task_genres
+            WHERE id = ?1
+            "#,
+        )
+        .map_err(|e| e.to_string())?;
+
+    let task_genre = stmt
+        .query_row(params![task_genre_id], |row| {
+            Ok(TaskGenre {
+                id: row.get(0)?,
+                icon: row.get(1)?,
+                name: row.get(2)?,
+                colors: row.get(3)?,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+
+    Ok(task_genre)
 }
