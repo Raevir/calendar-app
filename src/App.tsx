@@ -31,7 +31,7 @@ function App() {
   async function createTask() {
     const newTask = {
       title: "New Task",
-      due_datetime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      due_datetime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
     };
   
     try {
