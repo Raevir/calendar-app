@@ -19,9 +19,9 @@ interface GenresModalProps {
   hideModal: () => void;
 }
 
-export function GenresModal({ hideModal }: GenresModalProps) {
+export function GenresModal({ hideModal } : GenresModalProps) {
   const [isAdding, setIsAdding] = useState(false);
-  const [editingGenre, setEditingGenre] = useState<Partial<TaskGenre> | null>(null);
+  const [editingGenre, setEditingGenre] = useState<Partial<TaskGenre> | null>( null);
   
   const [formName, setFormName] = useState('');
   const [formColors, setFormColors] = useState<string[]>(DEFAULT_COLOR_GRADIENT);
@@ -31,6 +31,13 @@ export function GenresModal({ hideModal }: GenresModalProps) {
 
   const { genres, fetchGenres } = useData();
   const { showToast } = useContext(ToastContext);
+
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
 
   useEffect(() => {
     loadAvailableIcons();
@@ -382,7 +389,6 @@ export function GenresModal({ hideModal }: GenresModalProps) {
           </div>
         </div>
       </div>
-
 
       {/* Close Button */}
       <button

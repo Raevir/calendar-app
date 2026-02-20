@@ -4,6 +4,7 @@ mod notification;
 mod db;
 mod tray;
 mod window;
+mod images;
 
 #[cfg(target_os = "windows")]
 pub fn run() {
@@ -29,7 +30,8 @@ pub fn run() {
             commands::get_all_tasks,
             commands::create_task,
             commands::delete_task,
-            commands::update_task
+            commands::update_task,
+            commands::get_image_path
         ])
         .plugin(tauri_plugin_opener::init())
         .run(tauri::generate_context!())

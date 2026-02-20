@@ -1,13 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useData } from "../../contexts/DataContext";
 import { toLocal, formatDisplay, getRelativeTime } from "../../lib/time";
-import { useContext, useState } from 'react';
+import { useContext, useState, useEffect } from 'react';
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Task } from "../../types/taskTypes";
 import { Button } from '../ui/Button';
 import DurationInput from '../input/DurationInput';
 import { parseColors, DANGER_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
 import { ToastContext } from "../../contexts/ToastContext";
+import { ImageCropperModal } from "../input/ImageCropperModal";
+import Portal from "../layout/Portal";
 import {
   FaPenToSquare,
   FaSquarePen,
@@ -16,7 +18,8 @@ import {
   FaCalendarCheck, 
   FaCalendarXmark,
   FaTrash,
-  FaPencil
+  FaPencil,
+  FaImage
 } from 'react-icons/fa6';
 
 interface TaskCardProps {
@@ -26,8 +29,10 @@ interface TaskCardProps {
 export function TaskCard({
   initialTask
 }: TaskCardProps) {
-  const [isEditing, setIsEditing] = useState(false);
   const [task, setTask] = useState(initialTask);
+  const [isEditing, setIsEditing] = useState(false);
+  const [savedCroppedImage, setSavedCroppedImage] = useState<string | null>(null);
+  const [isImageCropperModalOpen, setIsImageCropperModalOpen] = useState(false)
   const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('relative');
   const [localDate, setLocalDate] = useState(task.due_datetime ? toLocal(task.due_datetime) : '');
 
@@ -43,7 +48,8 @@ export function TaskCard({
         description: task.description || null,
         due_datetime: localDate || null,
         category_id: task.category?.id || null,
-        genre_id: task.genre?.id || null
+        genre_id: task.genre?.id || null,
+        background_image: savedCroppedImage || null
       };
 
       const updatedTask = await invoke<Task>("update_task", { dto: updateDto });
@@ -129,6 +135,24 @@ export function TaskCard({
   
     return diffDays <= 7;
   };
+
+  const getImageUrl = async (imagePath: string) => {
+    try {
+      const fileUrl = await invoke<string>("get_image_path", { imagePath });
+      console.log('fileUrl', fileUrl)
+      return fileUrl;
+    } catch (error) {
+      console.error('Failed to get image URL:', error);
+      return undefined;
+    }
+  };
+  
+  useEffect(() => {
+    console.log(task.background_image)
+    if (task.background_image) {
+      getImageUrl(task.background_image).then((fileUrl) => setTask({ ...task, background_image: fileUrl }));
+    }
+  }, [task.background_image]);
   
   const hasMissingInfo = !task.category || !task.genre;
   const pastDue = isPastDue(task.due_datetime);
@@ -150,7 +174,14 @@ export function TaskCard({
       variant={variant}
       colors={colors}
     >
-      <div className={`flex flex-col relative text-white border border-black bg-gray-950 p-4 rounded-lg w-[300px] h-[300px]`}>
+      <div
+        className={`flex flex-col relative text-white border border-black bg-gray-950 p-4 rounded-lg w-[300px] h-[300px]`}
+        style={{
+          backgroundImage: task.background_image ? `url(${task.background_image})` : 'none',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center'
+        }}
+      >
         {/* Header */}
         <div className="flex justify-between items-start">
           {isEditing ? (
@@ -253,7 +284,7 @@ export function TaskCard({
         <div className="mt-2 pt-2 border-t border-gray-800">
           <div className="flex flex-col gap-2">
             {/* Upper Bar */}
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-5 gap-4">
               {/* Display mode toggle */}
               <div className='col-span-1 flex justify-center items-center'>
                 <Button
@@ -274,8 +305,7 @@ export function TaskCard({
 
               {/* Due Date */}
               <div className={`
-                col-span-3 flex justify-end items-center
-                ${isEditing ? 'mr-2' : 'mr-3'}
+                col-span-4 flex justify-end items-center
                 ${needsAttention && 'animate-pulse'}
               `}>
                 {isEditing ? (
@@ -306,7 +336,7 @@ export function TaskCard({
             </div>
 
             {/* Lower Bar */}
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-5 gap-4">
               {/* Edit Task Button */}
               <div className='col-span-1 flex justify-center items-center'>
                 <Button
@@ -339,6 +369,17 @@ export function TaskCard({
                 </Button>
               </div>
 
+              {/* Background Image Button */}
+              <div className={`flex justify-center items-center ${isEditing ? '' : 'invisible'} col-span-1`}>
+                <Button
+                  onClick={() => setIsImageCropperModalOpen(true)}
+                  color='info'
+                  size='sm'
+                >
+                  <FaImage />
+                </Button>
+              </div>
+
               {/* Delete Task Button */}
               <div className={`flex justify-center items-center ${isEditing ? '' : 'invisible'} col-span-1`}>
                 <Button
@@ -366,6 +407,18 @@ export function TaskCard({
             </div>
           </div>
         </div>
+
+        {/* Image Cropper Modal */}
+        {isImageCropperModalOpen && (
+          <Portal>
+            <ImageCropperModal
+              hideModal={() => setIsImageCropperModalOpen(false)}
+              task={task}
+              savedCroppedImage={savedCroppedImage}
+              setSavedCroppedImage={setSavedCroppedImage}
+            />
+          </Portal>
+        )}
       </div>
     </GradientBorderWrapper>
   );

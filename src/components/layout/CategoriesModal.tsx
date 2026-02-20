@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useData } from "../../contexts/DataContext";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/Button";
 import { 
   FaPlus,
@@ -20,6 +20,14 @@ export function CategoriesModal({
   const [newColor, setNewColor] = useState('#3B82F6');
 
   const { categories, fetchCategories } = useData();
+
+  // Remove scroll from main view
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
 
   const handleAddCategory = async () => {
     if (!newName.trim()) return;

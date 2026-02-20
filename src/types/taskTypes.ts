@@ -14,6 +14,7 @@ export interface TaskGenre {
 export interface Task {
   id: number;
   title: string;
+  background_image?: string;
   description?: string;
   due_datetime?: string;
   completed?: boolean;

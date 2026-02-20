@@ -1,0 +1,436 @@
+import { useState, useRef, useEffect } from 'react';
+import { FaXmark } from "react-icons/fa6";
+import { Task } from '../../types/taskTypes';
+import { GradientBorderWrapper } from '../ui/GradientWrapper';
+import { WARNING_COLOR_GRADIENT } from '../../lib/colors';
+
+interface ImageCropperModalProps {
+  hideModal: () => void;
+  task: Task;
+  savedCroppedImage: string | null;
+  setSavedCroppedImage: React.Dispatch<React.SetStateAction<string | null>>;
+
+}
+
+export function ImageCropperModal({ 
+  hideModal,
+  task,
+  savedCroppedImage,
+  setSavedCroppedImage
+ } : ImageCropperModalProps) {
+  const [originalImage, setOriginalImage] = useState<string | undefined>(undefined);
+  const [originalImageSize, setOriginalImageSize] = useState({ width: 0, height: 0 });
+  const [zoomLevel, setZoomLevel] = useState(100);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [overlayBox, setOverlayBox] = useState({ x: 0, y: 0, width: 300, height: 300 });
+  const [croppedImages, setCroppedImages] = useState<string[]>([]);
+  
+  const modalImageRef = useRef<HTMLImageElement>(null);
+  const modalContainerRef = useRef<HTMLDivElement>(null);
+
+  // Remove scroll from main view
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
+
+  const loadImageFromClipboard = async () => {
+    try {
+      const clipboardItems = await navigator.clipboard.read();
+      
+      for (const item of clipboardItems) {
+        if (item.types.includes('image/png') || item.types.includes('image/jpeg')) {
+          const blob = await item.getType(item.types.find(type => type.startsWith('image/'))!);
+          
+          const img = new Image();
+          const imageUrl = URL.createObjectURL(blob);
+          
+          img.onload = () => {
+            setOriginalImage(imageUrl);
+            setOriginalImageSize({ width: img.width, height: img.height });
+          };
+          
+          img.src = imageUrl;
+          return;
+        }
+      }
+      
+      alert('No image found in clipboard');
+      
+    } catch (error) {
+      console.error('Error reading clipboard:', error);
+      alert('Failed to read clipboard');
+    }
+  };
+
+  useEffect(() => {
+    loadImageFromClipboard();
+  }, []);
+
+  const handleMouseMove = (event: React.MouseEvent) => {
+    if (!modalContainerRef.current || !modalImageRef.current) return;
+
+    const imageRect = modalImageRef.current.getBoundingClientRect();
+    
+    const mouseX = event.clientX - imageRect.left;
+    const mouseY = event.clientY - imageRect.top;
+    
+    if (mouseX >= 0 && mouseX <= imageRect.width && mouseY >= 0 && mouseY <= imageRect.height) {
+      setMousePosition({ x: mouseX, y: mouseY });
+      
+      const boxX = mouseX - 150;
+      const boxY = mouseY - 150;
+      
+      const constrainedX = Math.max(0, Math.min(boxX, imageRect.width - 300));
+      const constrainedY = Math.max(0, Math.min(boxY, imageRect.height - 300));
+      
+      setOverlayBox({
+        x: constrainedX,
+        y: constrainedY,
+        width: 300,
+        height: 300
+      });
+    }
+  };
+
+  const handleImageClick = () => {
+    if (!modalImageRef.current || !originalImage) return;
+
+    const imageRect = modalImageRef.current.getBoundingClientRect();
+    
+    const scaleX = originalImageSize.width / imageRect.width;
+    const scaleY = originalImageSize.height / imageRect.height;
+    
+    const cropX = Math.round(overlayBox.x * scaleX);
+    const cropY = Math.round(overlayBox.y * scaleY);
+    const cropWidth = Math.round(300 * scaleX);
+    const cropHeight = Math.round(300 * scaleY);
+    
+    const canvas = document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = originalImage;
+    
+    img.onload = () => {
+      ctx?.drawImage(
+        img,
+        cropX, cropY, cropWidth, cropHeight,
+        0, 0, 300, 300
+      );
+      
+      const croppedDataUrl = canvas.toDataURL('image/png');
+      setSavedCroppedImage(croppedDataUrl);
+      setCroppedImages(prev => [croppedDataUrl, ...prev].slice(0, 5));
+    };
+  };
+
+  // Handle zoom change
+  const handleZoomChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const newZoom = parseInt(event.target.value);
+    setZoomLevel(newZoom);
+  };
+
+  // Close modal
+  const closeModal = () => {
+    hideModal();
+    setZoomLevel(100);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-50">
+      {/* Main Container with two columns */}
+      <div className="flex gap-6 max-w-7xl w-full mx-4 max-h-[90vh]">
+        
+        {/* Cropper Section - Left Column */}
+        <div className="flex-1 bg-gray-900 rounded-lg border border-gray-800 overflow-hidden flex flex-col">
+          {/* Header */}
+          <div className="p-4 border-b border-gray-800">
+            <h2 className="text-lg font-semibold text-white">Crop Image</h2>
+          </div>
+  
+          {/* Zoom Control */}
+          <div className="p-4 border-b border-gray-800">
+            <div className="flex items-center gap-4">
+              <label className="text-sm font-medium text-gray-300 whitespace-nowrap">
+                Zoom: {zoomLevel}%
+              </label>
+              <input
+                type="range"
+                min="10"
+                max="200"
+                value={zoomLevel}
+                onChange={handleZoomChange}
+                className="flex-1"
+              />
+              <button
+                onClick={() => setZoomLevel(100)}
+                className="px-2 py-1 text-xs bg-gray-800 text-gray-300 rounded hover:bg-gray-700"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+  
+          {/* Image Container with Overlay */}
+          <div 
+            ref={modalContainerRef}
+            className="flex-1 p-0 overflow-auto bg-gray-950 relative"
+            style={{ 
+              minHeight: 0,
+            }}
+          >
+            {/* Inner container that holds the image */}
+            <div 
+              className="relative inline-block"
+              style={{
+                minWidth: '100%',
+                minHeight: '100%',
+                display: 'flex',
+                justifyContent: 'flex-start',
+                alignItems: 'flex-start',
+              }}
+            >
+              {/* Image wrapper with actual dimensions */}
+              <div 
+                className="relative"
+                style={{
+                  width: originalImageSize.width * (zoomLevel / 100),
+                  height: originalImageSize.height * (zoomLevel / 100),
+                  flexShrink: 0,
+                }}
+              >
+                <img
+                  ref={modalImageRef}
+                  src={originalImage}
+                  alt="Source"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    display: 'block',
+                    cursor: 'crosshair',
+                    objectFit: 'contain',
+                  }}
+                  onMouseMove={handleMouseMove}
+                  onClick={handleImageClick}
+                  className="select-none"
+                  draggable={false}
+                  onLoad={() => {
+                    if (modalContainerRef.current) {
+                      const container = modalContainerRef.current;
+                      const containerWidth = container.clientWidth;
+                      const containerHeight = container.clientHeight;
+                      const imageWidth = originalImageSize.width * (zoomLevel / 100);
+                      const imageHeight = originalImageSize.height * (zoomLevel / 100);
+                      
+                      container.scrollLeft = Math.max(0, (imageWidth - containerWidth) / 2);
+                      container.scrollTop = Math.max(0, (imageHeight - containerHeight) / 2);
+                    }
+                  }}
+                />
+                
+                {/* 300x300 Overlay Box - positioned relative to image wrapper */}
+                {mousePosition.x > 0 && mousePosition.y > 0 && (
+                  <div
+                    className="absolute border-2 border-white shadow-lg pointer-events-none"
+                    style={{
+                      left: overlayBox.x,
+                      top: overlayBox.y,
+                      width: 300,
+                      height: 300,
+                      boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.7)',
+                      border: '2px solid #3b82f6',
+                      transform: 'translateZ(0)',
+                    }}
+                  >
+                    {/* Corner markers */}
+                    <div className="absolute -top-1 -left-1 w-3 h-3 bg-blue-500 rounded-full" />
+                    <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full" />
+                    <div className="absolute -bottom-1 -left-1 w-3 h-3 bg-blue-500 rounded-full" />
+                    <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-blue-500 rounded-full" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+  
+          {/* Instructions and navigation hints */}
+          <div className="p-4 border-t border-gray-800">
+            <div className="flex items-center gap-4 text-sm">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                <span className="text-gray-300">Move mouse to position crop box</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                <span className="text-gray-300">Click to save crop</span>
+              </div>
+            </div>
+            {/* Scroll hint - shows when image is larger than container */}
+            <div className="mt-2 text-xs text-gray-500 flex items-center gap-2">
+              <span>🖱️ Use scroll bars to navigate when zoomed in</span>
+              <span className="text-gray-600">|</span>
+              <span>Image: {originalImageSize.width} x {originalImageSize.height}px</span>
+            </div>
+          </div>
+        </div>
+  
+        {/* Preview Section - Right Column */}
+        <div className="w-96 bg-gray-900 rounded-lg border border-gray-800 overflow-hidden flex flex-col">
+          {/* Header */}
+          <div className="p-4 border-b border-gray-800">
+            <h2 className="text-lg font-semibold text-white">Preview</h2>
+          </div>
+  
+          <div className="flex-1 overflow-auto p-4">
+            {savedCroppedImage ? (
+              <div className="space-y-6">
+                {/* Action Buttons */}
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      closeModal();
+                    }}
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    Apply
+                  </button>
+                  <button
+                    onClick={() => closeModal()
+                    }
+                    className="flex-1 px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+
+                {/* Crop Info */}
+                <div className="p-4 bg-gray-800/50 rounded-lg">
+                  <h3 className="font-semibold text-white mb-3">Crop Information</h3>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Position X:</span>
+                      <span className="text-white font-mono">{overlayBox.x.toFixed(0)}px</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Position Y:</span>
+                      <span className="text-white font-mono">{overlayBox.y.toFixed(0)}px</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Dimensions:</span>
+                      <span className="text-white font-mono">300 x 300</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Zoom:</span>
+                      <span className="text-white font-mono">{zoomLevel}%</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Current Crop Preview */}
+                <div>
+                  <p className="text-sm text-gray-400 mb-3">Current Selection:</p>
+                  <div className="flex flex-wrap justify-center my-4 gap-4">
+                    <GradientBorderWrapper
+                      padding="p-[10px]"
+                      variant="rotate"
+                      colors={WARNING_COLOR_GRADIENT}
+                    >
+                      <div
+                        className={`flex flex-col relative text-white border border-black bg-gray-950 p-4 rounded-lg w-[300px] h-[300px]`}
+                        style={{
+                          backgroundImage: savedCroppedImage ? `url(${savedCroppedImage})` : 'none',
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center'
+                        }}
+                      >
+                        {/* Header */}
+                        <div className="flex justify-between items-start">
+                            <h3 className="text-lg font-semibold">{task.title}</h3>
+                          {task.genre?.icon && (
+                            <img
+                              src={`/icons/${task.genre.icon}`}
+                              alt={task.genre.name}
+                              className='w-16 h-16 object-contain'
+                            />
+                          )}
+                        </div>
+
+                        {/* Description */}
+                        {task.description && (
+                          <p className='text-sm text-gray-200 mt-2 line-clamp-3'>
+                            {task.description}
+                          </p>
+                        )}
+
+
+                        {/* Category & Genre Selectors */}
+                        <div className="flex flex-col gap-2 mt-auto">
+                          {/* Category Select */}
+                          <div className="flex justify-end w-full gap-2">
+                            <span 
+                              className="text-xs text-gray-300 px-2 py-1 rounded"
+                              style={{ 
+                                backgroundColor: `${task.category?.color}70`,
+                                border: `1px solid ${task.category?.color}`
+                              }}
+                            >
+                              {task.category?.name || 'Uncategorized'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </GradientBorderWrapper>
+                  </div>
+                </div>
+  
+                {/* Crop History */}
+                {croppedImages.length > 1 && (
+                  <div>
+                    <p className="text-sm text-gray-400 mb-3">Recent Crops:</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {croppedImages.slice(1, 7).map((img, index) => (
+                        <button
+                          key={index}
+                          className="aspect-square rounded border-2 border-gray-700 overflow-hidden hover:border-blue-500 transition-colors focus:outline-none focus:border-blue-400"
+                          style={{
+                            backgroundImage: `url(${img})`,
+                            backgroundSize: 'cover',
+                            backgroundPosition: 'center'
+                          }}
+                          onClick={() => setSavedCroppedImage(img)}
+                          title="Click to use this crop"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="h-full flex items-center justify-center">
+                <div className="text-center text-gray-500">
+                  <p className="mb-2">No crop selected yet</p>
+                  <p className="text-sm">Click on the image to create your first crop</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+  
+        {/* Close Button */}
+        <button
+          onClick={closeModal}
+          className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
+          aria-label="Close modal"
+        >
+          <FaXmark className="w-6 h-6" />
+        </button>
+      </div>
+    </div>
+  );
+};

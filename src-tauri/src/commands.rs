@@ -1,5 +1,7 @@
 use crate::db;
 use crate::datetime;
+use crate::images;
+use tauri::Manager;
 use rusqlite::{params, Connection, ToSql};
 use serde::{Deserialize, Serialize};
 
@@ -35,6 +37,7 @@ pub struct Task {
     pub description: Option<String>,
     pub due_datetime: Option<String>,
     pub completed: Option<bool>,
+    pub background_image: Option<String>,
     pub created_at: String,
 }
 
@@ -56,6 +59,7 @@ pub struct UpdateTaskDto {
     pub completed: Option<bool>,
     pub category_id: Option<i64>,
     pub genre_id: Option<i64>,
+    pub background_image: Option<String>,
     pub created_at: Option<String>,
 }
 
@@ -297,6 +301,7 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
                 t.description,
                 t.due_datetime,
                 t.completed,
+                t.background_image,
                 t.created_at,
                 c.id,
                 c.name,
@@ -315,23 +320,23 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
 
     let rows = stmt
         .query_map([], |row| {
-            let category_id: Option<i64> = row.get(6)?;
+            let category_id: Option<i64> = row.get(7)?;
             let category = match category_id {
                 Some(id) => Some(TaskCategory {
                     id,
-                    name: row.get(7)?,
-                    color: row.get(8)?,
+                    name: row.get(8)?,
+                    color: row.get(9)?,
                 }),
                 None => None,
             };
 
-            let genre_id: Option<i64> = row.get(9)?;
+            let genre_id: Option<i64> = row.get(10)?;
             let genre = match genre_id {
                 Some(id) => Some(TaskGenre {
                     id,
-                    icon: row.get(10)?,
-                    name: row.get(11)?,
-                    colors: row.get(12)?,
+                    icon: row.get(11)?,
+                    name: row.get(12)?,
+                    colors: row.get(13)?,
                 }),
                 None => None,
             };
@@ -342,7 +347,8 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
                 description: row.get(2)?,
                 due_datetime: row.get(3)?,
                 completed: row.get(4)?,
-                created_at: row.get(5)?,
+                background_image: row.get(5)?,
+                created_at: row.get(6)?,
                 category,
                 genre,
             })
@@ -406,55 +412,94 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
     let mut updates = Vec::new();
-    let mut params: Vec<&dyn ToSql> = Vec::new();
+    let mut params: Vec<String> = Vec::new(); // Store as strings first
 
     let due_datetime_utc = datetime::parse_frontend_datetime(dto.due_datetime)?;
 
     if due_datetime_utc.is_some() {
         updates.push("due_datetime = ?");
-        params.push(&due_datetime_utc);
+        params.push(due_datetime_utc.map(|dt| dt.to_string()).unwrap_or_default());
     }
 
     if let Some(category_id) = &dto.category_id {
         updates.push("category_id = ?");
-        params.push(category_id as &dyn ToSql);
+        params.push(category_id.to_string());
     }
 
     if let Some(genre_id) = &dto.genre_id {
         updates.push("genre_id = ?");
-        params.push(genre_id as &dyn ToSql);
+        params.push(genre_id.to_string());
     }
 
     if let Some(title) = &dto.title {
         updates.push("title = ?");
-        params.push(title as &dyn ToSql);
+        params.push(title.clone());
     }
 
     if let Some(description) = &dto.description {
         updates.push("description = ?");
-        params.push(description as &dyn ToSql);
+        params.push(description.clone());
     }
 
     if let Some(completed) = &dto.completed {
         updates.push("completed = ?");
-        params.push(completed as &dyn ToSql);
+        params.push(completed.to_string());
+    }
+
+    // Handle background image if provided
+    if let Some(background_image) = &dto.background_image {
+        match images::save_background_image(&app, background_image, &dto.id) {
+            Ok(image_path) => {
+                updates.push("background_image = ?");
+                params.push(image_path);
+            }
+            Err(e) => return Err(format!("Failed to save background image: {}", e)),
+        }
     }
 
     if updates.is_empty() {
         return fetch_task_with_relations(&tx, dto.id);
     }
 
+    let mut stmt_params: Vec<&dyn ToSql> = Vec::new();
+    for param in &params {
+        stmt_params.push(param as &dyn ToSql);
+    }
+    
     let query = format!("UPDATE tasks SET {} WHERE id = ?", updates.join(", "));
+    stmt_params.push(&dto.id);
 
-    params.push(&dto.id as &dyn ToSql);
-
-    tx.execute(&query, params.as_slice())
+    tx.execute(&query, stmt_params.as_slice())
         .map_err(|e| e.to_string())?;
 
     let task = fetch_task_with_relations(&tx, dto.id)?;
     tx.commit().map_err(|e| e.to_string())?;
 
     Ok(task)
+}
+
+#[tauri::command]
+pub fn get_image_path(app: tauri::AppHandle, image_path: String) -> Result<String, String> {
+    let base_dir = if cfg!(debug_assertions) {
+        std::env::current_dir()
+            .map_err(|e| e.to_string())?
+    } else {
+        app.path()
+            .app_data_dir()
+            .map_err(|e| format!("Failed to get app data directory: {}", e))?
+    };
+
+    let full_path = base_dir.join(&image_path);
+    println!("Full path image: {}", full_path.display());
+    
+    if !full_path.exists() {
+        return Err("Image not found".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        Ok(format!("file:///{}", full_path.display().to_string().replace("\\", "/")))
+    }
 }
 
 fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, String> {
@@ -467,6 +512,7 @@ fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, St
                 t.description,
                 t.due_datetime,
                 t.completed,
+                t.background_image,
                 t.created_at,
                 c.id,
                 c.name,
@@ -485,23 +531,23 @@ fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, St
 
     let task = stmt
         .query_row(params![task_id], |row| {
-            let category_id: Option<i64> = row.get(6)?;
+            let category_id: Option<i64> = row.get(7)?;
             let category = match category_id {
                 Some(id) => Some(TaskCategory {
                     id,
-                    name: row.get(7)?,
-                    color: row.get(8)?,
+                    name: row.get(8)?,
+                    color: row.get(9)?,
                 }),
                 None => None,
             };
 
-            let genre_id: Option<i64> = row.get(9)?;
+            let genre_id: Option<i64> = row.get(10)?;
             let genre = match genre_id {
                 Some(id) => Some(TaskGenre {
                     id,
-                    icon: row.get(10)?,
-                    name: row.get(11)?,
-                    colors: row.get(12)?,
+                    icon: row.get(11)?,
+                    name: row.get(12)?,
+                    colors: row.get(13)?,
                 }),
                 None => None,
             };
@@ -512,7 +558,8 @@ fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, St
                 description: row.get(2)?,
                 due_datetime: row.get(3)?,
                 completed: row.get(4)?,
-                created_at: row.get(5)?,
+                background_image: row.get(5)?,
+                created_at: row.get(6)?,
                 category,
                 genre,
             })

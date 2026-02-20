@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Header } from "./components/layout/Header";
 import { TaskCard } from "./components/features/TaskCard";
 import { Task } from "./types/taskTypes";
@@ -8,25 +8,15 @@ import { GenresModal } from "./components/layout/GenresModal";
 import { useData } from "./contexts/DataContext";
 import { useFilters } from "./contexts/FilterContext";
 import { FaSpinner } from "react-icons/fa6";
+
 import "./App.css";
 
 function App() {
-  const [isFetching, setIsFetching] = useState<boolean>(false);
   const [isGenresModalOpen, setIsGenresModalOpen] = useState<boolean>(false);
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState<boolean>(false);
 
-  const { tasks, setTasks } = useData();
+  const { tasks, setTasks, isLoading } = useData();
   const { filterState } = useFilters();
-
-  useEffect(() => {
-    try {
-      setIsFetching(true);
-    } catch(e) {
-      console.error(e)
-    } finally {
-      setIsFetching(false);
-    }
-  }, [])
 
   async function createTask() {
     const newTask = {
@@ -89,7 +79,7 @@ function App() {
       />
       {/* Tasks Grid */}
       <div className="flex flex-wrap justify-center my-4 gap-4">
-        {isFetching ? (
+        {isLoading ? (
           <FaSpinner className='w-8 h-8 text-white animate-spin' />
         ) : (
           filteredTasks.map(task => (
@@ -114,6 +104,8 @@ function App() {
           hideModal={() => setIsGenresModalOpen(false)}
         />
       )}
+
+
     </main>
   );
 }
