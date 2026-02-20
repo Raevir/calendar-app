@@ -76,12 +76,12 @@ pub fn seed_reference_data(conn: &Connection) -> Result<(), rusqlite::Error> {
     }
 
     let genres = [
-        ("1.png", "AK",  r##"["#0FBAE5", "#5E4A3E", "#43B3D2", "#243C5C", "#55959C", "#FDF1DB"]"##),
-        ("2.png", "AKE", r##"["#E8E100", "#DFD8C4", "#B9B19A", "#A5C2D9", "#3B3431"]"##),
-        ("3.png", "GI",  r##"["#F9F9F4", "#E3E9D2", "#1347A4", "#0A1342", "#F6E06D", "#FBCEC1"]"##),
-        ("4.png", "HSR", r##"["#FFFFFF", "#E7C5D9", "#77EBFB", "#C15ED4", "#62CCFF"]"##),
-        ("5.png", "ZZZ", r##"["#F58A27", "#E1E8E9", "#AABAC1", "#F7C93F", "#2C3E25"]"##),
-        ("6.png", "WW",  r##"["#1B1C22", "#8D92A1", "#3B5291", "#99B4D1", "#EAEAEA", "#F2D7C5"]"##)
+        ("ak.png", "AK",  r##"["#0FBAE5", "#5E4A3E", "#43B3D2", "#243C5C", "#55959C", "#FDF1DB"]"##),
+        ("ake.webp", "AKE", r##"["#E8E100", "#DFD8C4", "#B9B19A", "#A5C2D9", "#3B3431"]"##),
+        ("gi.webp", "GI",  r##"["#F9F9F4", "#E3E9D2", "#1347A4", "#0A1342", "#F6E06D", "#FBCEC1"]"##),
+        ("hsr.png", "HSR", r##"["#FFFFFF", "#E7C5D9", "#77EBFB", "#C15ED4", "#62CCFF"]"##),
+        ("zzz.png", "ZZZ", r##"["#F58A27", "#E1E8E9", "#AABAC1", "#F7C93F", "#2C3E25"]"##),
+        ("ww.webp", "WW",  r##"["#1B1C22", "#8D92A1", "#3B5291", "#99B4D1", "#EAEAEA", "#F2D7C5"]"##)
     ];
 
 
