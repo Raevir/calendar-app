@@ -292,7 +292,7 @@ export default function DurationInput({
   return (
     <div className={`inline-flex items-center space-x-1 ${className}`}>
       {/* Days */}
-      <div className="flex items-center bg-gray-800 rounded px-1">
+      <div className="flex items-center bg-gray-800 rounded px-1 py-1 border-2 border-black">
         <input
           ref={refs.days}
           type="text"
@@ -305,15 +305,15 @@ export default function DurationInput({
           onKeyDown={(e) => handleKeyDown('days', e)}
           onPaste={handlePaste}
           disabled={disabled}
-          className="w-12 bg-transparent text-white text-xs text-center border-none focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
+          className="w-10 bg-transparent text-white text-xs text-center border-none focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
           placeholder="0"
           aria-label="Days"
         />
-        <span className="text-gray-400 text-xs mr-1">d</span>
+        <span className="text-gray-400 text-xs">d</span>
       </div>
 
       {/* Hours */}
-      <div className="flex items-center bg-gray-800 rounded px-1">
+      <div className="flex items-center bg-gray-800 rounded px-1 py-1 border-2 border-black">
         <input
           ref={refs.hours}
           type="text"
@@ -330,11 +330,11 @@ export default function DurationInput({
           placeholder="0"
           aria-label="Hours"
         />
-        <span className="text-gray-400 text-xs mr-1">h</span>
+        <span className="text-gray-400 text-xs">h</span>
       </div>
 
       {/* Minutes */}
-      <div className="flex items-center bg-gray-800 rounded px-1">
+      <div className="flex items-center bg-gray-800 rounded px-1 py-1 border-2 border-black">
         <input
           ref={refs.minutes}
           type="text"

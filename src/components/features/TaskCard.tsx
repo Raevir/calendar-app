@@ -6,7 +6,7 @@ import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Task } from "../../types/taskTypes";
 import { Button } from '../ui/Button';
 import DurationInput from '../input/DurationInput';
-import { parseColors, DANGER_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
+import { DANGER_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
 import { ToastContext } from "../../contexts/ToastContext";
 import { ImageCropperModal } from "../input/ImageCropperModal";
 import Portal from "../layout/Portal";
@@ -99,6 +99,7 @@ export function TaskCard({
 
       const updateDto = {
         id: task.id,
+        description: task.description || null,
         completed: newCompletedValue
       };
 
@@ -110,7 +111,8 @@ export function TaskCard({
           t.id === updatedTask.id ? updatedTask : t
         );
       });
-
+      
+      console.log('updated Task', updatedTask )
       showToast(`Task marked as ${newCompletedValue ? 'completed' : 'incomplete'}`, { type: 'success' });
 
     } catch (error) {
@@ -136,12 +138,12 @@ export function TaskCard({
   
     return diffDays <= 7;
   };
-
+  
   useEffect(() => {
     if (!task.background_image) return;
 
     const loadImage = async () => {
-    try {
+      try {
         const filePath = await invoke<string>("get_image_path", {
           imagePath: task.background_image,
         });
@@ -152,11 +154,11 @@ export function TaskCard({
           ...prev,
           background_image: safeUrl,
         }));
-    } catch (error) {
+      } catch (error) {
         console.error("Failed to load image:", error);
-    }
-  };
-  
+      }
+    };
+
     loadImage();
   }, [task.background_image]);
   
@@ -170,9 +172,7 @@ export function TaskCard({
 
   const variant = needsAttention ? "rotate" : "linear";
 
-  const colors = pastDue ? DANGER_COLOR_GRADIENT 
-      : hasMissingInfo ? WARNING_COLOR_GRADIENT
-      : parseColors(task.genre!.colors);
+  const colors = pastDue ? DANGER_COLOR_GRADIENT : WARNING_COLOR_GRADIENT
 
   return (
     <GradientBorderWrapper
@@ -197,16 +197,26 @@ export function TaskCard({
               type='text'
               value={task.title}
               onChange={(e) => setTask({ ...task, title: e.target.value })}
-              className='bg-gray-800 text-white px-2 py-1 rounded text-lg font-semibold w-full mr-2'
+              className='bg-gray-800 text-white px-2 py-1 border-2 border-black rounded text-lg font-semibold w-full mr-2'
             />
           ) : (
-            <h3 className="text-lg font-semibold">{task.title}</h3>
+            <div
+              className="
+                      inline-block text-2xl font-bold text-white bg-transparent
+                      [text-shadow:0px_0px_4px_rgba(0,0,0,0.9),0px_0px_6px_rgba(0,0,0,0.8),1px_1px_2px_rgba(0,0,0,0.9),-1px_-1px_2px_rgba(0,0,0,0.9)]
+                      [-webkit-text-stroke:0.8px_black]
+                    "
+              style={{
+              }}
+            >
+              {task.title}
+            </div>
           )}
           {task.genre?.icon && (
             <img
               src={`/icons/${task.genre.icon}`}
               alt={task.genre.name}
-              className='w-16 h-16 object-contain'
+              className='w-16 h-16 border-2 border-black rounded object-contain'
             />
           )}
         </div>
@@ -216,14 +226,14 @@ export function TaskCard({
           <input
             value={task.description || ''}
             onChange={(e) => setTask({ ...task, description: e.target.value })}
-            className='bg-gray-800 text-white px-2 py-1 rounded text-sm mt-2 w-full'
+            className='bg-gray-800 text-white px-2 py-1 border-2 border-black rounded text-sm mt-2 w-full'
             placeholder='Add description...'
           />
         ) : (
           task.description && (
-            <p className='text-sm text-gray-200 mt-2 line-clamp-3'>
+            <div className='w-fit text-sm px-2 py-1 text-gray-200 bg-black/60 rounded mt-2 line-clamp-3'>
               {task.description}
-            </p>
+            </div>
           )
         )}
 
@@ -233,7 +243,7 @@ export function TaskCard({
           <div className="flex justify-end w-full gap-2">
             {isEditing ? (
               <>
-                <span className="text-xs text-gray-200 w-16">Category:</span>
+                <span className="text-xs text-gray-200 w-16 px-2 py-1 border-2 border-black bg-gray-800 rounded">Category:</span>
                 <select
                   value={task.category?.id || ''}
                   onChange={(e) => {
@@ -241,7 +251,7 @@ export function TaskCard({
                     const category = categories.find(c => c.id === categoryId);
                     setTask({ ...task, category });
                   }}
-                  className="bg-gray-800 text-white text-xs px-2 py-1 rounded flex-1"
+                  className="bg-gray-800 text-white text-xs px-2 py-1 border-2 border-black rounded flex-1"
                 >
                   <option value="">None</option>
                   {categories.map(cat => (
@@ -253,10 +263,9 @@ export function TaskCard({
               </>
             ) : (
               <span 
-                className="text-xs text-gray-300 px-2 py-1 rounded"
+                className="text-xs text-gray-100 px-2 py-1 border-2 border-black rounded"
                 style={{ 
-                  backgroundColor: `${task.category?.color}70`,
-                  border: `1px solid ${task.category?.color}`
+                  backgroundColor: `${task.category?.color}`
                 }}
               >
                 {task.category?.name || 'Uncategorized'}
@@ -267,7 +276,7 @@ export function TaskCard({
           {/* Genre Select */}
           {isEditing && (
             <div className="flex w-full items-center gap-2">
-              <span className="text-xs text-gray-200 w-16">Genre:</span>
+              <span className="text-xs text-gray-200 w-16 px-2 py-1 border-2 border-black bg-gray-800 rounded">Genre:</span>
               <select
                 value={task.genre?.id || ''}
                 onChange={(e) => {
@@ -275,7 +284,7 @@ export function TaskCard({
                   const genre = genres.find(g => g.id === genreId);
                   setTask({ ...task, genre });
                 }}
-                className="bg-gray-800 text-white text-xs px-2 py-1 rounded flex-1"
+                className="bg-gray-800 text-white text-xs px-2 py-1 border-2 border-black rounded flex-1"
               >
                 <option value="">None</option>
                 {genres.map(gen => (
@@ -289,7 +298,7 @@ export function TaskCard({
         </div>
 
         {/* Footer */}
-        <div className="mt-2 pt-2 border-t border-gray-800">
+        <div className="mt-2 pt-2">
           <div className="flex flex-col gap-2">
             {/* Upper Bar */}
             <div className="grid grid-cols-5 gap-4">
@@ -302,6 +311,7 @@ export function TaskCard({
                       ? 'primary'
                       : 'secondary'
                   }
+                  className='border-2'
                   size='sm'
                 >
                   {dateDisplayMode === 'datetime'
@@ -312,17 +322,14 @@ export function TaskCard({
               </div>
 
               {/* Due Date */}
-              <div className={`
-                col-span-4 flex justify-end items-center
-                ${needsAttention && 'animate-pulse'}
-              `}>
+              <div className='col-span-4 flex justify-end items-center'>
                 {isEditing ? (
                   dateDisplayMode === 'datetime' ? (
                     <input
                       type='datetime-local'
                       value={localDate}
                       onChange={(e) => setLocalDate(e.target.value)}
-                      className='bg-gray-800 text-white text-xs px-2 py-1 rounded'
+                      className='bg-gray-800 border-2 border-black text-white text-xs px-2 py-1 rounded'
                     />
                   ) : (
                     <DurationInput
@@ -332,12 +339,15 @@ export function TaskCard({
                   )
                 ) : (
                   task.due_datetime && (
-                    <span className='text-xs text-gray-200'>
-                      {dateDisplayMode === 'datetime' 
-                        ? formatDisplay(task.due_datetime)
-                        : getRelativeTime(task.due_datetime)
-                      }
-                    </span>
+                    <div className={`${needsAttention ? 'bg-rose-800': 'bg-black'} border-2 border-black text-xs text-gray-200 px-2 py-1 rounded`}>
+                      <span className={`${needsAttention && 'animate-pulse'}`}>
+                        {dateDisplayMode === 'datetime' 
+                          ? formatDisplay(task.due_datetime)
+                          : getRelativeTime(task.due_datetime)
+                        }
+                      </span>
+                    </div>
+                    
                   )
                 )}
               </div>
@@ -358,6 +368,7 @@ export function TaskCard({
                       : 'secondary'
                   }
                   size='sm'
+                  className='border-2'
                 >
                   {isEditing
                     ? <FaSquarePen />
@@ -372,6 +383,7 @@ export function TaskCard({
                   onClick={handleSave}
                   color='success'
                   size='sm'
+                  className='border-2'
                 >
                   <FaPencil />
                 </Button>
@@ -383,6 +395,7 @@ export function TaskCard({
                   onClick={() => setIsImageCropperModalOpen(true)}
                   color='info'
                   size='sm'
+                  className='border-2'
                 >
                   <FaImage />
                 </Button>
@@ -394,6 +407,7 @@ export function TaskCard({
                   onClick={handleDelete}
                   color='error'
                   size='sm'
+                  className='border-2'
                 >
                   <FaTrash />
                 </Button>
@@ -405,6 +419,7 @@ export function TaskCard({
                   onClick={handleComplete}
                   color={task.completed ? 'success' : 'info'}
                   size='sm'
+                  className='border-2'
                 >
                   {task.completed
                     ? <FaCalendarCheck/>

@@ -3,6 +3,14 @@ import { FaXmark } from "react-icons/fa6";
 import { Task } from '../../types/taskTypes';
 import { GradientBorderWrapper } from '../ui/GradientWrapper';
 import { WARNING_COLOR_GRADIENT } from '../../lib/colors';
+import { Button } from '../ui/Button';
+import { formatDisplay } from '../../lib/time';
+import {
+  FaSquarePen,
+  FaClock,
+  FaCalendarCheck, 
+  FaCalendarXmark
+} from 'react-icons/fa6';
 
 interface ImageCropperModalProps {
   hideModal: () => void;
@@ -333,7 +341,17 @@ export function ImageCropperModal({
                       >
                         {/* Header */}
                         <div className="flex justify-between items-start">
-                            <h3 className="text-lg font-semibold">{task.title}</h3>
+                          <div
+                            className="
+                                    inline-block text-2xl font-bold text-white bg-transparent
+                                    [text-shadow:0px_0px_4px_rgba(0,0,0,0.9),0px_0px_6px_rgba(0,0,0,0.8),1px_1px_2px_rgba(0,0,0,0.9),-1px_-1px_2px_rgba(0,0,0,0.9)]
+                                    [-webkit-text-stroke:0.8px_black]
+                                  "
+                            style={{
+                            }}
+                          >
+                            {task.title}
+                          </div>
                           {task.genre?.icon && (
                             <img
                               src={`/icons/${task.genre.icon}`}
@@ -345,9 +363,9 @@ export function ImageCropperModal({
 
                         {/* Description */}
                         {task.description && (
-                          <p className='text-sm text-gray-200 mt-2 line-clamp-3'>
+                          <div className='text-sm px-2 py-1 text-gray-200 bg-black/70 rounded mt-2 line-clamp-3'>
                             {task.description}
-                          </p>
+                          </div>
                         )}
 
 
@@ -356,14 +374,81 @@ export function ImageCropperModal({
                           {/* Category Select */}
                           <div className="flex justify-end w-full gap-2">
                             <span 
-                              className="text-xs text-gray-300 px-2 py-1 rounded"
+                              className="text-xs text-gray-300 px-2 py-1 border-1 rounded"
                               style={{ 
-                                backgroundColor: `${task.category?.color}70`,
-                                border: `1px solid ${task.category?.color}`
+                                backgroundColor: `${task.category?.color}`
                               }}
                             >
                               {task.category?.name || 'Uncategorized'}
                             </span>
+                          </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="mt-2 pt-2 border-t border-gray-800">
+                          <div className="flex flex-col gap-2">
+                            {/* Upper Bar */}
+                            <div className="grid grid-cols-5 gap-4">
+                              {/* Display mode toggle */}
+                              <div className='col-span-1 flex justify-center items-center'>
+                                <Button
+                                  color='primary'
+                                  size='sm'
+                                >
+                                  <FaClock /> 
+                                </Button>
+                              </div>
+                
+                              {/* Due Date */}
+                              <div className={`
+                                col-span-4 flex justify-end items-center
+                              `}>
+                                {task.due_datetime && (
+                                  <span className='text-xs text-gray-200 px-2 py-1 bg-black/70 rounded'>
+                                    {formatDisplay(new Date().toUTCString())}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                
+                            {/* Lower Bar */}
+                            <div className="grid grid-cols-5 gap-4">
+                              {/* Edit Task Button */}
+                              <div className='col-span-1 flex justify-center items-center'>
+                                <Button
+                                  color='primary'
+                                  size='sm'
+                                >
+                                  <FaSquarePen />
+                                </Button>
+                              </div>
+                
+                              {/* Save Task Button */}
+                              <div className={`flex justify-center items-center col-span-1`}>
+                              </div>
+                
+                              {/* Background Image Button */}
+                              <div className={`flex justify-center items-center col-span-1`}>
+
+                              </div>
+                
+                              {/* Delete Task Button */}
+                              <div className={`flex justify-center items-center col-span-1`}>
+                              </div>
+                
+                              {/* Completion Toggle */}
+                              <div className='col-span-1 flex justify-center items-center'>
+                                <Button
+                                  color={task.completed ? 'success' : 'info'}
+                                  size='sm'
+                                >
+                                  {task.completed
+                                    ? <FaCalendarCheck/>
+                                    : <FaCalendarXmark/>
+                                  }
+                                </Button>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
