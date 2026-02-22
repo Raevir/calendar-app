@@ -71,15 +71,15 @@ pub fn get_available_icons(app: tauri::AppHandle) -> Result<Vec<String>, String>
         .map_err(|e: tauri::Error| e.to_string())?
         .join("icons");
 
-        println!("Production mode: reading icons from {:?}", prod_path);
+    println!("Production mode: reading icons from {:?}", prod_path);
 
-        if prod_path.exists() {
-            if let Ok(entries) = std::fs::read_dir(prod_path) {
-                for entry in entries.flatten() {
-                    if let Some(ext) = entry.path().extension() {
-                        if ext == "png" || ext == "svg" || ext == "ico" {
-                            if let Some(name) = entry.file_name().to_str() {
-                                icons.push(name.to_string());
+    if prod_path.exists() {
+        if let Ok(entries) = std::fs::read_dir(prod_path) {
+            for entry in entries.flatten() {
+                if let Some(ext) = entry.path().extension() {
+                    if ext == "png" || ext == "svg" || ext == "ico" {
+                        if let Some(name) = entry.file_name().to_str() {
+                            icons.push(name.to_string());
                         }
                     }
                 }
@@ -389,62 +389,60 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
     let mut conn = Connection::open(db_path).map_err(|e| e.to_string())?;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
-    let mut updates = Vec::new();
-    let mut params: Vec<String> = Vec::new(); // Store as strings first
+    let mut updates: Vec<String> = Vec::new();
+    let mut params: Vec<Box<dyn ToSql>> = Vec::new();
 
-    let due_datetime_utc = datetime::parse_frontend_datetime(dto.due_datetime)?;
-
-    if due_datetime_utc.is_some() {
-        updates.push("due_datetime = ?");
-        params.push(due_datetime_utc.map(|dt| dt.to_string()).unwrap_or_default());
+    if let Some(parsed) = datetime::parse_frontend_datetime(dto.due_datetime)? {
+        updates.push("due_datetime = ?".into());
+        params.push(Box::new(parsed.to_string()));
     }
 
-    if let Some(category_id) = &dto.category_id {
-        updates.push("category_id = ?");
-        params.push(category_id.to_string());
+    if let Some(category_id) = dto.category_id {
+        updates.push("category_id = ?".into());
+        params.push(Box::new(category_id));
     }
 
-    if let Some(genre_id) = &dto.genre_id {
-        updates.push("genre_id = ?");
-        params.push(genre_id.to_string());
+    if let Some(genre_id) = dto.genre_id {
+        updates.push("genre_id = ?".into());
+        params.push(Box::new(genre_id));
     }
 
-    if let Some(title) = &dto.title {
-        updates.push("title = ?");
-        params.push(title.clone());
+    if let Some(title) = dto.title {
+        updates.push("title = ?".into());
+        params.push(Box::new(title));
     }
 
-    if let Some(description) = &dto.description {
-        updates.push("description = ?");
-        params.push(description.clone());
+    updates.push("description = ?".into());
+    params.push(Box::new(dto.description));
+
+    if let Some(completed) = dto.completed {
+        updates.push("completed = ?".into());
+        params.push(Box::new(completed));
     }
 
-    if let Some(completed) = &dto.completed {
-        updates.push("completed = ?");
-        params.push(completed.to_string());
+    if let Some(background_image) = dto.background_image {
+        let image_path =
+            images::save_background_image(&app, &background_image, &dto.id)
+                .map_err(|e| format!("Failed to save background image: {}", e))?;
+
+        updates.push("background_image = ?".into());
+        params.push(Box::new(image_path));
     }
 
-    // Handle background image if provided
-    if let Some(background_image) = &dto.background_image {
-        match images::save_background_image(&app, background_image, &dto.id) {
-            Ok(image_path) => {
-                updates.push("background_image = ?");
-                params.push(image_path);
-            }
-            Err(e) => return Err(format!("Failed to save background image: {}", e)),
-        }
-    }
-
+    // Nothing to update
     if updates.is_empty() {
         return fetch_task_with_relations(&tx, dto.id);
     }
 
-    let mut stmt_params: Vec<&dyn ToSql> = Vec::new();
-    for param in &params {
-        stmt_params.push(param as &dyn ToSql);
-    }
-    
-    let query = format!("UPDATE tasks SET {} WHERE id = ?", updates.join(", "));
+    let query = format!(
+        "UPDATE tasks SET {} WHERE id = ?",
+        updates.join(", ")
+    );
+
+    // Convert boxed params into refs
+    let mut stmt_params: Vec<&dyn ToSql> =
+        params.iter().map(|p| p.as_ref() as &dyn ToSql).collect();
+
     stmt_params.push(&dto.id);
 
     tx.execute(&query, stmt_params.as_slice())
@@ -455,20 +453,14 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
 
     Ok(task)
 }
-
 #[tauri::command]
 pub fn get_image_path(app: tauri::AppHandle, image_path: String) -> Result<String, String> {
-    let base_dir = if cfg!(debug_assertions) {
-        std::env::current_dir()
-            .map_err(|e| e.to_string())?
-    } else {
-        app.path()
+    let base_dir = app
+            .path()
             .app_data_dir()
-            .map_err(|e| format!("Failed to get app data directory: {}", e))?
-    };
+            .map_err(|e| format!("Failed to get app data directory: {}", e))?;
 
     let full_path = base_dir.join(&image_path);
-    println!("Full path image: {}", full_path.display());
     
     if !full_path.exists() {
         return Err("Image not found".to_string());
@@ -476,9 +468,8 @@ pub fn get_image_path(app: tauri::AppHandle, image_path: String) -> Result<Strin
 
     #[cfg(target_os = "windows")]
     {
-        Ok(format!("file:///{}", full_path.display().to_string().replace("\\", "/")))
+        Ok(full_path.to_string_lossy().to_string())    }
     }
-}
 
 fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, String> {
     let mut stmt = conn
