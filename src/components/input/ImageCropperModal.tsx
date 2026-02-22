@@ -276,6 +276,8 @@ export function ImageCropperModal({
               <span>🖱️ Use scroll bars to navigate when zoomed in</span>
               <span className="text-gray-600">|</span>
               <span>Image: {originalImageSize.width} x {originalImageSize.height}px</span>
+              <span className="text-gray-600">|</span>
+              <span>Current position (x, y): {overlayBox.x.toFixed(0)} x {overlayBox.y.toFixed(0)}px</span>
             </div>
           </div>
         </div>
@@ -310,27 +312,7 @@ export function ImageCropperModal({
                 </div>
 
                 {/* Crop Info */}
-                <div className="p-4 bg-gray-800/50 rounded-lg">
-                  <h3 className="font-semibold text-white mb-3">Crop Information</h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">Position X:</span>
-                      <span className="text-white font-mono">{overlayBox.x.toFixed(0)}px</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">Position Y:</span>
-                      <span className="text-white font-mono">{overlayBox.y.toFixed(0)}px</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">Dimensions:</span>
-                      <span className="text-white font-mono">300 x 300</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">Zoom:</span>
-                      <span className="text-white font-mono">{zoomLevel}%</span>
-                    </div>
-                  </div>
-                </div>
+                
 
                 {/* Current Crop Preview */}
                 <div>
