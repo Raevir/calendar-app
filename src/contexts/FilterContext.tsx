@@ -11,7 +11,7 @@ export const FilterProvider = ({
   const [filterState, setFilterState] = useState<FilterState>({
     category: 'all',
     genre: 'all',
-    status: 'all'
+    status: 'incomplete'
   });
 
   const updateFilter = (key: keyof FilterState, value: string) => {
