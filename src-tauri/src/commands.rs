@@ -66,31 +66,10 @@ pub struct UpdateTaskDto {
 #[tauri::command]
 pub fn get_available_icons(app: tauri::AppHandle) -> Result<Vec<String>, String> {
     let mut icons = Vec::new();
-
-    #[cfg(debug_assertions)]
-    {
-        let dev_path = std::path::PathBuf::from("../public/icons");
-        println!("Dev mode: reading icons from {:?}", dev_path);
-
-        if dev_path.exists() {
-            if let Ok(entries) = std::fs::read_dir(dev_path) {
-                for entry in entries.flatten() {
-                    if let Some(ext) = entry.path().extension() {
-                        if ext == "png" || ext == "svg" || ext == "ico" || ext == "webp" {
-                            if let Some(name) = entry.file_name().to_str() {
-                                icons.push(name.to_string());
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    #[cfg(not(debug_assertions))]
-    {
-        let mut prod_path = tauri::Manager::path(&app).app_data_dir().map_err(|e: tauri::Error| e.to_string())?;
-        prod_path.push("icons");
+    let prod_path = tauri::Manager::path(&app)
+        .app_data_dir()
+        .map_err(|e: tauri::Error| e.to_string())?
+        .join("icons");
 
         println!("Production mode: reading icons from {:?}", prod_path);
 
@@ -101,7 +80,6 @@ pub fn get_available_icons(app: tauri::AppHandle) -> Result<Vec<String>, String>
                         if ext == "png" || ext == "svg" || ext == "ico" {
                             if let Some(name) = entry.file_name().to_str() {
                                 icons.push(name.to_string());
-                            }
                         }
                     }
                 }

@@ -4,16 +4,11 @@ use uuid::Uuid;
 use tauri::Manager;
 
 pub fn save_background_image(app: &tauri::AppHandle, image_data: &str, task_id: &i64) -> Result<String, String> {
-    let base_dir = if cfg!(debug_assertions) {
-        std::env::current_dir()
-            .map_err(|e| e.to_string())?
-            .join("images")
-    } else {
-        app.path()
+    let base_dir = app
+            .path()
             .app_data_dir()
             .map_err(|e| format!("Failed to get app data directory: {}", e))?
-            .join("images")
-    };
+            .join("images");
 
     fs::create_dir_all(&base_dir).map_err(|e| e.to_string())?;
 
@@ -39,16 +34,11 @@ pub fn save_background_image(app: &tauri::AppHandle, image_data: &str, task_id: 
 }
 
 pub fn delete_task_image(app: tauri::AppHandle, image_path: String) -> Result<(), String> {
-    let base_dir = if cfg!(debug_assertions) {
-        std::env::current_dir()
-            .map_err(|e| e.to_string())?
-            .join("images")
-    } else {
-        app.path()
+    let base_dir = app
+            .path()
             .app_data_dir()
             .map_err(|e| format!("Failed to get app data directory: {}", e))?
-            .join("images")
-    };
+            .join("images");
 
     let full_path = base_dir.join(&image_path);
     
