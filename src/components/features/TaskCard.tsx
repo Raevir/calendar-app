@@ -10,6 +10,7 @@ import { parseColors, DANGER_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../.
 import { ToastContext } from "../../contexts/ToastContext";
 import { ImageCropperModal } from "../input/ImageCropperModal";
 import Portal from "../layout/Portal";
+import { convertFileSrc } from '@tauri-apps/api/core'
 import {
   FaPenToSquare,
   FaSquarePen,
@@ -136,22 +137,27 @@ export function TaskCard({
     return diffDays <= 7;
   };
 
-  const getImageUrl = async (imagePath: string) => {
+  useEffect(() => {
+    if (!task.background_image) return;
+
+    const loadImage = async () => {
     try {
-      const fileUrl = await invoke<string>("get_image_path", { imagePath });
-      console.log('fileUrl', fileUrl)
-      return fileUrl;
+        const filePath = await invoke<string>("get_image_path", {
+          imagePath: task.background_image,
+        });
+
+        const safeUrl = convertFileSrc(filePath);
+
+        setTask(prev => ({
+          ...prev,
+          background_image: safeUrl,
+        }));
     } catch (error) {
-      console.error('Failed to get image URL:', error);
-      return undefined;
+        console.error("Failed to load image:", error);
     }
   };
   
-  useEffect(() => {
-    console.log(task.background_image)
-    if (task.background_image) {
-      getImageUrl(task.background_image).then((fileUrl) => setTask({ ...task, background_image: fileUrl }));
-    }
+    loadImage();
   }, [task.background_image]);
   
   const hasMissingInfo = !task.category || !task.genre;
@@ -177,7 +183,9 @@ export function TaskCard({
       <div
         className={`flex flex-col relative text-white border border-black bg-gray-950 p-4 rounded-lg w-[300px] h-[300px]`}
         style={{
-          backgroundImage: task.background_image ? `url(${task.background_image})` : 'none',
+          backgroundImage: task.background_image
+            ? `url("${task.background_image}")`
+            : undefined,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }}
