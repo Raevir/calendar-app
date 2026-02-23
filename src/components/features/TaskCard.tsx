@@ -1,15 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useData } from "../../contexts/DataContext";
 import { toLocal, formatDisplay, getRelativeTime } from "../../lib/time";
-import { useContext, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Task } from "../../types/taskTypes";
 import { Button } from '../ui/Button';
 import DurationInput from '../input/DurationInput';
 import { DANGER_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
-import { ToastContext } from "../../contexts/ToastContext";
+import { useToast } from "../../contexts/ToastContext";
 import { ImageCropperModal } from "../input/ImageCropperModal";
-import Portal from "../layout/Portal";
+import PortalModal from "../layout/PortalModal";
 import { convertFileSrc } from '@tauri-apps/api/core'
 import {
   FaPenToSquare,
@@ -39,7 +39,7 @@ export function TaskCard({
 
   const { categories, genres, setTasks } = useData();
 
-  const { showToast } = useContext(ToastContext);
+  const { showToast } = useToast();
 
   const handleSave = async () => {
     try {
@@ -433,14 +433,14 @@ export function TaskCard({
 
         {/* Image Cropper Modal */}
         {isImageCropperModalOpen && (
-          <Portal>
+          <PortalModal>
             <ImageCropperModal
               hideModal={() => setIsImageCropperModalOpen(false)}
               task={task}
               savedCroppedImage={savedCroppedImage}
               setSavedCroppedImage={setSavedCroppedImage}
             />
-          </Portal>
+          </PortalModal>
         )}
       </div>
     </GradientBorderWrapper>

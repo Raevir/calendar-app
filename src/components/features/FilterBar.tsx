@@ -1,56 +1,91 @@
 import { useData } from "../../contexts/DataContext";
-import { useFilters } from "../../contexts/FilterContext";
+import { FilterState } from "../../types/filterTypes";
 import { Button } from "../ui/Button";
+import CustomSelect, { SelectOption } from "../input/CustomSelect";
 
 export function FilterBar() {
-  const { tasks, categories, genres } = useData();
-  const { filterState, updateFilter, clearFilters, hasActiveFilters } = useFilters();
+  const { tasks, categories, genres, filters, setFilters } = useData();
+
+  const updateField = (key: keyof FilterState, value: any) => {
+    setFilters(prev => ({ ...prev, [key]: value}));
+  }
+
+  const clearFilters = () => {
+    setFilters({
+      category_ids: [],
+      genre_ids: []
+    })
+  }
+
+  const categoriesOptions: SelectOption<number>[] = categories.map(
+    cat => ({
+      key: cat.id,
+      name: cat.name
+    })
+  );
+
+  const genresOptions: SelectOption<number>[] = genres.map(
+    gen => ({
+      key: gen.id,
+      name: gen.name,
+      icon: gen.icon
+    })
+  );
+
+  const statusOptions: SelectOption<boolean | undefined>[] = [
+    {
+      key: undefined,
+      name: 'All'
+    },
+    {
+      key: true,
+      name: 'Completed'
+    },
+    {
+      key: false,
+      name: 'Incomplete'
+    }
+  ]
 
   const tasksCount = tasks.length;
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <select 
-        value={filterState.category}
-        onChange={(e) => updateFilter('category' ,e.target.value)}
-        className="px-2 py-1 text-sm border rounded-md bg-slate-800 border-slate-900 text-gray-100"
-      >
-        <option value="all">All Categories</option>
-        {categories.map(cat => (
-          <option key={cat.id} value={cat.id}>{cat.name}</option>
-        ))}
-      </select>
+      <div className="grid grid-cols-5 gap-2 w-full">
+        <CustomSelect<number>
+          value={filters.category_ids}
+          onChange={(val) => updateField("category_ids", val)}
+          options={categoriesOptions}
+          placeholder="Select categories"
+          className="col-span-2"
+          multiple
+        />
 
-      <select 
-        value={filterState.genre}
-        onChange={(e) => updateFilter('genre', e.target.value)}
-        className="px-2 py-1 text-sm border rounded-md bg-slate-800 border-slate-900 text-gray-100"
-      >
-        <option value="all">All Genres</option>
-        {genres.map(genre => (
-          <option key={genre.id} value={genre.id}>{genre.name}</option>
-        ))}
-      </select>
+        <CustomSelect<number>
+          value={filters.genre_ids}
+          onChange={(val) => updateField("genre_ids", val)}
+          options={genresOptions}
+          placeholder="Select genres"
+          className="col-span-2"
+          multiple
+        />
 
-      <select 
-        value={filterState.status}
-        onChange={(e) => updateFilter('status', e.target.value)}
-        className="px-2 py-1 text-sm border rounded-md bg-slate-800 border-slate-900 text-gray-100"
-      >
-        <option value="all">All Tasks</option>
-        <option value="completed">Completed</option>
-        <option value="incomplete">Incomplete</option>
-      </select>
+        <CustomSelect<boolean | undefined>
+          value={filters.completed}
+          onChange={(val) => updateField("completed", val)}
+          options={statusOptions}
+          placeholder="Select status"
+          className="col-span-1"
+        />
+      </div>
 
-      {hasActiveFilters && (
-        <Button
-          onClick={clearFilters}
-          size='sm'
-          color='error'
-        >
-          Clear
-        </Button>
-      )}
+      <Button
+        onClick={clearFilters}
+        size='sm'
+        color='error'
+      >
+        Reset
+      </Button>
 
       <span className="text-sm text-gray-200 ml-auto">
         {tasksCount} {tasksCount == 1 ? 'task' : 'tasks'}

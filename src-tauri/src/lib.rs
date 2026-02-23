@@ -28,6 +28,7 @@ pub fn run() {
             commands::update_genre,
             commands::delete_genre,
             commands::get_all_tasks,
+            commands::get_tasks,
             commands::create_task,
             commands::delete_task,
             commands::update_task,

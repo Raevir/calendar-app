@@ -2,7 +2,7 @@ use crate::db;
 use crate::datetime;
 use crate::images;
 use tauri::Manager;
-use rusqlite::{params, Connection, ToSql};
+use rusqlite::{params, params_from_iter, Connection, ToSql};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
@@ -48,6 +48,13 @@ pub struct CreateTaskDto {
     pub due_datetime: Option<String>,
     pub category_id: Option<i64>,
     pub genre_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GetTasksDto {
+    pub completed: Option<bool>,
+    pub category_ids: Option<Vec<i64>>,
+    pub genre_ids: Option<Vec<i64>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -267,7 +274,6 @@ pub fn delete_genre(app: tauri::AppHandle, id: i64) -> Result<(), String> {
 #[tauri::command]
 pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
     let db_path = db::get_db_path(&app);
-
     let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
 
     let mut stmt = conn
@@ -333,6 +339,138 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
         })
         .map_err(|e| e.to_string())?;
 
+    let mut tasks = Vec::new();
+    for task_result in rows {
+        tasks.push(task_result.map_err(|e| e.to_string())?);
+    }
+
+    Ok(tasks)
+}
+
+#[tauri::command]
+pub fn get_tasks(app: tauri::AppHandle, dto: GetTasksDto) -> Result<Vec<Task>, String> {
+    let db_path = db::get_db_path(&app);
+    let mut conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+
+    let mut conditions: Vec<String> = Vec::new();
+    let mut params: Vec<Box<dyn ToSql>> = Vec::new();
+
+    if let Some(category_ids) = dto.category_ids {
+        if !category_ids.is_empty() {
+            let placeholders: Vec<String> = (0..category_ids.len())
+                .map(|i| format!("?{}", params.len() + i + 1))
+                .collect();
+            conditions.push(format!(
+                "t.category_id IN ({})", 
+                placeholders.join(", ")
+            ));
+            for id in category_ids {
+                params.push(Box::new(id));
+            }
+        }
+    }
+
+    if let Some(genre_ids) = dto.genre_ids {
+        if !genre_ids.is_empty() {
+            let placeholders: Vec<String> = (0..genre_ids.len())
+                .map(|i| format!("?{}", params.len() + i + 1))
+                .collect();
+            conditions.push(format!(
+                "t.genre_id IN ({})", 
+                placeholders.join(", ")
+            ));
+            for id in genre_ids {
+                params.push(Box::new(id));
+            }
+        }
+    }
+    
+    if let Some(completed) = dto.completed {
+        conditions.push("t.completed = ?".into());
+        params.push(Box::new(completed));
+    }
+
+    let where_clause = if conditions.is_empty() {
+        String::new()
+    } else {
+        format!("WHERE {}", conditions.join(" AND "))
+    };
+
+    let query = format!(
+        r#"
+        SELECT
+            t.id,
+            t.title,
+            t.description,
+            t.due_datetime,
+            t.completed,
+            t.background_image,
+            t.created_at,
+            c.id,
+            c.name,
+            c.color,
+            g.id,
+            g.icon,
+            g.name,
+            g.colors
+        FROM tasks t
+        LEFT JOIN task_categories c ON t.category_id = c.id
+        LEFT JOIN task_genres g ON t.genre_id = g.id
+        {}
+        ORDER BY 
+            CASE 
+                WHEN t.due_datetime IS NULL THEN 1 
+                ELSE 0 
+            END,
+            t.due_datetime ASC,
+            t.created_at DESC
+        "#,
+        where_clause
+    );
+    
+    let mut stmt = conn
+        .prepare(&query)
+        .map_err(|e| e.to_string())?;
+
+    let param_refs: Vec<&dyn ToSql> = params.iter().map(|p| p.as_ref()).collect();
+
+    let rows = stmt
+        .query_map(params_from_iter(param_refs), |row| {
+            let category_id: Option<i64> = row.get(7)?;
+            let category = match category_id {
+                Some(id) => Some(TaskCategory {
+                    id,
+                    name: row.get(8)?,
+                    color: row.get(9)?,
+                }),
+                None => None,
+            };
+
+            let genre_id: Option<i64> = row.get(10)?;
+            let genre = match genre_id {
+                Some(id) => Some(TaskGenre {
+                    id,
+                    icon: row.get(11)?,
+                    name: row.get(12)?,
+                    colors: row.get(13)?,
+                }),
+                None => None,
+            };
+
+            Ok(Task {
+                id: row.get(0)?,
+                title: row.get(1)?,
+                description: row.get(2)?,
+                due_datetime: row.get(3)?,
+                completed: row.get(4)?,
+                background_image: row.get(5)?,
+                created_at: row.get(6)?,
+                category,
+                genre,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+    
     let mut tasks = Vec::new();
     for task_result in rows {
         tasks.push(task_result.map_err(|e| e.to_string())?);

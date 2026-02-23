@@ -6,7 +6,6 @@ import { Task } from "./types/taskTypes";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
 import { GenresModal } from "./components/layout/GenresModal";
 import { useData } from "./contexts/DataContext";
-import { useFilters } from "./contexts/FilterContext";
 import { FaSpinner } from "react-icons/fa6";
 
 import "./App.css";
@@ -16,7 +15,6 @@ function App() {
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState<boolean>(false);
 
   const { tasks, setTasks, isLoading } = useData();
-  const { filterState } = useFilters();
 
   async function createTask() {
     const newTask = {
@@ -33,43 +31,6 @@ function App() {
     }
   };
 
-  const getFilteredTasks = () => {
-    let filtered = [...tasks];
-
-    if (filterState.status === "completed") {
-      filtered = filtered.filter(task => task.completed);
-    } else if (filterState.status === "incomplete") {
-      filtered = filtered.filter(task => !task.completed);
-    }
-
-    if (filterState.category !== "all") {
-      filtered = filtered.filter(task => 
-        task.category?.id.toString() === filterState.category
-      );
-    }
-
-    if (filterState.genre !== "all") {
-      filtered = filtered.filter(task => 
-        task.genre?.id.toString() === filterState.genre
-      );
-    }
-
-    filtered.sort((a, b) => {
-      if (!a.due_datetime && !b.due_datetime) return 0;
-      if (!a.due_datetime) return 1;
-      if (!b.due_datetime) return -1;
-
-      const dateA = new Date(a.due_datetime).getTime();
-      const dateB = new Date(b.due_datetime).getTime();
-      
-      return dateA - dateB;
-    });
-
-    return filtered;
-  };
-
-  const filteredTasks = getFilteredTasks();
-
   return (
     <main className="min-h-screen space-y-6">
       <Header
@@ -82,7 +43,7 @@ function App() {
         {isLoading ? (
           <FaSpinner className='w-8 h-8 text-white animate-spin' />
         ) : (
-          filteredTasks.map(task => (
+          tasks.map(task => (
             <TaskCard
               key={task.id}
               initialTask={task}
