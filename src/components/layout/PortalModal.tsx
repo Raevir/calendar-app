@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
 import ReactDOM from 'react-dom';
 
-const Portal = ({ children } : { children: ReactNode}) => {
+const PortalModal = ({ children } : { children: ReactNode}) => {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -15,4 +15,4 @@ const Portal = ({ children } : { children: ReactNode}) => {
   ) : null;
 };
 
-export default Portal;
+export default PortalModal;
