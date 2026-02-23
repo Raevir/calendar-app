@@ -112,7 +112,6 @@ export function TaskCard({
         );
       });
       
-      console.log('updated Task', updatedTask )
       showToast(`Task marked as ${newCompletedValue ? 'completed' : 'incomplete'}`, { type: 'success' });
 
     } catch (error) {

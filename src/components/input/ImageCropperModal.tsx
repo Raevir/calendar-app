@@ -374,7 +374,7 @@ export function ImageCropperModal({
                           {/* Category Select */}
                           <div className="flex justify-end w-full gap-2">
                             <span 
-                              className="text-xs text-gray-300 px-2 py-1 border-1 rounded"
+                              className="text-xs text-gray-300 px-2 py-1 border rounded"
                               style={{ 
                                 backgroundColor: `${task.category?.color}`
                               }}

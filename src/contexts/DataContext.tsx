@@ -25,7 +25,6 @@ export const DataProvider = ({
 
   const fetchTasks = async (dto: FilterState) => {
     try {
-      console.log('dto', {dto})
       const data = await invoke("get_tasks", { dto });
       setTasks(data as Task[]);
     } catch (error) {
