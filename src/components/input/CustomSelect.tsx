@@ -1,5 +1,5 @@
 import { useMemo, useState, useRef, useCallback, KeyboardEvent, useEffect, useLayoutEffect } from "react";
-import { FaChevronDown, FaXmark } from "react-icons/fa6";
+import { FaChevronDown, FaXmark, FaCheck, FaSquare } from "react-icons/fa6";
 import usePortalComponent from "../layout/PortalComponent";
 
 export interface SelectOption<T = string> {
@@ -244,33 +244,58 @@ export default function CustomSelect<T = string>({
           />
         </div>
         {filteredOptions.length === 0 ? (
-          <div className="px-4 py-3 text-sm text-gray-300">No results</div>
+          <div className="px-4 py-3 text-sm text-gray-300">
+            No results
+          </div>
         ) : (
-          filteredOptions.map((option, index) => (
-            <div
-              key={`${option.key}_${index}`}
-              className={`relative cursor-pointer select-none py-2 px-4 ${index === highlightedIndex ? 'bg-gray-700' : ''
+          filteredOptions.map((option, index) => {
+            const isSelected = Array.isArray(normalizedValue)
+              ? normalizedValue.includes(option.key)
+              : option.key === normalizedValue;
+
+            return (
+              <div
+                key={`${option.key}_${index}`}
+                className={`relative cursor-pointer select-none py-2 px-4 ${
+                  index === highlightedIndex ? "bg-gray-700" : ""
                 } hover:bg-gray-700`}
-              onClick={() => handleOptionSelect(option)}
-            >
-              <div className="flex items-center gap-2">
-                {option.icon && (
-                  <img
-                    src={`/icons/${option.icon}`}
-                    alt=""
-                    loading="lazy"
-                    className="h-6 w-6"
-                  />
-                )}
-                <span
-                  className={`block truncate text-gray-100 text-base ${option.key === normalizedValue ? 'font-semibold' : 'font-normal'
-                    }`}
-                >
-                  {option.name}
-                </span>
+                onClick={() => handleOptionSelect(option)}
+              >
+                <div className="flex gap-2 items-center">
+                  {isSelected ? (
+                    <FaCheck
+                      className="text-green-400 text-sm"
+                    />
+                  ) : (
+                    <FaSquare
+                      className="text-gray-400 text-sm"
+                    />
+                  )}
+
+                  <div className="flex items-center gap-2">
+                    {option.icon && (
+                      <img
+                        src={`/icons/${option.icon}`}
+                        alt=""
+                        loading="lazy"
+                        className="h-6 w-6"
+                      />
+                    )}
+                    <span
+                      className={`block truncate text-gray-100 text-base ${
+                        isSelected ? "font-semibold" : "font-normal"
+                      }`}
+                    >
+                      {option.name}
+                    </span>
+                  </div>
+
+                  {/* RIGHT SIDE CHECK ICON */}
+
+                </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </PortalComponent>
     </div>
