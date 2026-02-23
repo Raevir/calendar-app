@@ -302,3 +302,11 @@ export class ToastProvider extends React.Component<Props, State> {
     );
   }
 }
+
+export const useToast = () => {
+  const context = React.useContext(ToastContext);
+  if (!context) {
+    throw new Error('useFilters must be used within a FilterProvider');
+  }
+  return context;
+}

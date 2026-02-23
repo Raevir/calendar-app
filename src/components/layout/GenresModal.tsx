@@ -1,9 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useData } from "../../contexts/DataContext";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/Button";
 import { parseColors, DEFAULT_COLOR_GRADIENT } from "../../lib/colors";
-import { ToastContext } from "../../contexts/ToastContext";
+import { useToast } from "../../contexts/ToastContext";
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { 
   FaPlus,
@@ -30,7 +30,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
   const [availableIcons, setAvailableIcons] = useState<string[]>([]);
 
   const { genres, fetchGenres } = useData();
-  const { showToast } = useContext(ToastContext);
+  const { showToast } = useToast();
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
