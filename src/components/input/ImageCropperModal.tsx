@@ -5,6 +5,7 @@ import { GradientBorderWrapper } from '../ui/GradientWrapper';
 import { WARNING_COLOR_GRADIENT } from '../../lib/colors';
 import { Button } from '../ui/Button';
 import { formatDisplay } from '../../lib/time';
+import { useToast } from "../../contexts/ToastContext";
 import {
   FaSquarePen,
   FaClock,
@@ -36,6 +37,8 @@ export function ImageCropperModal({
   const modalImageRef = useRef<HTMLImageElement>(null);
   const modalContainerRef = useRef<HTMLDivElement>(null);
 
+  const { showToast } = useToast();
+
   // Remove scroll from main view
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -65,17 +68,13 @@ export function ImageCropperModal({
         }
       }
       
-      alert('No image found in clipboard');
+      showToast('No image found in clipboard', { type: 'error' });
       
     } catch (error) {
-      console.error('Error reading clipboard:', error);
-      alert('Failed to read clipboard');
+      showToast('Failed to read clipboard', { type: 'error' });
     }
   };
 
-  useEffect(() => {
-    loadImageFromClipboard();
-  }, []);
 
   const handleMouseMove = (event: React.MouseEvent) => {
     if (!modalContainerRef.current || !modalImageRef.current) return;
@@ -138,22 +137,48 @@ export function ImageCropperModal({
     };
   };
 
-  // Handle zoom change
   const handleZoomChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newZoom = parseInt(event.target.value);
     setZoomLevel(newZoom);
   };
 
-  // Close modal
   const closeModal = () => {
     hideModal();
     setZoomLevel(100);
   };
 
+  // Initial image input
+  useEffect(() => {
+    loadImageFromClipboard();
+  }, []);
+
+  // Keyboard input handler
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeModal();
+      }
+
+      else if (e.ctrlKey && e.key === 'v') {
+        e.preventDefault();
+        e.stopPropagation();
+        loadImageFromClipboard();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown, true);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, []);
+
   return (
     <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-50">
       {/* Main Container with two columns */}
-      <div className="flex gap-6 max-w-7xl w-full mx-4 max-h-[90vh]">
+      <div className="flex gap-6 max-w-7xl w-full mx-4 h-[90vh]">
         
         {/* Cropper Section - Left Column */}
         <div className="flex-1 bg-gray-900 rounded-lg border border-gray-800 overflow-hidden flex flex-col">
@@ -318,9 +343,6 @@ export function ImageCropperModal({
                     Cancel
                   </button>
                 </div>
-
-                {/* Crop Info */}
-                
 
                 {/* Current Crop Preview */}
                 <div>
