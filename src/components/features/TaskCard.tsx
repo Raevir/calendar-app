@@ -180,7 +180,7 @@ export function TaskCard({
       colors={colors}
     >
       <div
-        className={`flex flex-col relative text-white border border-black bg-gray-950 p-4 rounded-lg w-[300px] h-[300px]`}
+        className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-[300px] h-[300px]`}
         style={{
           backgroundImage: task.background_image
             ? `url("${task.background_image}")`
@@ -190,7 +190,7 @@ export function TaskCard({
         }}
       >
         {/* Header */}
-        <div className="flex justify-between items-start">
+        <div className="flex px-4 pt-4 justify-between items-start">
           {isEditing ? (
             <input
               type='text'
@@ -221,28 +221,30 @@ export function TaskCard({
         </div>
 
         {/* Description */}
-        {isEditing ? (
-          <input
-            value={task.description || ''}
-            onChange={(e) => setTask({ ...task, description: e.target.value })}
-            className='bg-gray-800 text-white px-2 py-1 border-2 border-black rounded text-sm mt-2 w-full'
-            placeholder='Add description...'
-          />
-        ) : (
-          task.description && (
-            <div className='w-fit text-sm px-2 py-1 text-gray-200 bg-black/60 rounded mt-2 line-clamp-3'>
-              {task.description}
-            </div>
-          )
-        )}
+        <div className="px-4">
+          {isEditing ? (
+            <input
+              value={task.description || ''}
+              onChange={(e) => setTask({ ...task, description: e.target.value })}
+              className='bg-gray-800 text-white px-2 py-1 border-2 border-black rounded text-sm mt-2 w-full'
+              placeholder='Add description...'
+            />
+          ) : (
+            task.description && (
+              <div className='w-fit text-sm px-2 py-1 text-gray-200 bg-black/60 rounded mt-2 line-clamp-3'>
+                {task.description}
+              </div>
+            )
+          )}
+        </div>
 
         {/* Category & Genre Selectors */}
-        <div className="flex flex-col gap-2 mt-auto">
+        <div className="flex px-4 flex-col gap-2 mt-auto">
           {/* Category Select */}
           <div className="flex justify-end w-full gap-2">
             {isEditing ? (
               <>
-                <span className="text-xs text-gray-200 w-16 px-2 py-1 border-2 border-black bg-gray-800 rounded">Category:</span>
+                <span className="text-xs text-gray-200 w-16 p-1 border-2 border-black bg-gray-800 rounded">Category:</span>
                 <select
                   value={task.category?.id || ''}
                   onChange={(e) => {
@@ -275,7 +277,7 @@ export function TaskCard({
           {/* Genre Select */}
           {isEditing && (
             <div className="flex w-full items-center gap-2">
-              <span className="text-xs text-gray-200 w-16 px-2 py-1 border-2 border-black bg-gray-800 rounded">Genre:</span>
+              <span className="text-xs text-gray-200 w-16 p-1 border-2 border-black bg-gray-800 rounded">Genre:</span>
               <select
                 value={task.genre?.id || ''}
                 onChange={(e) => {
@@ -297,7 +299,7 @@ export function TaskCard({
         </div>
 
         {/* Footer */}
-        <div className="mt-2 pt-2">
+        <div className="mt-2 px-4 pb-4 pt-2 bg-black/60 backdrop-blur-md">
           <div className="flex flex-col gap-2">
             {/* Upper Bar */}
             <div className="grid grid-cols-5 gap-4">

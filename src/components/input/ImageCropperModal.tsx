@@ -354,7 +354,7 @@ export function ImageCropperModal({
                       colors={WARNING_COLOR_GRADIENT}
                     >
                       <div
-                        className={`flex flex-col relative text-white border border-black bg-gray-950 p-4 rounded-lg w-[300px] h-[300px]`}
+                        className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-[300px] h-[300px]`}
                         style={{
                           backgroundImage: savedCroppedImage ? `url(${savedCroppedImage})` : 'none',
                           backgroundSize: 'cover',
@@ -362,7 +362,7 @@ export function ImageCropperModal({
                         }}
                       >
                         {/* Header */}
-                        <div className="flex justify-between items-start">
+                        <div className="flex px-4 pt-4 justify-between items-start">
                           <div
                             className="
                                     inline-block text-2xl font-bold text-white bg-transparent
@@ -384,15 +384,16 @@ export function ImageCropperModal({
                         </div>
 
                         {/* Description */}
-                        {task.description && (
-                          <div className='text-sm px-2 py-1 text-gray-200 bg-black/70 rounded mt-2 line-clamp-3'>
-                            {task.description}
-                          </div>
-                        )}
-
+                        <div className="px-4">
+                          {task.description && (
+                            <div className='text-sm px-2 py-1 text-gray-200 bg-black/70 rounded mt-2 line-clamp-3'>
+                              {task.description}
+                            </div>
+                          )}
+                        </div>
 
                         {/* Category & Genre Selectors */}
-                        <div className="flex flex-col gap-2 mt-auto">
+                        <div className="flex px-4 flex-col gap-2 mt-auto">
                           {/* Category Select */}
                           <div className="flex justify-end w-full gap-2">
                             <span 
@@ -407,8 +408,8 @@ export function ImageCropperModal({
                         </div>
 
                         {/* Footer */}
-                        <div className="mt-2 pt-2 border-t border-gray-800">
-                          <div className="flex flex-col gap-2">
+                        <div className="mt-2 px-4 pb-4 pt-2 bg-black/60 backdrop-blur-md">
+                        <div className="flex flex-col gap-2">
                             {/* Upper Bar */}
                             <div className="grid grid-cols-5 gap-4">
                               {/* Display mode toggle */}
