@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useState } from "react";
+import { enable, isEnabled, disable } from "@tauri-apps/plugin-autostart"
+import { useEffect, useState } from "react";
 import { Header } from "./components/layout/Header";
 import { TaskCard } from "./components/features/TaskCard";
 import { Task } from "./types/taskTypes";
@@ -7,6 +8,7 @@ import { CategoriesModal } from "./components/layout/CategoriesModal";
 import { GenresModal } from "./components/layout/GenresModal";
 import { useData } from "./contexts/DataContext";
 import { FaSpinner } from "react-icons/fa6";
+import { useToast } from "./contexts/ToastContext";
 
 import "./App.css";
 
@@ -15,6 +17,7 @@ function App() {
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState<boolean>(false);
 
   const { tasks, setTasks, isLoading } = useData();
+  const { showToast } = useToast();
 
   async function createTask() {
     const newTask = {
@@ -30,6 +33,49 @@ function App() {
       console.error("Failed to create task:", error);
     }
   };
+
+  useEffect(() => {
+    const handleKeyDown = async (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key === '1') {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          await enable();
+          showToast('Autostart enabled successfully')
+        } catch (error) {
+          showToast(`Failed to enable autostart: ${error}`, { type: 'error' })
+        }
+      }
+
+      else if (e.ctrlKey && e.key === '2') {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          const enabled = await isEnabled();
+          showToast(`Autostart status: ${enabled ? 'Enabled': 'Disabled'}`)
+        } catch (error) {
+          showToast(`Failed to check autostart status: ${error}`, { type: 'error' })
+        }
+      }
+
+      else if (e.ctrlKey && e.key === '3') {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          await disable();
+          showToast('Autostart disabled successfully')
+        } catch (error) {
+          showToast(`Failed to disable autostart ${error}`, { type: 'error' })
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown, true);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, []);
 
   return (
     <main className="min-h-screen space-y-6">

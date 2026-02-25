@@ -350,7 +350,7 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
 #[tauri::command]
 pub fn get_tasks(app: tauri::AppHandle, dto: GetTasksDto) -> Result<Vec<Task>, String> {
     let db_path = db::get_db_path(&app);
-    let mut conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
 
     let mut conditions: Vec<String> = Vec::new();
     let mut params: Vec<Box<dyn ToSql>> = Vec::new();
