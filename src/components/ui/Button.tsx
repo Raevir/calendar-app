@@ -1,7 +1,7 @@
 import { ButtonHTMLAttributes, ReactNode } from "react";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  color?: 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error',
+  color?: 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error' | 'transparent',
   size?: 'xs'| 'sm' | 'md' | 'lg',
   className?: string,
   children?: ReactNode,
@@ -20,7 +20,8 @@ export function Button({
     success: 'bg-linear-to-r from-green-700 to-emerald-800 hover:from-green-800 hover:to-emerald-900',
     info: 'bg-linear-to-r from-gray-800 to-stone-800 hover:from-gray-700 hover:to-stone-700',
     warning: 'bg-linear-to-r from-orange-700 to-amber-800 hover:from-orange-800 hover:to-amber-900',
-    error: 'bg-linear-to-r from-red-600 to-rose-700 hover:from-red-800 hover:to-rose-900'
+    error: 'bg-linear-to-r from-red-600 to-rose-700 hover:from-red-800 hover:to-rose-900',
+    transparent: 'bg-transparent',
   };
   
   const sizes = {
@@ -41,7 +42,7 @@ export function Button({
         transition-colors duration-200
         disabled:opacity-50 disabled:cursor-not-allowed
         ${className}
-        `}
+      `}
       {...props}
     >
       {children}

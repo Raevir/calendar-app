@@ -299,7 +299,13 @@ export function TaskCard({
         </div>
 
         {/* Footer */}
-        <div className="mt-2 px-4 pb-4 pt-2 bg-black/60 backdrop-blur-md">
+        <div
+          className="mt-2 px-4 pb-4 pt-2 border border-white/50 rounded-b-lg"
+          style={{
+            backdropFilter: "blur(10px) saturate(180%)",
+            boxShadow: "0 4px 30px rgba(0, 0, 0, 0.1)"
+          }}
+        >
           <div className="flex flex-col gap-2">
             {/* Upper Bar */}
             <div className="grid grid-cols-5 gap-4">
@@ -307,17 +313,23 @@ export function TaskCard({
               <div className='col-span-1 flex justify-center items-center'>
                 <Button
                   onClick={() => setDateDisplayMode(dateDisplayMode === 'datetime' ? 'relative' : 'datetime')}
-                  color={
-                    dateDisplayMode === 'datetime'
-                      ? 'primary'
-                      : 'secondary'
-                  }
+                  color='transparent'
                   className='border-2'
                   size='sm'
                 >
                   {dateDisplayMode === 'datetime'
-                    ? <FaClock /> 
-                    : <FaCalendar />
+                    ? <FaClock
+                        className="text-white" 
+                        style={{ 
+                          filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
+                        }}
+                      /> 
+                    : <FaCalendar
+                        className="text-white" 
+                        style={{ 
+                          filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
+                        }}
+                      />
                   }
                 </Button>
               </div>
@@ -363,17 +375,23 @@ export function TaskCard({
                     if (!isEditing) setIsEditing(true);
                     else handleCancel();
                   }}
-                  color={
-                    isEditing
-                      ? 'primary'
-                      : 'secondary'
-                  }
+                  color='transparent'
                   size='sm'
                   className='border-2'
                 >
                   {isEditing
-                    ? <FaSquarePen />
-                    : <FaPenToSquare />
+                    ? <FaSquarePen 
+                        className="text-white" 
+                        style={{ 
+                          filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
+                        }}
+                      />
+                    : <FaPenToSquare
+                        className="text-white" 
+                        style={{ 
+                          filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
+                        }}
+                      />
                   }
                 </Button>
               </div>

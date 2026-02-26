@@ -408,17 +408,28 @@ export function ImageCropperModal({
                         </div>
 
                         {/* Footer */}
-                        <div className="mt-2 px-4 pb-4 pt-2 bg-black/60 backdrop-blur-md">
-                        <div className="flex flex-col gap-2">
+                        <div
+                          className="mt-2 px-4 pb-4 pt-2 border border-white/50 rounded-b-lg"
+                          style={{
+                            backdropFilter: "blur(10px) saturate(180%)",
+                            boxShadow: "0 4px 30px rgba(0, 0, 0, 0.1)"
+                          }}
+                        >
+                          <div className="flex flex-col gap-2">
                             {/* Upper Bar */}
                             <div className="grid grid-cols-5 gap-4">
                               {/* Display mode toggle */}
                               <div className='col-span-1 flex justify-center items-center'>
                                 <Button
-                                  color='primary'
+                                  color='transparent'
                                   size='sm'
                                 >
-                                  <FaClock /> 
+                                  <FaClock
+                                    className="text-white" 
+                                    style={{ 
+                                      filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
+                                    }}
+                                  /> 
                                 </Button>
                               </div>
                 
@@ -439,10 +450,15 @@ export function ImageCropperModal({
                               {/* Edit Task Button */}
                               <div className='col-span-1 flex justify-center items-center'>
                                 <Button
-                                  color='primary'
+                                  color='transparent'
                                   size='sm'
                                 >
-                                  <FaSquarePen />
+                                  <FaSquarePen 
+                                    className="text-white" 
+                                    style={{ 
+                                      filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
+                                    }}
+                                  />
                                 </Button>
                               </div>
                 
