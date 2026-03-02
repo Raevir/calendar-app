@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Task } from "../../types/taskTypes";
 import { Button } from '../ui/Button';
+import { GlassBackground } from "../ui/GlassBackground";
 import DurationInput from '../input/DurationInput';
 import { DANGER_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
 import { useToast } from "../../contexts/ToastContext";
@@ -201,10 +202,10 @@ export function TaskCard({
           ) : (
             <div
               className="
-                      inline-block text-2xl font-bold text-white bg-transparent
-                      [text-shadow:0px_0px_4px_rgba(0,0,0,0.9),0px_0px_6px_rgba(0,0,0,0.8),1px_1px_2px_rgba(0,0,0,0.9),-1px_-1px_2px_rgba(0,0,0,0.9)]
-                      [-webkit-text-stroke:0.8px_black]
-                    "
+                inline-block text-2xl font-bold text-white bg-transparent
+                [text-shadow:0px_0px_4px_rgba(0,0,0,0.9),0px_0px_6px_rgba(0,0,0,0.8),1px_1px_2px_rgba(0,0,0,0.9),-1px_-1px_2px_rgba(0,0,0,0.9)]
+                [-webkit-text-stroke:0.8px_black]
+              "
               style={{
               }}
             >
@@ -263,14 +264,15 @@ export function TaskCard({
                 </select>
               </>
             ) : (
-              <span 
-                className="text-xs text-gray-100 px-2 py-1 border-2 border-black rounded"
-                style={{ 
-                  backgroundColor: `${task.category?.color}`
-                }}
+              <GlassBackground
+                as="div"
+                color="error"
+                className="text-xs text-white px-2 py-1 rounded-lg"
               >
-                {task.category?.name || 'Uncategorized'}
-              </span>
+                <span className="outline-black">
+                  {task.category?.name || 'Uncategorized'}
+                </span>
+              </GlassBackground>
             )}
           </div>
 
@@ -299,13 +301,7 @@ export function TaskCard({
         </div>
 
         {/* Footer */}
-        <div
-          className="mt-2 px-4 pb-4 pt-2 border border-white/50 rounded-b-lg"
-          style={{
-            backdropFilter: "blur(10px) saturate(180%)",
-            boxShadow: "0 4px 30px rgba(0, 0, 0, 0.1)"
-          }}
-        >
+        <div className="mt-2 px-4 pb-4 pt-2 rounded-b-lg">
           <div className="flex flex-col gap-2">
             {/* Upper Bar */}
             <div className="grid grid-cols-5 gap-4">
@@ -314,22 +310,12 @@ export function TaskCard({
                 <Button
                   onClick={() => setDateDisplayMode(dateDisplayMode === 'datetime' ? 'relative' : 'datetime')}
                   color='transparent'
-                  className='border-2'
+                  glass
                   size='sm'
                 >
                   {dateDisplayMode === 'datetime'
-                    ? <FaClock
-                        className="text-white" 
-                        style={{ 
-                          filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
-                        }}
-                      /> 
-                    : <FaCalendar
-                        className="text-white" 
-                        style={{ 
-                          filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
-                        }}
-                      />
+                    ? <FaClock /> 
+                    : <FaCalendar />
                   }
                 </Button>
               </div>
@@ -352,15 +338,18 @@ export function TaskCard({
                   )
                 ) : (
                   task.due_datetime && (
-                    <div className={`${needsAttention ? 'bg-rose-800': 'bg-black'} border-2 border-black text-xs text-gray-200 px-2 py-1 rounded`}>
-                      <span className={`${needsAttention && 'animate-pulse'}`}>
+                    <GlassBackground
+                      as="div"
+                      color={`${needsAttention ? 'error': 'info'}`}
+                      className={`${needsAttention && 'animate-[bounce_1.5s_ease-in-out_infinite]'} text-xs text-white px-2 py-1 rounded-lg`}
+                    >
+                      <span className="outline-black">
                         {dateDisplayMode === 'datetime' 
                           ? formatDisplay(task.due_datetime)
                           : getRelativeTime(task.due_datetime)
                         }
                       </span>
-                    </div>
-                    
+                    </GlassBackground>
                   )
                 )}
               </div>
@@ -376,22 +365,12 @@ export function TaskCard({
                     else handleCancel();
                   }}
                   color='transparent'
+                  glass
                   size='sm'
-                  className='border-2'
                 >
                   {isEditing
-                    ? <FaSquarePen 
-                        className="text-white" 
-                        style={{ 
-                          filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
-                        }}
-                      />
-                    : <FaPenToSquare
-                        className="text-white" 
-                        style={{ 
-                          filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
-                        }}
-                      />
+                    ? <FaSquarePen />
+                    : <FaPenToSquare />
                   }
                 </Button>
               </div>
@@ -401,8 +380,8 @@ export function TaskCard({
                 <Button
                   onClick={handleSave}
                   color='success'
+                  glass
                   size='sm'
-                  className='border-2'
                 >
                   <FaPencil />
                 </Button>
@@ -413,8 +392,8 @@ export function TaskCard({
                 <Button
                   onClick={() => setIsImageCropperModalOpen(true)}
                   color='info'
+                  glass
                   size='sm'
-                  className='border-2'
                 >
                   <FaImage />
                 </Button>
@@ -425,8 +404,8 @@ export function TaskCard({
                 <Button
                   onClick={handleDelete}
                   color='error'
+                  glass
                   size='sm'
-                  className='border-2'
                 >
                   <FaTrash />
                 </Button>
@@ -437,8 +416,8 @@ export function TaskCard({
                 <Button
                   onClick={handleComplete}
                   color={task.completed ? 'success' : 'info'}
+                  glass
                   size='sm'
-                  className='border-2'
                 >
                   {task.completed
                     ? <FaCalendarCheck/>

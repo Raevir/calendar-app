@@ -4,6 +4,7 @@ import { Task } from '../../types/taskTypes';
 import { GradientBorderWrapper } from '../ui/GradientWrapper';
 import { WARNING_COLOR_GRADIENT } from '../../lib/colors';
 import { Button } from '../ui/Button';
+import { GlassBackground } from '../ui/GlassBackground';
 import { formatDisplay } from '../../lib/time';
 import { useToast } from "../../contexts/ToastContext";
 import {
@@ -365,10 +366,10 @@ export function ImageCropperModal({
                         <div className="flex px-4 pt-4 justify-between items-start">
                           <div
                             className="
-                                    inline-block text-2xl font-bold text-white bg-transparent
-                                    [text-shadow:0px_0px_4px_rgba(0,0,0,0.9),0px_0px_6px_rgba(0,0,0,0.8),1px_1px_2px_rgba(0,0,0,0.9),-1px_-1px_2px_rgba(0,0,0,0.9)]
-                                    [-webkit-text-stroke:0.8px_black]
-                                  "
+                              inline-block text-2xl font-bold text-white bg-transparent
+                              [text-shadow:0px_0px_4px_rgba(0,0,0,0.9),0px_0px_6px_rgba(0,0,0,0.8),1px_1px_2px_rgba(0,0,0,0.9),-1px_-1px_2px_rgba(0,0,0,0.9)]
+                              [-webkit-text-stroke:0.8px_black]
+                            "
                             style={{
                             }}
                           >
@@ -386,7 +387,7 @@ export function ImageCropperModal({
                         {/* Description */}
                         <div className="px-4">
                           {task.description && (
-                            <div className='text-sm px-2 py-1 text-gray-200 bg-black/70 rounded mt-2 line-clamp-3'>
+                            <div className='w-fit text-sm px-2 py-1 text-gray-200 bg-black/60 rounded mt-2 line-clamp-3'>
                               {task.description}
                             </div>
                           )}
@@ -396,25 +397,20 @@ export function ImageCropperModal({
                         <div className="flex px-4 flex-col gap-2 mt-auto">
                           {/* Category Select */}
                           <div className="flex justify-end w-full gap-2">
-                            <span 
-                              className="text-xs text-gray-300 px-2 py-1 border rounded"
-                              style={{ 
-                                backgroundColor: `${task.category?.color}`
-                              }}
+                            <GlassBackground
+                              as="div"
+                              color="error"
+                              className="text-xs text-white px-2 py-1 rounded-lg"
                             >
-                              {task.category?.name || 'Uncategorized'}
-                            </span>
+                              <span className="outline-black">
+                                {task.category?.name || 'Uncategorized'}
+                              </span>
+                            </GlassBackground>
                           </div>
                         </div>
 
                         {/* Footer */}
-                        <div
-                          className="mt-2 px-4 pb-4 pt-2 border border-white/50 rounded-b-lg"
-                          style={{
-                            backdropFilter: "blur(10px) saturate(180%)",
-                            boxShadow: "0 4px 30px rgba(0, 0, 0, 0.1)"
-                          }}
-                        >
+                        <div className="mt-2 px-4 pb-4 pt-2 rounded-b-lg">
                           <div className="flex flex-col gap-2">
                             {/* Upper Bar */}
                             <div className="grid grid-cols-5 gap-4">
@@ -422,14 +418,10 @@ export function ImageCropperModal({
                               <div className='col-span-1 flex justify-center items-center'>
                                 <Button
                                   color='transparent'
+                                  glass
                                   size='sm'
                                 >
-                                  <FaClock
-                                    className="text-white" 
-                                    style={{ 
-                                      filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
-                                    }}
-                                  /> 
+                                  <FaClock />
                                 </Button>
                               </div>
                 
@@ -438,9 +430,15 @@ export function ImageCropperModal({
                                 col-span-4 flex justify-end items-center
                               `}>
                                 {task.due_datetime && (
-                                  <span className='text-xs text-gray-200 px-2 py-1 bg-black/70 rounded'>
-                                    {formatDisplay(new Date().toUTCString())}
-                                  </span>
+                                  <GlassBackground
+                                    as="div"
+                                    color="info"
+                                    className="text-xs text-white px-2 py-1 rounded-lg"
+                                  >
+                                    <span className="outline-black">
+                                      {formatDisplay(new Date().toUTCString())}
+                                    </span>
+                                  </GlassBackground>
                                 )}
                               </div>
                             </div>
@@ -452,13 +450,9 @@ export function ImageCropperModal({
                                 <Button
                                   color='transparent'
                                   size='sm'
+                                  glass
                                 >
-                                  <FaSquarePen 
-                                    className="text-white" 
-                                    style={{ 
-                                      filter: 'drop-shadow(0 0 1px black) drop-shadow(0 0 1px black)'
-                                    }}
-                                  />
+                                  <FaSquarePen />
                                 </Button>
                               </div>
                 
@@ -479,6 +473,7 @@ export function ImageCropperModal({
                               <div className='col-span-1 flex justify-center items-center'>
                                 <Button
                                   color={task.completed ? 'success' : 'info'}
+                                  glass
                                   size='sm'
                                 >
                                   {task.completed
