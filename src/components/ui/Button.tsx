@@ -56,7 +56,8 @@ export function Button({
       border-red-600/50 hover:border-red-500
     `,
     transparent: `
-      bg-transparent hover:backdrop-blur-none
+      bg-transparent
+      hover:backdrop-blur-none
       border-white/20 hover:border-white/40
     `
   };

@@ -54,17 +54,18 @@ export const GradientBorderWrapperRotate: React.FC<GradientBorderWrapperProps> =
   const [backgroundSize, setBackgroundSize] = useState('0%')
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    const element = containerRef.current;
+    if (!element) return;
 
     const updateDimensions = () => {
-      const { width, height } = containerRef.current!.getBoundingClientRect();
+      const { width, height } = element.getBoundingClientRect();
       setContainerDimensions({ width, height });
     };
 
     updateDimensions();
 
     const resizeObserver = new ResizeObserver(updateDimensions);
-    resizeObserver.observe(containerRef.current);
+    resizeObserver.observe(element);
 
     return () => resizeObserver.disconnect();
   }, []);
