@@ -27,10 +27,11 @@ export function Header({
           <Button
             color='success'
             onClick={() => onCreateTask()}
-            className='flex items-center gap-2'
           >
-            <FaCirclePlus />
-            Create
+            <div className='flex items-center gap-2'>
+              <FaCirclePlus />
+              Create
+            </div>
           </Button>
 
           <Button
@@ -38,8 +39,10 @@ export function Header({
             onClick={() => showCategoriesModal()}
             className='flex items-center gap-2'
           >
-            <FaIcons />
-            Categories
+            <div className='flex items-center gap-2'>
+              <FaIcons />
+              Categories
+            </div>
           </Button>
 
           <Button
@@ -47,8 +50,10 @@ export function Header({
             onClick={() => showGenresModal()}
             className='flex items-center gap-2'
           >
-            <FaGamepad />
-            Genres
+            <div className='flex items-center gap-2'>
+              <FaGamepad />
+              Genres
+            </div>
           </Button>
         </div>
       </div>
