@@ -472,11 +472,11 @@ export function ImageCropperModal({
                               {/* Completion Toggle */}
                               <div className='col-span-1 flex justify-center items-center'>
                                 <Button
-                                  color={task.completed ? 'success' : 'info'}
+                                  color={task.completed_datetime ? 'success' : 'info'}
                                   glass
                                   size='sm'
                                 >
-                                  {task.completed
+                                  {task.completed_datetime
                                     ? <FaCalendarCheck/>
                                     : <FaCalendarXmark/>
                                   }

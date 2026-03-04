@@ -96,12 +96,12 @@ export function TaskCard({
 
   const handleComplete = async () => {
     try {
-      const newCompletedValue = !task.completed;
+      const newCompletedValue = task.completed_datetime ? null : new Date();
 
       const updateDto = {
         id: task.id,
         description: task.description || null,
-        completed: newCompletedValue
+        completed_datetime: newCompletedValue,
       };
 
       const updatedTask = await invoke<Task>("update_task", { dto: updateDto });
@@ -112,8 +112,8 @@ export function TaskCard({
           t.id === updatedTask.id ? updatedTask : t
         );
       });
-      
-      showToast(`Task marked as ${newCompletedValue ? 'completed' : 'incomplete'}`, { type: 'success' });
+      console.log()
+      showToast(!newCompletedValue ? 'Task marked as incompleted' : `Task completed at ${newCompletedValue}`, { type: 'success' });
 
     } catch (error) {
       showToast(`Failed to toggle task completion: ${error}`, { type: 'error', persistent: true });
@@ -198,6 +198,9 @@ export function TaskCard({
               value={task.title}
               onChange={(e) => setTask({ ...task, title: e.target.value })}
               className='bg-gray-800 text-white px-2 py-1 border-2 border-black rounded text-lg font-semibold w-full mr-2'
+              placeholder='Add title...'
+              onFocus={(e) => e.target.select()}
+              autoFocus
             />
           ) : (
             <div
@@ -229,6 +232,7 @@ export function TaskCard({
               onChange={(e) => setTask({ ...task, description: e.target.value })}
               className='bg-gray-800 text-white px-2 py-1 border-2 border-black rounded text-sm mt-2 w-full'
               placeholder='Add description...'
+              onFocus={(e) => e.target.select()}
             />
           ) : (
             task.description && (
@@ -322,7 +326,7 @@ export function TaskCard({
 
               {/* Due Date */}
               <div className='col-span-4 flex justify-end items-center'>
-                {isEditing ? (
+                {isEditing && !task.completed_datetime ? (
                   dateDisplayMode === 'datetime' ? (
                     <input
                       type='datetime-local'
@@ -336,22 +340,30 @@ export function TaskCard({
                       onChange={(utcString) => setLocalDate(utcString)}
                     />
                   )
-                ) : (
-                  task.due_datetime && (
-                    <GlassBackground
-                      as="div"
-                      color={`${needsAttention ? 'error': 'info'}`}
-                      className={`${needsAttention && 'animate-[bounce_1.5s_ease-in-out_infinite]'} text-xs text-white px-2 py-1 rounded-lg`}
-                    >
-                      <span className="outline-black">
-                        {dateDisplayMode === 'datetime' 
-                          ? formatDisplay(task.due_datetime)
-                          : getRelativeTime(task.due_datetime)
-                        }
-                      </span>
-                    </GlassBackground>
-                  )
-                )}
+                ) : task.completed_datetime ? (
+                  <GlassBackground
+                    as="div"
+                    color="success"
+                    className="text-xs text-white px-2 py-1 rounded-lg"
+                  >
+                    <span className="outline-black">
+                      {formatDisplay(task.completed_datetime)}
+                    </span>
+                  </GlassBackground>
+                ) : task.due_datetime ? (
+                  <GlassBackground
+                    as="div"
+                    color={needsAttention ? 'error' : 'info'}
+                    className={`${needsAttention && 'animate-[bounce_1.5s_ease-in-out_infinite]'} text-xs text-white px-2 py-1 rounded-lg`}
+                  >
+                    <span className="outline-black">
+                      {dateDisplayMode === 'datetime' 
+                        ? formatDisplay(task.due_datetime)
+                        : getRelativeTime(task.due_datetime)
+                      }
+                    </span>
+                  </GlassBackground>
+                ) : null}
               </div>
             </div>
 
@@ -415,11 +427,11 @@ export function TaskCard({
               <div className='col-span-1 flex justify-center items-center'>
                 <Button
                   onClick={handleComplete}
-                  color={task.completed ? 'success' : 'info'}
+                  color={task.completed_datetime ? 'success' : 'info'}
                   glass
                   size='sm'
                 >
-                  {task.completed
+                  {task.completed_datetime
                     ? <FaCalendarCheck/>
                     : <FaCalendarXmark/>
                   }

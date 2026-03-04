@@ -36,7 +36,7 @@ pub struct Task {
     pub title: String,
     pub description: Option<String>,
     pub due_datetime: Option<String>,
-    pub completed: Option<bool>,
+    pub completed_datetime: Option<String>,
     pub background_image: Option<String>,
     pub created_at: String,
 }
@@ -63,7 +63,7 @@ pub struct UpdateTaskDto {
     pub title: Option<String>,
     pub description: Option<String>,
     pub due_datetime: Option<String>,
-    pub completed: Option<bool>,
+    pub completed_datetime: Option<String>,
     pub category_id: Option<i64>,
     pub genre_id: Option<i64>,
     pub background_image: Option<String>,
@@ -284,7 +284,7 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
                 t.title,
                 t.description,
                 t.due_datetime,
-                t.completed,
+                t.completed_datetime,
                 t.background_image,
                 t.created_at,
                 c.id,
@@ -330,7 +330,7 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
                 title: row.get(1)?,
                 description: row.get(2)?,
                 due_datetime: row.get(3)?,
-                completed: row.get(4)?,
+                completed_datetime: row.get(4)?,
                 background_image: row.get(5)?,
                 created_at: row.get(6)?,
                 category,
@@ -386,8 +386,11 @@ pub fn get_tasks(app: tauri::AppHandle, dto: GetTasksDto) -> Result<Vec<Task>, S
     }
     
     if let Some(completed) = dto.completed {
-        conditions.push("t.completed = ?".into());
-        params.push(Box::new(completed));
+        if completed {
+            conditions.push("t.completed_datetime IS NOT NULL".into());
+        } else {
+            conditions.push("t.completed_datetime IS NULL".into());
+        }
     }
 
     let where_clause = if conditions.is_empty() {
@@ -403,7 +406,7 @@ pub fn get_tasks(app: tauri::AppHandle, dto: GetTasksDto) -> Result<Vec<Task>, S
             t.title,
             t.description,
             t.due_datetime,
-            t.completed,
+            t.completed_datetime,
             t.background_image,
             t.created_at,
             c.id,
@@ -462,7 +465,7 @@ pub fn get_tasks(app: tauri::AppHandle, dto: GetTasksDto) -> Result<Vec<Task>, S
                 title: row.get(1)?,
                 description: row.get(2)?,
                 due_datetime: row.get(3)?,
-                completed: row.get(4)?,
+                completed_datetime: row.get(4)?,
                 background_image: row.get(5)?,
                 created_at: row.get(6)?,
                 category,
@@ -530,9 +533,9 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
     let mut updates: Vec<String> = Vec::new();
     let mut params: Vec<Box<dyn ToSql>> = Vec::new();
 
-    if let Some(parsed) = datetime::parse_frontend_datetime(dto.due_datetime)? {
+    if let Some(due_datetime) = datetime::parse_frontend_datetime(dto.due_datetime)? {
         updates.push("due_datetime = ?".into());
-        params.push(Box::new(parsed.to_string()));
+        params.push(Box::new(due_datetime.to_string()));
     }
 
     if let Some(category_id) = dto.category_id {
@@ -553,9 +556,11 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
     updates.push("description = ?".into());
     params.push(Box::new(dto.description));
 
-    if let Some(completed) = dto.completed {
-        updates.push("completed = ?".into());
-        params.push(Box::new(completed));
+    if let Some(completed_datetime) = datetime::parse_frontend_datetime(dto.completed_datetime)? {
+        updates.push("completed_datetime = ?".into());
+        params.push(Box::new(completed_datetime.to_string()));
+    } else {
+        updates.push("completed_datetime = NULL".into());
     }
 
     if let Some(background_image) = dto.background_image {
@@ -618,7 +623,7 @@ fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, St
                 t.title,
                 t.description,
                 t.due_datetime,
-                t.completed,
+                t.completed_datetime,
                 t.background_image,
                 t.created_at,
                 c.id,
@@ -664,7 +669,7 @@ fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, St
                 title: row.get(1)?,
                 description: row.get(2)?,
                 due_datetime: row.get(3)?,
-                completed: row.get(4)?,
+                completed_datetime: row.get(4)?,
                 background_image: row.get(5)?,
                 created_at: row.get(6)?,
                 category,

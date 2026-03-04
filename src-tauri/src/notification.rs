@@ -33,7 +33,7 @@ pub fn check_and_notify_due_tasks(app: &tauri::AppHandle) -> Result<(), String> 
             julianday(due_datetime) - julianday(?1) as days_difference
          FROM tasks 
          WHERE due_datetime IS NOT NULL 
-           AND completed = 0
+           AND completed_datetime IS NULL
            AND (
                date(due_datetime) < date(?1)  -- past due
                OR date(due_datetime) BETWEEN date(?1) AND date(?2)  -- next 7 days
