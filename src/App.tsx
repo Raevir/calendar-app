@@ -21,14 +21,14 @@ function App() {
 
   async function createTask() {
     const newTask = {
-      title: "New Task",
+      title: "Task",
       due_datetime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
     };
   
     try {
       const createdTask = await invoke<Task>("create_task", { dto: newTask });
       
-      setTasks(prevTasks => [...prevTasks, createdTask]);
+      setTasks(prevTasks => [createdTask, ...prevTasks]);
     } catch (error) {
       console.error("Failed to create task:", error);
     }
