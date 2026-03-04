@@ -21,8 +21,7 @@ export function Header({
   return (
     <header className="flex flex-col gap-2 bg-black/50 backdrop-blur-sm border-b border-gray-800 px-6 py-4">
       {/* Upper Bar */}
-      <div className="flex justify-between items-center mb-3">
-        <h1 className="text-xl font-bold text-white">Calendar App</h1>
+      <div className="flex justify-end items-center mb-3">
         <div className="flex gap-3">
           <Button
             color='success'
