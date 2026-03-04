@@ -16,7 +16,11 @@
         "label": "main",
         "visible": true,
         "decorations": true,
-        "skipTaskbar": false
+        "skipTaskbar": false,
+        "resizable": true,
+        "width": 1025,
+        "height": 545,
+        "center": true
       }
     ],
     "security": {
