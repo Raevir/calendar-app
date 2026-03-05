@@ -106,3 +106,16 @@ pub fn get_db_path(app: &tauri::AppHandle) -> PathBuf {
 
     db_path_from_dir(app_data_dir)
 }
+
+pub fn get_db_conn(app: &tauri::AppHandle) -> Connection {
+    let app_data_dir = app
+        .path()
+        .app_data_dir()
+        .expect("failed to resolve app data directory");
+
+    fs::create_dir_all(&app_data_dir).expect("failed to create app data directory");
+
+    let db_path = db_path_from_dir(app_data_dir);
+
+    Connection::open(db_path).expect("failed to open database")
+}

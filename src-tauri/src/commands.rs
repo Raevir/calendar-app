@@ -99,9 +99,7 @@ pub fn get_available_icons(app: tauri::AppHandle) -> Result<Vec<String>, String>
 
 #[tauri::command]
 pub fn get_all_categories(app: tauri::AppHandle) -> Result<Vec<TaskCategory>, String> {
-    let db_path = db::get_db_path(&app);
-
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = db::get_db_conn(&app);
 
     let mut stmt = conn
         .prepare(
@@ -134,8 +132,7 @@ pub fn create_category(
     name: String,
     color: String,
 ) -> Result<TaskCategory, String> {
-    let db_path = db::get_db_path(&app);
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = db::get_db_conn(&app);
 
     let id = conn
         .execute(
@@ -153,8 +150,7 @@ pub fn create_category(
 
 #[tauri::command]
 pub fn delete_category(app: tauri::AppHandle, id: i64) -> Result<(), String> {
-    let db_path = db::get_db_path(&app);
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = db::get_db_conn(&app);
 
     conn.execute("DELETE FROM task_categories WHERE id = ?1", params![id])
         .map_err(|e| e.to_string())?;
@@ -164,9 +160,7 @@ pub fn delete_category(app: tauri::AppHandle, id: i64) -> Result<(), String> {
 
 #[tauri::command]
 pub fn get_all_genres(app: tauri::AppHandle) -> Result<Vec<TaskGenre>, String> {
-    let db_path = db::get_db_path(&app);
-
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = db::get_db_conn(&app);
 
     let mut stmt = conn
         .prepare(
@@ -201,8 +195,7 @@ pub fn create_genre(
     colors: String,
     icon: Option<String>,
 ) -> Result<TaskGenre, String> {
-    let db_path = db::get_db_path(&app);
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = db::get_db_conn(&app);
 
     let id = conn
         .execute(
@@ -221,8 +214,7 @@ pub fn create_genre(
 
 #[tauri::command]
 pub fn update_genre(app: tauri::AppHandle, dto: UpdateTaskGenreDto) -> Result<TaskGenre, String> {
-    let db_path = db::get_db_path(&app);
-    let mut conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let mut conn = db::get_db_conn(&app);
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
     let mut updates = Vec::new();
@@ -262,8 +254,7 @@ pub fn update_genre(app: tauri::AppHandle, dto: UpdateTaskGenreDto) -> Result<Ta
 
 #[tauri::command]
 pub fn delete_genre(app: tauri::AppHandle, id: i64) -> Result<(), String> {
-    let db_path = db::get_db_path(&app);
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = db::get_db_conn(&app);
 
     conn.execute("DELETE FROM task_genres WHERE id = ?1", params![id])
         .map_err(|e| e.to_string())?;
@@ -273,8 +264,7 @@ pub fn delete_genre(app: tauri::AppHandle, id: i64) -> Result<(), String> {
 
 #[tauri::command]
 pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
-    let db_path = db::get_db_path(&app);
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = db::get_db_conn(&app);
 
     let mut stmt = conn
         .prepare(
@@ -349,8 +339,7 @@ pub fn get_all_tasks(app: tauri::AppHandle) -> Result<Vec<Task>, String> {
 
 #[tauri::command]
 pub fn get_tasks(app: tauri::AppHandle, dto: GetTasksDto) -> Result<Vec<Task>, String> {
-    let db_path = db::get_db_path(&app);
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = db::get_db_conn(&app);
 
     let mut conditions: Vec<String> = Vec::new();
     let mut params: Vec<Box<dyn ToSql>> = Vec::new();
@@ -484,8 +473,7 @@ pub fn get_tasks(app: tauri::AppHandle, dto: GetTasksDto) -> Result<Vec<Task>, S
 
 #[tauri::command]
 pub fn create_task(app: tauri::AppHandle, dto: CreateTaskDto) -> Result<Task, String> {
-    let db_path = db::get_db_path(&app);
-    let mut conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let mut conn = db::get_db_conn(&app);
 
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
@@ -515,8 +503,7 @@ pub fn create_task(app: tauri::AppHandle, dto: CreateTaskDto) -> Result<Task, St
 
 #[tauri::command]
 pub fn delete_task(app: tauri::AppHandle, id: i64) -> Result<(), String> {
-    let db_path = db::get_db_path(&app);
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = db::get_db_conn(&app);
 
     conn.execute("DELETE FROM tasks WHERE id = ?1", params![id])
         .map_err(|e| e.to_string())?;
@@ -526,8 +513,7 @@ pub fn delete_task(app: tauri::AppHandle, id: i64) -> Result<(), String> {
 
 #[tauri::command]
 pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, String> {
-    let db_path = db::get_db_path(&app);
-    let mut conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let mut conn = db::get_db_conn(&app);
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
     let mut updates: Vec<String> = Vec::new();
@@ -611,7 +597,8 @@ pub fn get_image_path(app: tauri::AppHandle, image_path: String) -> Result<Strin
 
     #[cfg(target_os = "windows")]
     {
-        Ok(full_path.to_string_lossy().to_string())    }
+        Ok(full_path.to_string_lossy().to_string())
+    }
     }
 
 fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task, String> {

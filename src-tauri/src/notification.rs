@@ -23,8 +23,7 @@ pub fn setup_notification_handlers(app: &tauri::App) {
 }
 
 pub fn check_and_notify_due_tasks(app: &tauri::AppHandle) -> Result<(), String> {
-    let db_path = db::get_db_path(&app);
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = db::get_db_conn(app);
     
     let (today_str, next_week_str) = datetime::get_date_range_utc(7);
     
