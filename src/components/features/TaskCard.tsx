@@ -33,6 +33,7 @@ export function TaskCard({
 }: TaskCardProps) {
   const [task, setTask] = useState(initialTask);
   const [isEditing, setIsEditing] = useState(false);
+  const [backgroundImage, setBackgroundImage] = useState<string | null>(null)
   const [savedCroppedImage, setSavedCroppedImage] = useState<string | null>(null);
   const [isImageCropperModalOpen, setIsImageCropperModalOpen] = useState(false)
   const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('relative');
@@ -112,7 +113,7 @@ export function TaskCard({
           t.id === updatedTask.id ? updatedTask : t
         );
       });
-      console.log()
+
       showToast(!newCompletedValue ? 'Task marked as incompleted' : `Task completed at ${newCompletedValue}`, { type: 'success' });
 
     } catch (error) {
@@ -150,12 +151,9 @@ export function TaskCard({
 
         const safeUrl = convertFileSrc(filePath);
 
-        setTask(prev => ({
-          ...prev,
-          background_image: safeUrl,
-        }));
+        setBackgroundImage(safeUrl);
       } catch (error) {
-        console.error("Failed to load image:", error);
+        showToast(`Failed to load image: ${error}`, { type: 'error' });
       }
     };
 
@@ -181,10 +179,10 @@ export function TaskCard({
       colors={colors}
     >
       <div
-        className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-[300px] h-[300px]`}
+        className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-75 h-75`}
         style={{
           backgroundImage: task.background_image
-            ? `url("${task.background_image}")`
+            ? `url("${backgroundImage}")`
             : undefined,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
