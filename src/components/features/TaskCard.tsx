@@ -38,7 +38,7 @@ export function TaskCard({
   const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('relative');
   const [localDate, setLocalDate] = useState(task.due_datetime ? toLocal(task.due_datetime) : '');
 
-  const { categories, genres, setTasks } = useData();
+  const { categories, genres, setTasks, now } = useData();
 
   const { showToast } = useToast();
 
@@ -359,7 +359,7 @@ export function TaskCard({
                     <span className="outline-black">
                       {dateDisplayMode === 'datetime' 
                         ? formatDisplay(task.due_datetime)
-                        : getRelativeTime(task.due_datetime)
+                        : getRelativeTime(task.due_datetime, now)
                       }
                     </span>
                   </GlassBackground>

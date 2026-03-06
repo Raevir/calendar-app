@@ -27,9 +27,9 @@ export function formatDisplay(utcDateTime: string): string {
   });
 };
 
-export function getRelativeTime(utcDateTime: string): string {
+export function getRelativeTime(utcDateTime: string, nowMs: number): string {
   const due = new Date(utcDateTime + ' UTC');
-  const now = new Date();
+  const now = new Date(nowMs);
   
   const nowDate = new Date(now);
   nowDate.setHours(0, 0, 0, 0);

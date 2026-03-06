@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window"
+import { UnlistenFn } from "@tauri-apps/api/event";
 import { createContext, useContext, useState, useRef, useEffect, ReactNode } from "react";
 import { Task, TaskCategory, TaskGenre } from "../types/taskTypes";
 import { DataContextType, FilterState } from "../types/filterTypes";
@@ -22,6 +24,12 @@ export const DataProvider = ({
   const [genres, setGenres] = useState<TaskGenre[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const { showToast } = useToast();
+
+  const [now, setNow] = useState(Date.now());
+  const [windowActive, setWindowActive] = useState(true);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const focusDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const unlistenRef = useRef<UnlistenFn | null>(null);
 
   const fetchTasks = async (dto: FilterState) => {
     try {
@@ -59,6 +67,57 @@ export const DataProvider = ({
     }
   };
 
+  // Update `now` state every minute when window is in focus
+  useEffect(() => {
+    const updateNow = () => setNow(Date.now());
+
+    const startInterval = () => {
+      if (!intervalRef.current && windowActive) {
+        intervalRef.current = setInterval(updateNow, 60_000)
+      }
+    };
+
+    const stopInterval = () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+
+    const handleFocuseChanged = async ({ payload: focused }: { payload: boolean }) => {
+      if (focusDebounceRef.current) clearTimeout(focusDebounceRef.current);
+
+      focusDebounceRef.current = setTimeout(async () => {
+        const window = getCurrentWindow();
+        const minimized = await window.isMinimized();
+      
+        const actuallyActive = focused && !minimized;
+        setWindowActive(actuallyActive);
+
+        if (actuallyActive) {
+          updateNow();
+          startInterval();
+        } else {
+          stopInterval();
+        }
+      }, 100);
+    };
+
+    getCurrentWindow()
+      .onFocusChanged(handleFocuseChanged)
+      .then(unlisten => {
+        unlistenRef.current = unlisten;
+      });
+
+    startInterval();
+
+    return () => {
+      stopInterval();
+      if (focusDebounceRef.current) clearTimeout(focusDebounceRef.current);
+      if (unlistenRef.current) unlistenRef.current();
+    };
+  }, []);
+
   // Initial fetch
   useEffect(() => {
     refreshData();
@@ -85,7 +144,8 @@ export const DataProvider = ({
       isLoading,
       refreshData,
       fetchCategories,
-      fetchGenres
+      fetchGenres,
+      now
     }}>
       {children}
     </DataContext.Provider>

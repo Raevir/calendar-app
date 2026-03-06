@@ -17,4 +17,5 @@ export interface DataContextType {
   refreshData: () => void;
   fetchCategories: () => void;
   fetchGenres: () => void;
+  now: number;
 }
