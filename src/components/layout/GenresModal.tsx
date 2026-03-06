@@ -154,7 +154,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
   return (
     <div className="fixed inset-0 bg-black/95 flex justify-center z-50">
       {/* Content */}
-      <div className="mt-16 bg-gray-900 rounded-lg border border-gray-800 w-[500px] h-fit max-h-[700px] overflow-hidden flex flex-col">
+      <div className="mt-16 bg-gray-900 rounded-lg border border-gray-800 w-125 h-fit max-h-175 overflow-hidden flex flex-col">
         {/* Fixed Header */}
         <div className="shrink-0 px-4 py-3 border-b border-gray-800">
           <div className="flex justify-between items-center">
@@ -166,11 +166,12 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                 resetForm();
                 setIsAdding(true);
               }}
-              className="flex items-center"
               disabled={isEditing}
             >
-              <FaPlus className="h-3 w-3 mr-1" strokeWidth={2} />
-              New Genre
+              <div className='flex items-center gap-1.5'>
+                <FaPlus className="h-3 w-3" strokeWidth={2} />
+                New Genre
+              </div>
             </Button>
           </div>
         </div>
