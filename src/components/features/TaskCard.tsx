@@ -388,7 +388,10 @@ export function TaskCard({
               </div>
 
               {/* Save Task Button */}
-              <div className={`flex justify-center items-center ${isEditing ? '' : 'invisible'} col-span-1`}>
+              <div
+                className={`flex justify-center items-center col-span-1
+                ${isEditing ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+              >
                 <Button
                   onClick={handleSave}
                   color='success'
@@ -400,7 +403,10 @@ export function TaskCard({
               </div>
 
               {/* Background Image Button */}
-              <div className={`flex justify-center items-center ${isEditing ? '' : 'invisible'} col-span-1`}>
+              <div
+                className={`flex justify-center items-center col-span-1
+                ${isEditing ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+              >
                 <Button
                   onClick={() => setIsImageCropperModalOpen(true)}
                   color='info'
@@ -412,7 +418,10 @@ export function TaskCard({
               </div>
 
               {/* Delete Task Button */}
-              <div className={`flex justify-center items-center ${isEditing ? '' : 'invisible'} col-span-1`}>
+              <div
+                className={`flex justify-center items-center col-span-1
+                ${isEditing ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+              >
                 <Button
                   onClick={handleDelete}
                   color='error'
