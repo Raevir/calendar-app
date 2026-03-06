@@ -35,6 +35,14 @@ pub fn init_db(app: &tauri::App) -> Result<(), rusqlite::Error> {
             colors TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS recurrences_queue (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id INTEGER,
+            create_datetime TEXT,
+            interval INTEGER,
+            FOREIGN KEY (task_id) REFERENCES tasks(id)
+        );
+
         CREATE TABLE IF NOT EXISTS tasks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             category_id INTEGER,
@@ -63,8 +71,9 @@ pub fn seed_reference_data(conn: &Connection) -> Result<(), rusqlite::Error> {
         ("Exploration", "#4caf50"),
         ("Leisure", "#6a0dad"),
         ("Combat", "#dc143c"),
-        ("Other", "#9e9e9e"),
         ("Version", "#ffd700"),
+        ("Banner", "#1cd38d"),
+        ("Other", "#9e9e9e"),
     ];
 
     for (name, color) in categories {
@@ -94,17 +103,6 @@ pub fn seed_reference_data(conn: &Connection) -> Result<(), rusqlite::Error> {
     }
 
     Ok(())
-}
-
-pub fn get_db_path(app: &tauri::AppHandle) -> PathBuf {
-    let app_data_dir = app
-        .path()
-        .app_data_dir()
-        .expect("failed to resolve app data directory");
-
-    fs::create_dir_all(&app_data_dir).expect("failed to create app data directory");
-
-    db_path_from_dir(app_data_dir)
 }
 
 pub fn get_db_conn(app: &tauri::AppHandle) -> Connection {

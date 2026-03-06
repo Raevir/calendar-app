@@ -1,10 +1,15 @@
-mod commands;
-mod datetime;
-mod notification;
-mod db;
 mod tray;
 mod window;
+mod notification;
+
+mod db;
+mod tasks;
+mod genres;
+mod categories;
 mod images;
+mod reccurence;
+
+mod datetime;
 
 #[cfg(target_os = "windows")]
 pub fn run() {
@@ -22,20 +27,19 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            commands::get_available_icons,
-            commands::get_all_categories,
-            commands::create_category,
-            commands::delete_category,
-            commands::get_all_genres,
-            commands::create_genre,
-            commands::update_genre,
-            commands::delete_genre,
-            commands::get_all_tasks,
-            commands::get_tasks,
-            commands::create_task,
-            commands::delete_task,
-            commands::update_task,
-            commands::get_image_path
+            categories::get_all_categories,
+            categories::create_category,
+            categories::delete_category,
+            genres::get_all_genres,
+            genres::create_genre,
+            genres::update_genre,
+            genres::delete_genre,
+            tasks::get_tasks,
+            tasks::create_task,
+            tasks::delete_task,
+            tasks::update_task,
+            images::get_available_icons,
+            images::get_image_path
         ])
         .plugin(tauri_plugin_opener::init())
         .run(tauri::generate_context!())

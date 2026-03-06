@@ -1,6 +1,6 @@
 use crate::db;
 use crate::datetime;
-use rusqlite::{params, Connection};
+use rusqlite::params;
 use serde::{Serialize, Deserialize};
 use tauri_plugin_notification::NotificationExt;
 
