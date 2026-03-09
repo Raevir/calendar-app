@@ -130,7 +130,7 @@ export const DataProvider = ({
       inputTimeoutRef.current = null;
     }
     
-    inputTimeoutRef.current = setTimeout(() => fetchTasks(filters), 500);
+    inputTimeoutRef.current = setTimeout(() => fetchTasks(filters), 200);
   }, [filters]);
 
   return (
