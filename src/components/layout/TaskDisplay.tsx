@@ -1,0 +1,275 @@
+import { useMemo, useState } from "react";
+import { TaskCard } from "../features/TaskCard";
+import { Button } from "../ui/Button";
+import { useData } from "../../contexts/DataContext";
+import { Task } from "../../types/taskTypes";
+import { dateKey } from "../../lib/time";
+import { 
+  FaSpinner,
+  FaChevronLeft,
+  FaChevronRight,
+ } from "react-icons/fa6";
+import { TasksModal } from "./TasksModal";
+
+interface TaskDisplayProps {
+  displayMode: 'grid' | 'calendar'
+}
+
+function buildMonthMatrix(year: number, monthZeroBased: number) {
+  const weeks: (Date | null)[][] = [];
+
+  const firstOfMonth = new Date(year, monthZeroBased, 1);
+  const firstWeekday = firstOfMonth.getDay();
+  const daysToMonday = (firstWeekday + 6) % 7;
+
+  const startDate = new Date(firstOfMonth);
+  startDate.setDate(firstOfMonth.getDate() - daysToMonday);
+
+  let cursor = new Date(startDate);
+
+  while (true) {
+    const week: (Date | null)[] = [];
+
+    for (let i = 0; i < 7; i++) {
+      week.push(new Date(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    weeks.push(week);
+
+    const lastDayInMatrix = weeks[weeks.length - 1][6]!;
+
+    if (
+      lastDayInMatrix.getFullYear() > year ||
+      (lastDayInMatrix.getFullYear() === year && lastDayInMatrix.getMonth() > monthZeroBased)
+    ) {
+      break;
+    }
+  }
+
+  return weeks;
+}
+
+export default function TaskDisplay({
+  displayMode,
+} : TaskDisplayProps) {
+  const today = new Date();
+  const [currentYear, setCurrentYear] = useState(today.getFullYear());
+  const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+
+  const { tasks, isLoading } = useData();
+
+  const tasksByDate = useMemo(() => {
+    const map = new Map<string, Task[]>();
+
+    for (const task of tasks) {
+      if (!task.due_datetime) continue;
+
+      const d = new Date(task.due_datetime);
+      if (isNaN(d.getTime())) continue;
+
+      const key = dateKey(d);
+
+      const arr = map.get(key) ?? [];
+      arr.push(task);
+      map.set(key, arr);
+    }
+
+    for (const arr of map.values()) {
+      arr.sort(
+        (a, b) =>
+          new Date(a.due_datetime ?? 0).getTime() -
+          new Date(b.due_datetime ?? 0).getTime()
+      );
+    }
+
+    return map;
+  }, [tasks]);
+
+  const monthMatrix = useMemo(
+    () => buildMonthMatrix(currentYear, currentMonth),
+    [currentYear, currentMonth]
+  );
+
+  const [dayModalOpen, setDayModalOpen] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<Date | null>(null);
+
+  function openDay(d: Date) {
+    setSelectedDay(d);
+    setDayModalOpen(true);
+  }
+
+  function closeDay() {
+    setDayModalOpen(false);
+    setSelectedDay(null);
+  }
+
+  function prevMonth() {
+    if (currentMonth === 0) {
+      setCurrentYear((y) => y - 1);
+      setCurrentMonth(11);
+    } else setCurrentMonth((m) => m - 1);
+  }
+
+  function nextMonth() {
+    if (currentMonth === 11) {
+      setCurrentYear((y) => y + 1);
+      setCurrentMonth(0);
+    } else setCurrentMonth((m) => m + 1);
+  }
+
+  function goToday() {
+    setCurrentYear(today.getFullYear());
+    setCurrentMonth(today.getMonth());
+  }
+
+  return (
+    <div className="text-gray-200 p-1">
+      {/* Upper Banner */}
+      <div className="flex items-center justify-between mb-4">
+        {displayMode === "calendar" && (
+          <div className="flex items-center gap-3">
+            <Button
+              onClick={goToday}
+              size='md'
+              className='rounded-full'
+              color='transparent'
+              glass
+            >
+              Today
+            </Button>
+
+            <Button
+              onClick={prevMonth}
+              size='sm'
+              className='rounded-full p-1'
+              color='transparent'
+              glass
+            >
+              <FaChevronLeft />
+            </Button>
+
+            <Button
+              onClick={nextMonth}
+              size='sm'
+              className='rounded-full p-1'
+              color='transparent'
+              glass
+            >
+              <FaChevronRight />
+            </Button>
+
+            <span className='text-2xl font-bold'>
+              {new Date(currentYear, currentMonth).toLocaleString(undefined, {
+                month: "long",
+                year: "numeric",
+              })}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Grid */}
+      {displayMode === "grid" && (
+        <div className="flex flex-wrap justify-center my-4 gap-4">
+          {isLoading ? (
+            <FaSpinner className='w-8 h-8 text-white animate-spin' />
+          ) : (
+            tasks.map((task) => <TaskCard key={task.id} initialTask={task} />)
+          )}
+        </div>
+      )}
+
+      {/* Calendar */}
+      {displayMode === "calendar" && (
+        <div className="w-full overflow-x-auto">
+          <table className="w-full table-fixed border-collapse">
+            <thead>
+              <tr className="text-gray-400 text-sm">
+                {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((d) => (
+                  <th key={d} className="p-2 text-center border-b border-gray-700">
+                    {d}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+
+            <tbody>
+              {monthMatrix.map((week, wi) => (
+                <tr key={wi} className="align-top">
+                  {week.map((day, di) => {
+                    if (!day)
+                      return (
+                        <td key={di} className="p-2 border border-gray-800" />
+                      );
+
+                    const key = dateKey(day);
+                    const dayTasks = tasksByDate.get(key) ?? [];
+                    const isCurrentMonth = day.getMonth() === currentMonth;
+                    const isToday = day.toDateString() === new Date().toDateString();
+
+                    return (
+                      <td
+                        key={di}
+                        className={`p-2 border border-gray-800 align-top h-32 transition
+                          ${!isCurrentMonth ? "opacity-40 grayscale" : ""}
+                        `}
+                      >
+                        <div className="flex justify-center mb-2 text-sm">
+                          <Button
+                            onClick={() => openDay(day)}
+                            disabled={!isCurrentMonth}
+                            size='xs'
+                            className='rounded-full'
+                            color={isToday ? 'primary' : 'transparent'}
+                            glass
+                          >
+                            {day.getDate()}
+                          </Button>
+                        </div>
+
+                        <div className="flex flex-col gap-1">
+                          {dayTasks.map((task) => (
+                            <Button
+                              onClick={() => openDay(day)}
+                              key={task.id}
+                              color={task.category?.color}
+                              glass
+                              className="px-1 py-0.5 flex items-center gap-1"
+                            >
+                              <div className='flex items-center gap-1.5'>
+                                {task.genre?.icon && (
+                                  <img
+                                    src={`/icons/${task.genre.icon}`}
+                                    alt={task.genre.name}
+                                    className="w-7 h-7 border border-black rounded-lg object-contain"
+                                  />
+                                )}
+                                <span className="flex-1 truncate">
+                                  {task.title}
+                                </span>
+                              </div>
+                            </Button>
+                          ))}
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Day Modal */}
+      {dayModalOpen && selectedDay && (
+        <TasksModal
+          selectedDay={selectedDay}
+          tasksByDate={tasksByDate}
+          hideModal={closeDay}
+        />
+      )}
+    </div>
+  );
+}

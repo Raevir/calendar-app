@@ -2,21 +2,21 @@ import { invoke } from "@tauri-apps/api/core";
 import { enable, isEnabled, disable } from "@tauri-apps/plugin-autostart"
 import { useEffect, useState } from "react";
 import { Header } from "./components/layout/Header";
-import { TaskCard } from "./components/features/TaskCard";
+import TaskDisplay from "./components/layout/TaskDisplay";
 import { Task } from "./types/taskTypes";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
 import { GenresModal } from "./components/layout/GenresModal";
 import { useData } from "./contexts/DataContext";
-import { FaSpinner } from "react-icons/fa6";
 import { useToast } from "./contexts/ToastContext";
 
 import "./App.css";
 
 function App() {
+  const [taskDisplayMode, setTaskDisplayMode] = useState<'grid' | 'calendar'>('calendar');
   const [isGenresModalOpen, setIsGenresModalOpen] = useState<boolean>(false);
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState<boolean>(false);
 
-  const { tasks, setTasks, filters, isLoading } = useData();
+  const { setTasks, filters } = useData();
   const { showToast } = useToast();
 
   async function createTask() {
@@ -37,6 +37,7 @@ function App() {
     }
   };
 
+  // Keyboard input handler
   useEffect(() => {
     const handleKeyDown = async (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key === '1') {
@@ -71,6 +72,12 @@ function App() {
           showToast(`Failed to disable autostart ${error}`, { type: 'error' });
         }
       }
+      
+      else if (e.key === 'F2') {
+        e.preventDefault();
+        e.stopPropagation();
+        setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid');
+      }
     };
 
     document.addEventListener('keydown', handleKeyDown, true);
@@ -78,44 +85,37 @@ function App() {
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, []);
+  }, [taskDisplayMode]);
 
   return (
-    <main className="min-h-screen space-y-6">
+    <div className='min-h-screen'>
       <Header
-        onCreateTask={() => createTask()}
-        showGenresModal={() => setIsGenresModalOpen(true)}
-        showCategoriesModal={() => setIsCategoriesModalOpen(true)}
-      />
+          onCreateTask={() => createTask()}
+          showGenresModal={() => setIsGenresModalOpen(true)}
+          showCategoriesModal={() => setIsCategoriesModalOpen(true)}
+          taskDisplayMode={taskDisplayMode}
+          toggleTaskDisplayMode={() => setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid')}
+        />
 
-      {/* Tasks Grid */}
-      <div className="flex flex-wrap justify-center my-4 gap-4">
-        {isLoading ? (
-          <FaSpinner className='w-8 h-8 text-white animate-spin' />
-        ) : (
-          tasks.map(task => (
-            <TaskCard
-              key={task.id}
-              initialTask={task}
-            />
-          ))
+      <main className="mt-8">
+
+        <TaskDisplay
+          displayMode={taskDisplayMode}
+        />
+
+        {isCategoriesModalOpen && (
+          <CategoriesModal
+            hideModal={() => setIsCategoriesModalOpen(false)}
+          />
         )}
-      </div>
 
-      {/* Categories Modal */}
-      {isCategoriesModalOpen && (
-        <CategoriesModal
-          hideModal={() => setIsCategoriesModalOpen(false)}
-        />
-      )}
-
-      {/* Genres Modal */}
-      {isGenresModalOpen && (
-        <GenresModal
-          hideModal={() => setIsGenresModalOpen(false)}
-        />
-      )}
-    </main>
+        {isGenresModalOpen && (
+          <GenresModal
+            hideModal={() => setIsGenresModalOpen(false)}
+          />
+        )}
+      </main>
+    </div>
   );
 }
 
