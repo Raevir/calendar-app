@@ -32,12 +32,31 @@ export function GenresModal({ hideModal } : GenresModalProps) {
   const { genres, fetchGenres } = useData();
   const { showToast } = useToast();
 
+  // Remove scroll from main view
   useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = "";
     };
   }, []);
+
+  // Keyboard input handler
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        hideModal();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown, true);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, []);
+
 
   useEffect(() => {
     loadAvailableIcons();
@@ -61,7 +80,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
     setFormName(genre.name);
     setFormColors(parseColors(genre.colors));
     setFormIcon(genre.icon || availableIcons[0] || '');
-    setIsAdding(false); // Ensure add mode is off
+    setIsAdding(false);
   };
 
   const loadAvailableIcons = async () => {
@@ -394,7 +413,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
       {/* Close Button */}
       <button
         onClick={hideModal}
-        className="absolute top-8 right-8 text-gray-400 hover:text-white"
+        className="absolute top-16 right-8 text-gray-400 hover:text-white"
       >
         <FaXmark className="w-5 h-5" />
       </button>

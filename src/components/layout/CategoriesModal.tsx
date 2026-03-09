@@ -29,6 +29,23 @@ export function CategoriesModal({
     };
   }, []);
 
+  // Keyboard input handler
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        hideModal();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown, true);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, []);
+
   const handleAddCategory = async () => {
     if (!newName.trim()) return;
 
@@ -150,7 +167,7 @@ export function CategoriesModal({
       {/* Close Button */}
       <button
         onClick={hideModal}
-        className="absolute top-8 right-8 text-gray-400 hover:text-white"
+        className="absolute top-16 right-8 text-gray-400 hover:text-white"
       >
         <FaXmark className="w-5 h-5" />
       </button>
