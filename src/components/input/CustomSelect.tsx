@@ -264,11 +264,11 @@ export default function CustomSelect<T = string>({
                 <div className="flex gap-2 items-center">
                   {isSelected ? (
                     <FaCheck
-                      className="text-green-400 text-sm"
+                      className="w-4 h-4 text-green-400 text-sm"
                     />
                   ) : (
                     <FaSquare
-                      className="text-gray-400 text-sm"
+                      className="w-4 h-4 text-gray-400 text-sm"
                     />
                   )}
 
