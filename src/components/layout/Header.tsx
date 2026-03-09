@@ -3,61 +3,137 @@ import { FilterBar } from "../features/FilterBar";
 import {
   FaCirclePlus,
   FaIcons,
-  FaGamepad
+  FaGamepad,
+  FaTable,
+  FaCalendarDays,
+  FaChevronDown,
 } from "react-icons/fa6";
+import { useState, useEffect } from "react";
 
 interface HeaderProps {
   onCreateTask: () => void;
   showGenresModal: () => void;
   showCategoriesModal: () => void;
+  taskDisplayMode: 'grid' | 'calendar';
+  toggleTaskDisplayMode: () => void;
 }
 
 export function Header({
   onCreateTask,
   showGenresModal,
-  showCategoriesModal
+  showCategoriesModal,
+  taskDisplayMode,
+  toggleTaskDisplayMode,
 }: HeaderProps) {
+  const [isHeaderExpanded, setIsHeaderExpanded] = useState<boolean>(false);
+
+  // Keyboard input handler
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F1') {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsHeaderExpanded(!isHeaderExpanded)
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown, true);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [isHeaderExpanded]);
 
   return (
-    <header className="flex flex-col gap-2 bg-black/50 backdrop-blur-sm border-b border-gray-800 px-6 py-4">
-      {/* Upper Bar */}
-      <div className="flex justify-end items-center mb-3">
-        <div className="flex gap-3">
-          <Button
-            color='success'
-            onClick={() => onCreateTask()}
-          >
-            <div className='flex items-center gap-2'>
-              <FaCirclePlus />
-              Create
-            </div>
-          </Button>
+    <header className="fixed top-0 left-0 right-0 z-100 flex flex-col bg-black/50 backdrop-blur-sm border-b border-gray-800">
+      {/* Chevron Button */}
+      <div className="relative h-8 flex justify-center">
+        <button
+          onClick={() => {setIsHeaderExpanded(!isHeaderExpanded)}}
+          className="absolute -bottom-4 group bg-gray-900/90 backdrop-blur-sm border border-gray-700 rounded-full p-2 hover:border-gray-500 transition-all duration-300 hover:scale-110 z-10"
+        >
+          <FaChevronDown 
+            className={`
+              w-4 h-4 text-gray-400 group-hover:text-white
+              transition-all duration-500 ease-in-out
+              ${isHeaderExpanded ? 'rotate-180' : 'rotate-0'}
+            `}
+          />
+        </button>
+      </div>
 
-          <Button
-            color='primary'
-            onClick={() => showCategoriesModal()}
-            className='flex items-center gap-2'
-          >
-            <div className='flex items-center gap-2'>
-              <FaIcons />
-              Categories
-            </div>
-          </Button>
+      {/* Expandable */}
+      <div
+        className={`
+          overflow-hidden transition-all duration-500 ease-in-out
+          ${isHeaderExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}
+        `}
+      >
+        <div className="px-6 py-4">
+          {/* Upper Bar */}
+          <div className="flex gap-3 justify-end items-center mb-3">
+            <Button
+              color='info'
+              onClick={() => {
+                toggleTaskDisplayMode();
+                setIsHeaderExpanded(false);
+              }}
+              className="mr-auto"
+            >
+              <div className="p-1">
+                {taskDisplayMode === 'grid' ? (
+                  <FaTable />
+                ) : (
+                  <FaCalendarDays />
+                )}
+              </div>
+            </Button>
 
-          <Button
-            color='primary'
-            onClick={() => showGenresModal()}
-            className='flex items-center gap-2'
-          >
-            <div className='flex items-center gap-2'>
-              <FaGamepad />
-              Genres
-            </div>
-          </Button>
+            <Button
+              color='success'
+              onClick={() => {
+                onCreateTask();
+                setIsHeaderExpanded(false);
+              }}
+              disabled={taskDisplayMode === 'calendar'}
+            >
+              <div className='flex items-center gap-2'>
+                <FaCirclePlus />
+                Create
+              </div>
+            </Button>
+
+            <Button
+              color='primary'
+              onClick={() => {
+                showCategoriesModal();
+                setIsHeaderExpanded(false);
+              }}
+            >
+              <div className='flex items-center gap-2'>
+                <FaIcons />
+                Categories
+              </div>
+            </Button>
+
+            <Button
+              color='primary'
+              onClick={() => {
+                showGenresModal();
+                setIsHeaderExpanded(false);
+              }}
+            >
+              <div className='flex items-center gap-2'>
+                <FaGamepad />
+                Genres
+              </div>
+            </Button>
+          </div>
+          
+          {/* Lower Bar */}
+          <FilterBar />
         </div>
       </div>
-      {/* Lower Bar */}
-      <FilterBar />
     </header>
   );
 }
