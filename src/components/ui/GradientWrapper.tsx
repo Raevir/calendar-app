@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { RAINBOW_COLOR_GRADIENT } from '../../lib/colors';
 
 type GradientBorderVariant = 'linear' | 'rotate';
 
@@ -16,7 +17,7 @@ export const GradientBorderWrapper: React.FC<GradientBorderWrapperProps> = ({
   padding = 'p-[2px]',
   rounding = 'rounded-lg',
   className = '',
-  colors = ['#FF0055', '#FF6A00', '#FFD300', '#00FFAA', '#00AAFF'],
+  colors = RAINBOW_COLOR_GRADIENT,
   variant = 'linear',
 }) => {
   if (variant === 'rotate') {
@@ -47,7 +48,7 @@ export const GradientBorderWrapperRotate: React.FC<GradientBorderWrapperProps> =
   padding = 'p-[2px]',
   rounding = 'rounded-lg',
   className = '',
-  colors = ['#FF0055', '#FF6A00', '#FFD300', '#00FFAA', '#00AAFF'],
+  colors = RAINBOW_COLOR_GRADIENT,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerDimensions, setContainerDimensions] = useState({ width: 0, height: 0 });
@@ -80,7 +81,7 @@ export const GradientBorderWrapperRotate: React.FC<GradientBorderWrapperProps> =
     const scale = diagonal / Math.min(containerDimensions.width, containerDimensions.height);
     const bgSize = `${scale * 100}%`;
     setBackgroundSize(bgSize);
-  }, [containerDimensions])
+  }, [containerDimensions]);
 
   const createGradient = () => {
     if (colors.length < 2) return colors[0];

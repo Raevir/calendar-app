@@ -7,7 +7,7 @@ import { Task } from "../../types/taskTypes";
 import { Button } from '../ui/Button';
 import { GlassBackground } from "../ui/GlassBackground";
 import DurationInput from '../input/DurationInput';
-import { DANGER_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
+import { RAINBOW_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
 import { useToast } from "../../contexts/ToastContext";
 import { ImageCropperModal } from "../input/ImageCropperModal";
 import PortalModal from "../layout/PortalModal";
@@ -181,7 +181,7 @@ export function TaskCard({
 
   const variant = needsAttention ? "rotate" : "linear";
 
-  const colors = pastDue ? DANGER_COLOR_GRADIENT : WARNING_COLOR_GRADIENT
+  const colors = pastDue ? RAINBOW_COLOR_GRADIENT : WARNING_COLOR_GRADIENT
 
   return (
     <GradientBorderWrapper
