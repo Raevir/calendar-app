@@ -234,18 +234,17 @@ export default function TaskDisplay({
                               onClick={() => openDay(day)}
                               key={task.id}
                               color={task.category?.color}
-                              glass
-                              className="px-1 py-0.5 flex items-center gap-1"
+                              className="px-1 py-0.5 w-full max-w-full"
                             >
-                              <div className='flex items-center gap-1.5'>
+                              <div className="flex items-center gap-1 w-full max-w-full overflow-hidden">
                                 {task.genre?.icon && (
                                   <img
                                     src={`/icons/${task.genre.icon}`}
                                     alt={task.genre.name}
-                                    className="w-7 h-7 border border-black rounded-lg object-contain"
+                                    className="w-7 h-7 border border-black rounded-lg object-contain shrink-0"
                                   />
                                 )}
-                                <span className="flex-1 truncate">
+                                <span className="truncate min-w-0 flex-1">
                                   {task.title}
                                 </span>
                               </div>
