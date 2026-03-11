@@ -12,3 +12,21 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 .outline-black {
   filter: drop-shadow(0 0 1px black) drop-shadow(0 0 1px black);
 }
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background-color: #292929;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--lightestgrey); 
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888888;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #757575; 
+}
