@@ -35,14 +35,6 @@ pub fn init_db(app: &tauri::App) -> Result<(), rusqlite::Error> {
             colors TEXT NOT NULL
         );
 
-        CREATE TABLE IF NOT EXISTS recurrences_queue (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            task_id INTEGER,
-            create_datetime TEXT,
-            interval INTEGER,
-            FOREIGN KEY (task_id) REFERENCES tasks(id)
-        );
-
         CREATE TABLE IF NOT EXISTS tasks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             category_id INTEGER,
@@ -50,6 +42,7 @@ pub fn init_db(app: &tauri::App) -> Result<(), rusqlite::Error> {
             title TEXT NOT NULL,
             description TEXT,
             due_datetime TEXT,
+            recurrence_datetime TEXT,
             completed_datetime TEXT DEFAULT NULL,
             background_image TEXT,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
