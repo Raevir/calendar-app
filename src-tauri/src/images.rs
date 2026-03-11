@@ -40,10 +40,8 @@ pub fn get_image_path(app: tauri::AppHandle, image_path: String) -> Result<Strin
     let full_path = base_dir.join(&image_path);
 
     if !full_path.exists() {
-        println!("NOT EXIST {}", full_path.display());
         return Err("Image not found".to_string());
     }
-    println!("EXIST {}", full_path.display());
 
     #[cfg(target_os = "windows")]
     {
