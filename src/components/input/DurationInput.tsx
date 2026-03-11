@@ -58,7 +58,7 @@ export default function DurationInput({
     setDays(finalDays);
     setHours(Math.floor(totalMinutes / 60));
     setMinutes(totalMinutes % 60);
-  }, []);
+  }, [value]);
 
   // Update input fields when internal state changes
   useEffect(() => {
