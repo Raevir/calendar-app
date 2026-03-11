@@ -28,3 +28,16 @@ pub fn parse_frontend_datetime(input: Option<String>) -> Result<Option<String>, 
 
     Ok(Some(utc_datetime.format("%Y-%m-%d %H:%M:%S").to_string()))
 }
+
+pub fn add_interval(date1: &str, date2: &str) -> Result<String, String> {
+    let dt1 = NaiveDateTime::parse_from_str(&date1, "%Y-%m-%d %H:%M:%S")
+        .map_err(|e| format!("Failed to parse date1: {}", e))?;
+    let dt2 = NaiveDateTime::parse_from_str(&date2, "%Y-%m-%d %H:%M:%S")
+        .map_err(|e| format!("Failed to parse date2: {}", e))?;
+
+    let interval = dt1 - dt2;
+
+    let new_dt = dt1 + interval;
+
+    Ok(new_dt.format("%Y-%m-%d %H:%M:%S").to_string())
+}

@@ -17,6 +17,7 @@ export interface Task {
   background_image?: string;
   description?: string;
   due_datetime?: string;
+  recurrence_datetime?: string;
   completed_datetime?: string;
   category?: TaskCategory;
   genre?: TaskGenre;

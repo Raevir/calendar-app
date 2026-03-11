@@ -355,7 +355,7 @@ export function ImageCropperModal({
                       colors={WARNING_COLOR_GRADIENT}
                     >
                       <div
-                        className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-[300px] h-[300px]`}
+                        className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-75 h-75`}
                         style={{
                           backgroundImage: savedCroppedImage ? `url(${savedCroppedImage})` : 'none',
                           backgroundSize: 'cover',
@@ -410,7 +410,7 @@ export function ImageCropperModal({
                         </div>
 
                         {/* Footer */}
-                        <div className="mt-2 px-4 pb-4 pt-2 rounded-b-lg">
+                        <div className="mt-2 px-4 pt-2 pb-1 rounded-b-lg">
                           <div className="flex flex-col gap-2">
                             {/* Upper Bar */}
                             <div className="grid grid-cols-5 gap-4">
@@ -485,6 +485,19 @@ export function ImageCropperModal({
                             </div>
                           </div>
                         </div>
+                      {/* Pagination Dots */}
+                      <div className="flex justify-center items-center gap-2 pb-1">
+                        <Button
+                          color='primary'
+                          glass
+                          className='rounded-full p-1'
+                        />
+                        <Button
+                          color='transparent'
+                          glass
+                          className='rounded-full p-1'
+                        />
+                      </div>
                       </div>
                     </GradientBorderWrapper>
                   </div>
@@ -526,7 +539,7 @@ export function ImageCropperModal({
         {/* Close Button */}
         <button
           onClick={closeModal}
-          className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
+          className="absolute top-12 right-4 text-gray-400 hover:text-white transition-colors"
           aria-label="Close modal"
         >
           <FaXmark className="w-6 h-6" />

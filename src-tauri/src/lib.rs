@@ -1,13 +1,14 @@
 mod tray;
 mod window;
 mod notification;
+mod error;
 
 mod db;
 mod tasks;
 mod genres;
 mod categories;
 mod images;
-mod reccurence;
+mod recurrences;
 
 mod datetime;
 
@@ -22,6 +23,7 @@ pub fn run() {
         .setup(|app| {
             window::setup_window(app)?;
             db::init_db(app).expect("failed to initialize database");
+            recurrences::process_recurring_tasks(app.handle().clone())?;
             tray::create_tray(app)?;
             notification::setup_notification_handlers(app);
             Ok(())

@@ -37,32 +37,48 @@ export function TaskCard({
   const [savedCroppedImage, setSavedCroppedImage] = useState<string | null>(null);
   const [isImageCropperModalOpen, setIsImageCropperModalOpen] = useState(false)
   const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('relative');
-  const [localDate, setLocalDate] = useState(task.due_datetime ? toLocal(task.due_datetime) : '');
+  const [dueDate, setDueDate] = useState(task.due_datetime ? toLocal(task.due_datetime) : '');
+  const [recurrenceDate, setRecurrenceDate] = useState(task.recurrence_datetime ? toLocal(task.recurrence_datetime) : '');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const { categories, genres, setTasks, now } = useData();
 
   const { showToast } = useToast();
 
+  const updateLocalTask = (updated: Task) => {
+    setTask(updated);
+    setTasks(all => all.map(t => (t.id === updated.id ? updated : t)));
+  };
+
+  const validateRecurrenceDatetime = () => {
+    if (!task.due_datetime || !task.recurrence_datetime) return;
+
+    const due = new Date(dueDate);
+    const rec = new Date(recurrenceDate);
+
+    if (rec <= due) {
+      throw new Error("Recurrence date can't be before due time");
+    }
+  };
+
   const handleSave = async () => {
     try {
+      validateRecurrenceDatetime();
+
       const updateDto = {
         id: task.id,
         title: task.title,
-        description: task.description || null,
-        due_datetime: localDate || null,
-        category_id: task.category?.id || null,
-        genre_id: task.genre?.id || null,
-        background_image: savedCroppedImage || null
+        description: task.description ?? null,
+        due_datetime: dueDate ?? null,
+        recurrence_datetime: recurrenceDate ?? null,
+        category_id: task.category?.id ?? null,
+        genre_id: task.genre?.id ?? null,
+        background_image: savedCroppedImage ?? null,
       };
 
       const updatedTask = await invoke<Task>("update_task", { dto: updateDto });
 
-      setTask(updatedTask);
-      setTasks(allTasks => {
-        return allTasks.map(t =>
-          t.id === updatedTask.id ? updatedTask : t
-        );
-      });
+      updateLocalTask(updatedTask);
 
       showToast('Task updated successfully', { type: 'success' });
       setIsEditing(false);
@@ -107,12 +123,7 @@ export function TaskCard({
 
       const updatedTask = await invoke<Task>("update_task", { dto: updateDto });
 
-      setTask(updatedTask);
-      setTasks(allTasks => {
-        return allTasks.map(t =>
-          t.id === updatedTask.id ? updatedTask : t
-        );
-      });
+      updateLocalTask(updatedTask);
 
       showToast(!newCompletedValue ? 'Task marked as incompleted' : `Task completed at ${newCompletedValue}`, { type: 'success' });
 
@@ -139,7 +150,7 @@ export function TaskCard({
   
     return diffDays <= 7;
   };
-  
+
   useEffect(() => {
     if (!task.background_image) return;
 
@@ -190,7 +201,7 @@ export function TaskCard({
       >
         {/* Header */}
         <div className="flex px-4 pt-4 justify-between items-start">
-          {isEditing ? (
+          {isEditing && currentPage === 1 ? (
             <input
               type='text'
               value={task.title}
@@ -222,88 +233,107 @@ export function TaskCard({
           )}
         </div>
 
-        {/* Description */}
-        <div className="px-4">
-          {isEditing ? (
-            <input
-              value={task.description || ''}
-              onChange={(e) => setTask({ ...task, description: e.target.value })}
-              className='bg-gray-800 text-white px-2 py-1 border-2 border-black rounded text-sm mt-2 w-full'
-              placeholder='Add description...'
-              onFocus={(e) => e.target.select()}
-            />
-          ) : (
-            task.description && (
-              <div className='w-fit text-sm px-2 py-1 text-gray-200 bg-black/60 rounded mt-2 line-clamp-3'>
-                {task.description}
-              </div>
-            )
-          )}
-        </div>
-
-        {/* Category & Genre Selectors */}
-        <div className="flex px-4 flex-col gap-2 mt-auto">
-          {/* Category Select */}
-          <div className="flex justify-end w-full gap-2">
-            {isEditing ? (
-              <>
-                <span className="text-xs text-gray-200 w-16 p-1 border-2 border-black bg-gray-800 rounded">Category:</span>
-                <select
-                  value={task.category?.id || ''}
-                  onChange={(e) => {
-                    const categoryId = parseInt(e.target.value);
-                    const category = categories.find(c => c.id === categoryId);
-                    setTask({ ...task, category });
-                  }}
-                  className="bg-gray-800 text-white text-xs px-2 py-1 border-2 border-black rounded flex-1"
-                >
-                  <option value="">None</option>
-                  {categories.map(cat => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </>
-            ) : (
-              <GlassBackground
-                as="div"
-                color="error"
-                className="text-xs text-white px-2 py-1 rounded-lg"
-              >
-                <span className="outline-black">
-                  {task.category?.name || 'Uncategorized'}
-                </span>
-              </GlassBackground>
-            )}
-          </div>
-
-          {/* Genre Select */}
-          {isEditing && (
-            <div className="flex w-full items-center gap-2">
-              <span className="text-xs text-gray-200 w-16 p-1 border-2 border-black bg-gray-800 rounded">Genre:</span>
-              <select
-                value={task.genre?.id || ''}
-                onChange={(e) => {
-                  const genreId = parseInt(e.target.value);
-                  const genre = genres.find(g => g.id === genreId);
-                  setTask({ ...task, genre });
-                }}
-                className="bg-gray-800 text-white text-xs px-2 py-1 border-2 border-black rounded flex-1"
-              >
-                <option value="">None</option>
-                {genres.map(gen => (
-                  <option key={gen.id} value={gen.id}>
-                    {gen.name}
-                  </option>
-                ))}
-              </select>
+        {/* Page 1 INFO */}
+        {currentPage === 1 ? (
+          <>
+            {/* Description */}
+            <div className="px-4">
+              {isEditing ? (
+                <input
+                  value={task.description || ''}
+                  onChange={(e) => setTask({ ...task, description: e.target.value })}
+                  className='bg-gray-800 text-white px-2 py-1 border-2 border-black rounded text-sm mt-2 w-full'
+                  placeholder='Add description...'
+                  onFocus={(e) => e.target.select()}
+                />
+              ) : (
+                task.description && (
+                  <div className='w-fit text-sm px-2 py-1 text-gray-200 bg-black/60 rounded mt-2 line-clamp-3'>
+                    {task.description}
+                  </div>
+                )
+              )}
             </div>
-          )}
-        </div>
+
+            {/* Category & Genre */}
+            <div className="flex px-4 flex-col gap-2 mt-auto">
+              {/* Category */}
+              <div className="flex justify-end w-full gap-2">
+                {isEditing ? (
+                  <>
+                    <span className="text-xs text-gray-200 w-16 p-1 border-2 border-black bg-gray-800 rounded">Category:</span>
+                    <select
+                      value={task.category?.id || ''}
+                      onChange={(e) => {
+                        const categoryId = parseInt(e.target.value);
+                        const category = categories.find(c => c.id === categoryId);
+                        setTask({ ...task, category });
+                      }}
+                      className="bg-gray-800 text-white text-xs px-2 py-1 border-2 border-black rounded flex-1"
+                    >
+                      <option value="">None</option>
+                      {categories.map(cat => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : (
+                  <GlassBackground
+                    as="div"
+                    color={task.category?.color}
+                    className="text-xs text-white px-2 py-1 rounded-lg"
+                  >
+                    <span className="outline-black">
+                      {task.category?.name || 'Uncategorized'}
+                    </span>
+                  </GlassBackground>
+                )}
+              </div>
+
+              {/* Genre */}
+              {isEditing && (
+                <div className="flex w-full items-center gap-2">
+                  <span className="text-xs text-gray-200 w-16 p-1 border-2 border-black bg-gray-800 rounded">Genre:</span>
+                  <select
+                    value={task.genre?.id || ''}
+                    onChange={(e) => {
+                      const genreId = parseInt(e.target.value);
+                      const genre = genres.find(g => g.id === genreId);
+                      setTask({ ...task, genre });
+                    }}
+                    className="bg-gray-800 text-white text-xs px-2 py-1 border-2 border-black rounded flex-1"
+                  >
+                    <option value="">None</option>
+                    {genres.map(gen => (
+                      <option key={gen.id} value={gen.id}>
+                        {gen.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+        // Page 2 Recurrence status
+          <div className='px-4 ml-auto mt-auto w-fit'>
+            <GlassBackground
+              as="div"
+              color={task.recurrence_datetime ? 'primary' : 'info'}
+              className="text-xs text-white px-2 py-1 rounded-lg"
+            >
+              <span className="outline-black">
+                {task.recurrence_datetime ? 'Recurring task' : 'Non-recurring task'}
+              </span>
+            </GlassBackground>
+          </div>
+        )}
+
 
         {/* Footer */}
-        <div className="mt-2 px-4 pb-4 pt-2 rounded-b-lg">
+        <div className="mt-2 px-4 pt-2 pb-1 rounded-b-lg">
           <div className="flex flex-col gap-2">
             {/* Upper Bar */}
             <div className="grid grid-cols-5 gap-4">
@@ -322,47 +352,81 @@ export function TaskCard({
                 </Button>
               </div>
 
-              {/* Due Date */}
-              <div className='col-span-4 flex justify-end items-center'>
-                {isEditing && !task.completed_datetime ? (
-                  dateDisplayMode === 'datetime' ? (
-                    <input
-                      type='datetime-local'
-                      value={localDate}
-                      onChange={(e) => setLocalDate(e.target.value)}
-                      className='bg-gray-800 border-2 border-black text-white text-xs px-2 py-1 rounded'
-                    />
-                  ) : (
-                    <DurationInput
-                      value={localDate}
-                      onChange={(utcString) => setLocalDate(utcString)}
-                    />
-                  )
-                ) : task.completed_datetime ? (
-                  <GlassBackground
-                    as="div"
-                    color="success"
-                    className="text-xs text-white px-2 py-1 rounded-lg"
-                  >
-                    <span className="outline-black">
-                      {formatDisplay(task.completed_datetime)}
-                    </span>
-                  </GlassBackground>
-                ) : task.due_datetime ? (
-                  <GlassBackground
-                    as="div"
-                    color={needsAttention ? 'error' : 'info'}
-                    className={`${needsAttention && 'animate-[bounce_1.5s_ease-in-out_infinite]'} text-xs text-white px-2 py-1 rounded-lg`}
-                  >
-                    <span className="outline-black">
-                      {dateDisplayMode === 'datetime' 
-                        ? formatDisplay(task.due_datetime)
-                        : getRelativeTime(task.due_datetime, now)
-                      }
-                    </span>
-                  </GlassBackground>
-                ) : null}
-              </div>
+              {/* Due Date  */}
+              {currentPage === 1 ? (
+                <div className='col-span-4 flex justify-end items-center'>
+                  {isEditing && !task.completed_datetime ? (
+                    dateDisplayMode === 'datetime' ? (
+                      <input
+                        type='datetime-local'
+                        value={dueDate}
+                        onChange={(e) => setDueDate(e.target.value)}
+                        className='bg-gray-800 border-2 border-black text-white text-xs px-2 py-1 rounded'
+                      />
+                    ) : (
+                      <DurationInput
+                        value={dueDate}
+                        onChange={(utcString) => setDueDate(utcString)}
+                      />
+                    )
+                  ) : task.completed_datetime ? (
+                    <GlassBackground
+                      as="div"
+                      color="success"
+                      className="text-xs text-white px-2 py-1 rounded-lg"
+                    >
+                      <span className="outline-black">
+                        {formatDisplay(task.completed_datetime)}
+                      </span>
+                    </GlassBackground>
+                  ) : task.due_datetime ? (
+                    <GlassBackground
+                      as="div"
+                      color={needsAttention ? 'error' : 'info'}
+                      className={`${needsAttention && 'animate-[bounce_1.5s_ease-in-out_infinite]'} text-xs text-white px-2 py-1 rounded-lg`}
+                    >
+                      <span className="outline-black">
+                        {dateDisplayMode === 'datetime' 
+                          ? formatDisplay(task.due_datetime)
+                          : getRelativeTime(task.due_datetime, now)
+                        }
+                      </span>
+                    </GlassBackground>
+                  ) : null}
+                </div>
+              ) : (
+              // Recurrence Date
+                <div className='col-span-4 flex justify-end items-center'>
+                  {isEditing ? (
+                    dateDisplayMode === 'datetime' ? (
+                      <input
+                        type='datetime-local'
+                        value={recurrenceDate}
+                        onChange={(e) => setRecurrenceDate(e.target.value)}
+                        className='bg-gray-800 border-2 border-black text-white text-xs px-2 py-1 rounded'
+                      />
+                    ) : (
+                      <DurationInput
+                        value={recurrenceDate}
+                        onChange={(utcString) => setRecurrenceDate(utcString)}
+                      />
+                    )
+                  ) : task.recurrence_datetime ? (
+                    <GlassBackground
+                      as="div"
+                      color='secondary'
+                      className='text-xs text-white px-2 py-1 rounded-lg'
+                    >
+                      <span className="outline-black">
+                        {dateDisplayMode === 'datetime' 
+                          ? formatDisplay(task.recurrence_datetime)
+                          : getRelativeTime(task.recurrence_datetime, now)
+                        }
+                      </span>
+                    </GlassBackground>
+                  ) : null}
+                </div>
+              )}
             </div>
 
             {/* Lower Bar */}
@@ -446,6 +510,22 @@ export function TaskCard({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Pagination Dots */}
+        <div className="flex justify-center items-center gap-2 pb-1">
+          <Button
+            onClick={() => setCurrentPage(1)}
+            color={currentPage === 1 ? 'primary' : 'transparent'}
+            glass
+            className='rounded-full p-1'
+          />
+          <Button
+            onClick={() => setCurrentPage(2)}
+            color={currentPage === 2 ? 'primary' : 'transparent'}
+            glass
+            className='rounded-full p-1'
+          />
         </div>
 
         {/* Image Cropper Modal */}
