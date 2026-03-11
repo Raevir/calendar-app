@@ -1,17 +1,10 @@
 import { ElementType, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
+import { PresetColor, isPresetColor } from "../../types/colorTypes";
 
 interface GlassBackground<T extends ElementType> {
   as?: T;
-  color?: 
-    | "primary"
-    | "secondary"
-    | "success"
-    | "info"
-    | "warning"
-    | "error"
-    | "transparent"
-    | (string & {});
+  color?: PresetColor | (string & {});
   glass?: boolean;
   className?: string;
   children?: ReactNode;
@@ -26,16 +19,6 @@ export function GlassBackground<T extends ElementType = "div">({
 }: GlassBackground<T>) {
   const Component = as || "div";
 
-  const presetColors = {
-    primary: { bg: 'sky-500', border: 'sky-400', hoverBg: 'sky-500', hoverBorder: 'sky-300' },
-    secondary: { bg: 'purple-500', border: 'purple-400', hoverBg: 'purple-500', hoverBorder: 'purple-300' },
-    success: { bg: 'green-500', border: 'green-400', hoverBg: 'green-500', hoverBorder: 'green-300' },
-    info: { bg: 'gray-500', border: 'gray-400', hoverBg: 'gray-500', hoverBorder: 'gray-300' },
-    warning: { bg: 'orange-500', border: 'orange-400', hoverBg: 'orange-500', hoverBorder: 'orange-300' },
-    error: { bg: 'red-500', border: 'red-400', hoverBg: 'red-500', hoverBorder: 'red-300' },
-    transparent: { bg: 'white', border: 'white', hoverBg: 'white', hoverBorder: 'white' },
-  };
-
   const base = `
     border
     ring-1 ring-black/30
@@ -47,26 +30,52 @@ export function GlassBackground<T extends ElementType = "div">({
     shadow-[0_4px_30px_rgba(0,0,0,0.1)]
   `;
 
-  const isPreset = color in presetColors;
-  
+  const isPreset = isPresetColor(color);
+
+  const presetColorClasses = {
+    primary: `
+      bg-linear-to-r from-sky-700/60 to-indigo-800/60 border-sky-700/80
+      hover:from-sky-800/70 hover:to-indigo-900/70 hover:border-sky-600/90
+    `,
+    secondary: `
+      bg-linear-to-r from-violet-700/60 to-pink-800/60 border-violet-700/80
+      hover:from-violet-800/70 hover:to-pink-900/70 hover:border-violet-600/90
+    `,
+    success: `
+      bg-linear-to-r from-green-700/60 to-emerald-800/60 border-green-700/80
+      hover:from-green-800/70 hover:to-emerald-900/70 hover:border-green-600/90
+    `,
+    info: `
+      bg-linear-to-r from-gray-800/60 to-stone-800/60 border-gray-700/80
+      hover:from-gray-700/70 hover:to-stone-700/70 hover:border-gray-600/90
+    `,
+    warning: `
+      bg-linear-to-r from-orange-70/600 to-amber-800/60 border-orange-700/80
+      hover:from-orange-800/70 hover:to-amber-900/70 hover:border-orange-600/90
+    `,
+    error: `
+      bg-linear-to-r from-red-600/60 to-rose-700/60 border-red-600/80
+      hover:from-red-800/70 hover:to-rose-900/70 hover:border-red-500/90
+    `,
+    transparent: `
+      bg-transparent border-white/30
+      hover:backdrop-blur-none hover:border-white/50
+    `,
+  }
+
   const customStyle = !isPreset ? {
-    '--custom-bg': color,
-    '--custom-bg-hover': color,
+    '--custom-from': color,
+    '--custom-to': color,
+    '--custom-hover-from': color,
+    '--custom-hover-to': color,
     '--custom-border': color,
-    '--custom-border-hover': color,
+    '--custom-hover-border': color,
   } as React.CSSProperties : {};
 
   const colorClassName = isPreset
-    ? {
-        primary: 'bg-sky-500/60 hover:bg-sky-500/70 border-sky-400/80 hover:border-sky-300/90',
-        secondary: 'bg-purple-500/60 hover:bg-purple-500/70 border-purple-400/80 hover:border-purple-300/90',
-        success: 'bg-green-500/60 hover:bg-green-500/70 border-green-400/80 hover:border-green-300/90',
-        info: 'bg-gray-500/60 hover:bg-gray-500/70 border-gray-400/80 hover:border-gray-300/90',
-        warning: 'bg-orange-500/60 hover:bg-orange-500/70 border-orange-400/80 hover:border-orange-300/90',
-        error: 'bg-red-500/60 hover:bg-red-500/70 border-red-400/80 hover:border-red-300/90',
-        transparent: 'bg-white/20 hover:bg-white/30 border-white/30 hover:border-white/50',
-      }[color as keyof typeof presetColors]
-    : 'bg-[color:var(--custom-bg)]/60 hover:bg-[color:var(--custom-bg-hover)]/70 border-[color:var(--custom-border)]/80 hover:border-[color:var(--custom-border-hover)]/90';
+    ? presetColorClasses[color]
+    : `bg-linear-to-r from-[color:var(--custom-from)]/60 to-[color:var(--custom-to)]/60 border-[color:var(--custom-border)]/80
+      hover:from-[color:var(--custom-hover-from)]/70 hover:to-[color:var(--custom-hover-to)]/70 hover:border-[color:var(--custom-hover-border)]/90`;
 
   return (
     <Component
