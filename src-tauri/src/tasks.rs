@@ -14,7 +14,8 @@ pub struct Task {
     pub title: String,
     pub description: Option<String>,
     pub due_datetime: Option<String>,
-    pub recurrence_datetime: Option<String>,
+    pub recurrence_type: Option<String>,
+    pub recurrence_value: Option<i64>,
     pub completed_datetime: Option<String>,
     pub background_image: Option<String>,
     pub created_at: String,
@@ -43,7 +44,8 @@ pub struct UpdateTaskDto {
     pub description: Option<String>,
     pub due_datetime: Option<String>,
     pub completed_datetime: Option<String>,
-    pub recurrence_datetime: Option<String>,
+    pub recurrence_type: Option<String>,
+    pub recurrence_value: Option<i64>,
     pub category_id: Option<i64>,
     pub genre_id: Option<i64>,
     pub background_image: Option<String>,
@@ -118,7 +120,8 @@ pub fn get_tasks(app: tauri::AppHandle, dto: GetTasksDto) -> Result<Vec<Task>, S
             g.icon,
             g.name,
             g.colors,
-            t.recurrence_datetime
+            t.recurrence_type,
+            t.recurrence_value
         FROM tasks t
         LEFT JOIN task_categories c ON t.category_id = c.id
         LEFT JOIN task_genres g ON t.genre_id = g.id
@@ -205,9 +208,14 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
         params.push(Box::new(due_datetime.to_string()));
     }
 
-    if let Some(recurrence_datetime) = datetime::parse_frontend_datetime(dto.recurrence_datetime)? {
-        updates.push("recurrence_datetime = ?".into());
-        params.push(Box::new(recurrence_datetime.to_string()));
+    if let Some(recurrence_type) = dto.recurrence_type {
+        updates.push("recurrence_type = ?".into());
+        params.push(Box::new(recurrence_type));
+    }
+
+    if let Some(recurrence_value) = dto.recurrence_value {
+        updates.push("recurrence_value = ?".into());
+        params.push(Box::new(recurrence_value));
     }
 
     if let Some(category_id) = dto.category_id {
@@ -288,7 +296,8 @@ pub fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task
                 g.icon,
                 g.name,
                 g.colors,
-                t.recurrence_datetime
+                t.recurrence_type,
+                t.recurrence_value
             FROM tasks t
             LEFT JOIN task_categories c ON t.category_id = c.id
             LEFT JOIN task_genres g ON t.genre_id = g.id
@@ -331,7 +340,8 @@ pub fn map_task(row: &Row) -> rusqlite::Result<Task> {
         title: row.get(1)?,
         description: row.get(2)?,
         due_datetime: row.get(3)?,
-        recurrence_datetime: row.get(14)?,
+        recurrence_type: row.get(14)?,
+        recurrence_value: row.get(15)?,
         completed_datetime: row.get(4)?,
         background_image: row.get(5)?,
         created_at: row.get(6)?,

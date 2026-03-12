@@ -11,8 +11,6 @@ pub fn get_available_icons(app: tauri::AppHandle) -> Result<Vec<String>, String>
         .map_err(|e: tauri::Error| e.to_string())?
         .join("icons");
 
-    println!("Production mode: reading icons from {:?}", prod_path);
-
     if prod_path.exists() {
         if let Ok(entries) = std::fs::read_dir(prod_path) {
             for entry in entries.flatten() {

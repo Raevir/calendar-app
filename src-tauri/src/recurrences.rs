@@ -1,5 +1,6 @@
 use crate::db;
-use crate::datetime::add_interval;
+use crate::datetime::calculate_next_due;
+use crate::notification::create_notification;
 use crate::error::AppError;
 use rusqlite::params;
 
@@ -8,7 +9,8 @@ struct RecurringTask {
     title: String,
     description: Option<String>,
     due_datetime: Option<String>,
-    recurrence_datetime: Option<String>,
+    recurrence_type: Option<String>,
+    recurrence_value: Option<i64>,
     category_id: Option<i64>,
     genre_id: Option<i64>,
     background_image: Option<String>
@@ -20,10 +22,11 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
     let mut recurring_tasks: Vec<RecurringTask> = Vec::new();
     {
         let mut stmt = tx.prepare(
-            "SELECT id, title, description, due_datetime, recurrence_datetime, category_id, genre_id, background_image
+            "SELECT id, title, description, due_datetime, recurrence_type, recurrence_value, category_id, genre_id, background_image
             FROM tasks
             WHERE due_datetime <= datetime('now')
-            AND recurrence_datetime IS NOT NULL"
+            AND recurrence_type IS NOT NULL
+            AND recurrence_value IS NOT NULL"
         )?;
 
         let rows = stmt.query_map([], |row| {
@@ -32,40 +35,70 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
                 title: row.get(1)?,
                 description: row.get(2)?,
                 due_datetime: row.get(3)?,
-                recurrence_datetime: row.get(4)?,
-                category_id: row.get(5)?,
-                genre_id: row.get(6)?,
-                background_image: row.get(7)?
+                recurrence_type: row.get(4)?,
+                recurrence_value: row.get(5)?,
+                category_id: row.get(6)?,
+                genre_id: row.get(7)?,
+                background_image: row.get(8)?
             })
         })?;
-        
+
         for task_result in rows {
             recurring_tasks.push(task_result?);
         }
     }
 
     for rt in recurring_tasks {
-        let recurrence = rt.recurrence_datetime.clone().unwrap();
-        
-        let new_due_time = recurrence.clone();
-        let new_recurrence_time = add_interval(&recurrence, rt.due_datetime.as_ref().unwrap())?;
+        // Safely unwrap with error handling
+        let due_datetime = rt.due_datetime
+            .ok_or_else(|| AppError::from("due_datetime is missing for recurring task"))?;
+
+        let recurrence_type = rt.recurrence_type
+            .ok_or_else(|| AppError::from("recurrence_type is missing for recurring task"))?;
+
+        let recurrence_value = rt.recurrence_value
+            .ok_or_else(|| AppError::from("recurrence_value is missing for recurring task"))?;
+
+        // Calculate next due date
+        let new_due_time = calculate_next_due(
+            &due_datetime, 
+            &recurrence_type, 
+            recurrence_value
+        ).map_err(|e| AppError::from(format!("Failed to calculate next due: {}", e)))?;
 
         tx.execute(
-            "INSERT INTO tasks (category_id, genre_id, title, description, due_datetime, recurrence_datetime, background_image)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT INTO tasks (category_id, genre_id, title, description, due_datetime, recurrence_type, recurrence_value, background_image)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 rt.category_id,
                 rt.genre_id,
                 rt.title,
                 rt.description,
                 new_due_time,
-                new_recurrence_time,
+                recurrence_type,
+                recurrence_value,
                 rt.background_image,
             ],
         )?;
 
+        if let Some(genre_id) = rt.genre_id {
+            let mut stat = tx.prepare(
+                "SELECT name FROM task_genres WHERE id = ?1"
+            )?;
+            
+            let mut rows = stat.query(params![genre_id])?;
+
+            if let Some(row) = rows.next()? {
+                let genre_name: String = row.get(0)?;
+                
+                let title = format!("Task created for {}", genre_name);
+                let body = format!("{} | Due: {}", rt.title, new_due_time);
+                create_notification(&app, &title, &body);
+            }
+        }
+
         tx.execute(
-            "UPDATE tasks SET recurrence_datetime = NULL WHERE id = ?1",
+            "UPDATE tasks SET recurrence_type = NULL, recurrence_value = NULL WHERE id = ?1",
             params![rt.id],
         )?;
     }

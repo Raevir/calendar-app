@@ -1,6 +1,7 @@
 use crate::db;
 use crate::datetime;
 use rusqlite::params;
+use itertools::Itertools;
 use serde::{Serialize, Deserialize};
 use tauri_plugin_notification::NotificationExt;
 
@@ -20,6 +21,13 @@ pub fn setup_notification_handlers(app: &tauri::App) {
             eprintln!("Failed to check due tasks: {}", e);
         }
     });
+}
+
+pub fn create_notification(app: &tauri::AppHandle, title: &str, body: &str) {
+    let _ = app.notification().builder()
+        .title(title)
+        .body(body)
+        .show();
 }
 
 pub fn check_and_notify_due_tasks(app: &tauri::AppHandle) -> Result<(), String> {
@@ -59,24 +67,56 @@ pub fn check_and_notify_due_tasks(app: &tauri::AppHandle) -> Result<(), String> 
     }
     
     if !due_tasks.is_empty() {
-        let past_due: Vec<_> = due_tasks.iter().filter(|t| t.days_until_due < 0).collect();
-        let upcoming: Vec<_> = due_tasks.iter().filter(|t| t.days_until_due >= 0).collect();
+        let past_due_count = due_tasks.iter().filter(|t| t.days_until_due < 0).count();
+        let due_today_count = due_tasks.iter().filter(|t| t.days_until_due == 0).count();
+        let upcoming_count = due_tasks.iter().filter(|t| t.days_until_due > 0 && t.days_until_due <= 7).count();
         
-        let mut notification_body = String::new();
+        let title = format!(
+            "{} {}",
+            if past_due_count > 0 { "⚠️" } else { "📅" },
+            if past_due_count > 0 {
+                format!("{} Overdue, {} Due", past_due_count, due_today_count)
+            } else if due_today_count > 0 {
+                format!("{} Tasks Due Today", due_today_count)
+            } else {
+                format!("{} Upcoming Tasks", upcoming_count)
+            }
+        );
         
-        if !past_due.is_empty() {
-            notification_body.push_str(&format!("⚠️ {} past due\n", past_due.len()));
+        let mut body = String::new();
+        let mut sample_tasks: Vec<_> = due_tasks.iter()
+            .sorted_by_key(|t| t.days_until_due)
+            .take(3)
+            .collect();
+        
+        for task in sample_tasks {
+            let emoji = if task.days_until_due < 0 {
+                "⚠️"
+            } else if task.days_until_due == 0 {
+                "🔴"
+            } else {
+                "📌"
+            };
+            
+            let when = if task.days_until_due < 0 {
+                format!("{} days overdue", -task.days_until_due)
+            } else if task.days_until_due == 0 {
+                "today".to_string()
+            } else if task.days_until_due == 1 {
+                "tomorrow".to_string()
+            } else {
+                format!("in {} days", task.days_until_due)
+            };
+            
+            body.push_str(&format!("{} {} ({})\n", emoji, task.title, when));
         }
-        if !upcoming.is_empty() {
-            notification_body.push_str(&format!("📅 {} due in next 7 days", upcoming.len()));
-        }
         
-        app.notification()
-            .builder()
-            .title("Task Due Reminder")
-            .body(&notification_body)
-            .show()
-            .map_err(|e| e.to_string())?;
+        if due_tasks.len() > 3 {
+            body.push_str(&format!("... and {} more", due_tasks.len() - 3));
+        }
+            
+        create_notification(app, &title, &body);
+
     }
     
     Ok(())

@@ -30,3 +30,9 @@ impl From<String> for AppError {
         AppError::DateParse(err)
     }
 }
+
+impl From<&str> for AppError {
+    fn from(err: &str) -> Self {
+        AppError::DateParse(err.to_string())
+    }
+}

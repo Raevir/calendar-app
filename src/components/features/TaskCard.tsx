@@ -1,17 +1,18 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useData } from "../../contexts/DataContext";
 import { toLocal, formatDisplay, getRelativeTime } from "../../lib/time";
+import { capitalizeFirstLetter } from "../../lib/stringFormat";
+import { RAINBOW_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
 import { useState, useEffect } from 'react';
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Task } from "../../types/taskTypes";
 import { Button } from '../ui/Button';
 import { GlassBackground } from "../ui/GlassBackground";
-import DurationInput from '../input/DurationInput';
-import { RAINBOW_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
 import { useToast } from "../../contexts/ToastContext";
 import { ImageCropperModal } from "../input/ImageCropperModal";
-import PortalModal from "../layout/PortalModal";
 import { convertFileSrc } from '@tauri-apps/api/core'
+import PortalModal from "../layout/PortalModal";
+import DurationInput from '../input/DurationInput';
 import {
   FaPenToSquare,
   FaSquarePen,
@@ -38,7 +39,6 @@ export function TaskCard({
   const [isImageCropperModalOpen, setIsImageCropperModalOpen] = useState(false)
   const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('relative');
   const [dueDate, setDueDate] = useState(task.due_datetime ? toLocal(task.due_datetime) : '');
-  const [recurrenceDate, setRecurrenceDate] = useState(task.recurrence_datetime ? toLocal(task.recurrence_datetime) : '');
   const [currentPage, setCurrentPage] = useState(1);
 
   const { categories, genres, setTasks, now } = useData();
@@ -50,31 +50,21 @@ export function TaskCard({
     setTasks(all => all.map(t => (t.id === updated.id ? updated : t)));
   };
 
-  const validateRecurrenceDatetime = () => {
-    if (!task.due_datetime || !task.recurrence_datetime) return;
-
-    const due = new Date(dueDate);
-    const rec = new Date(recurrenceDate);
-
-    if (rec <= due) {
-      throw new Error("Recurrence date can't be before due time");
-    }
-  };
-
   const handleSave = async () => {
     try {
-      validateRecurrenceDatetime();
-
       const updateDto = {
         id: task.id,
         title: task.title,
         description: task.description ?? null,
         due_datetime: dueDate ?? null,
-        recurrence_datetime: recurrenceDate ?? null,
+        recurrence_type: task.recurrence_type ?? null,
+        recurrence_value: task.recurrence_value ?? null,
         category_id: task.category?.id ?? null,
         genre_id: task.genre?.id ?? null,
         background_image: savedCroppedImage ?? null,
       };
+
+      console.log(updateDto);
 
       const updatedTask = await invoke<Task>("update_task", { dto: updateDto });
 
@@ -233,7 +223,7 @@ export function TaskCard({
           )}
         </div>
 
-        {/* Page 1 INFO */}
+        {/* Main Content */}
         {currentPage === 1 ? (
           <>
             {/* Description */}
@@ -317,43 +307,38 @@ export function TaskCard({
             </div>
           </>
         ) : (
-        // Page 2 Recurrence status
           <div className='px-4 ml-auto mt-auto w-fit'>
             <GlassBackground
               as="div"
-              color={task.recurrence_datetime ? 'primary' : 'info'}
+              color={task.recurrence_type ? 'primary' : 'info'}
               className="text-xs text-white px-2 py-1 rounded-lg"
             >
               <span className="outline-black">
-                {task.recurrence_datetime ? 'Recurring task' : 'Non-recurring task'}
+                {task.recurrence_type ? 'Recurring' : 'Non-recurring'}
               </span>
             </GlassBackground>
           </div>
         )}
 
-
         {/* Footer */}
         <div className="mt-2 px-4 pt-2 pb-1 rounded-b-lg">
           <div className="flex flex-col gap-2">
             {/* Upper Bar */}
-            <div className="grid grid-cols-5 gap-4">
-              {/* Display mode toggle */}
-              <div className='col-span-1 flex justify-center items-center'>
-                <Button
-                  onClick={() => setDateDisplayMode(dateDisplayMode === 'datetime' ? 'relative' : 'datetime')}
-                  color='transparent'
-                  glass
-                  size='sm'
-                >
-                  {dateDisplayMode === 'datetime'
-                    ? <FaClock /> 
-                    : <FaCalendar />
-                  }
-                </Button>
-              </div>
-
-              {/* Due Date  */}
-              {currentPage === 1 ? (
+            {currentPage === 1 ? (
+              <div className="grid grid-cols-5 gap-4">
+                <div className='col-span-1 flex justify-center items-center'>
+                  <Button
+                    onClick={() => setDateDisplayMode(dateDisplayMode === 'datetime' ? 'relative' : 'datetime')}
+                    color='transparent'
+                    glass
+                    size='sm'
+                  >
+                    {dateDisplayMode === 'datetime'
+                      ? <FaClock /> 
+                      : <FaCalendar />
+                    }
+                  </Button>
+                </div>
                 <div className='col-span-4 flex justify-end items-center'>
                   {isEditing && !task.completed_datetime ? (
                     dateDisplayMode === 'datetime' ? (
@@ -394,40 +379,43 @@ export function TaskCard({
                     </GlassBackground>
                   ) : null}
                 </div>
-              ) : (
-              // Recurrence Date
-                <div className='col-span-4 flex justify-end items-center'>
-                  {isEditing ? (
-                    dateDisplayMode === 'datetime' ? (
-                      <input
-                        type='datetime-local'
-                        value={recurrenceDate}
-                        onChange={(e) => setRecurrenceDate(e.target.value)}
-                        className='bg-gray-800 border-2 border-black text-white text-xs px-2 py-1 rounded'
-                      />
-                    ) : (
-                      <DurationInput
-                        value={recurrenceDate}
-                        onChange={(utcString) => setRecurrenceDate(utcString)}
-                      />
-                    )
-                  ) : task.recurrence_datetime ? (
-                    <GlassBackground
-                      as="div"
-                      color='secondary'
-                      className='text-xs text-white px-2 py-1 rounded-lg'
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-1">
+                {isEditing ? (
+                  <>
+                    <select
+                      value={task.recurrence_type}
+                      onChange={(e) => setTask({ ...task, recurrence_type: e.target.value})}
+                      className="col-span-1 bg-gray-800 text-white h-8 text-xs px-2 py-1 border-2 border-black rounded flex-1"
                     >
-                      <span className="outline-black">
-                        {dateDisplayMode === 'datetime' 
-                          ? formatDisplay(task.recurrence_datetime)
-                          : getRelativeTime(task.recurrence_datetime, now)
-                        }
-                      </span>
-                    </GlassBackground>
-                  ) : null}
-                </div>
-              )}
-            </div>
+                      <option value="">None</option>
+                      <option value="month">Monthly</option>
+                      <option value="days">Days</option>
+                    </select>
+
+                    <input
+                      value={task.recurrence_value}
+                      onChange={(e) => {
+                        setTask({ ...task, recurrence_value: parseInt(e.target.value)})}}
+                      type='number'
+                      className='col-span-1 bg-gray-800 text-white h-8 px-2 py-1 border-2 border-black rounded text-sm w-full'
+                      max={task.recurrence_type === 'month' ? 31 : undefined}
+                    />
+                  </>
+                ) : task.recurrence_type && task.recurrence_value ? (
+                  <GlassBackground
+                    as="div"
+                    color='secondary'
+                    className='justify-self-end w-fit text-xs col-span-2 px-2 py-1 rounded-lg'
+                  >
+                    <span className="outline-black">
+                      {capitalizeFirstLetter(task.recurrence_type)}: {task.recurrence_value}
+                    </span>
+                  </GlassBackground>
+                ) : null}
+              </div>
+            )}
 
             {/* Lower Bar */}
             <div className="grid grid-cols-5 gap-4">
