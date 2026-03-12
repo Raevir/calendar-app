@@ -4,6 +4,7 @@ export interface FilterState {
   category_ids?: number[];
   genre_ids?: number[];
   completed?: boolean;
+  recurring?: boolean;
 }
 
 export interface DataContextType {

@@ -32,9 +32,9 @@ export function FilterBar() {
     })
   );
 
-  const statusOptions: SelectOption<boolean | undefined>[] = [
+  const statusOptions: SelectOption<boolean | null>[] = [
     {
-      key: undefined,
+      key: null,
       name: 'All'
     },
     {
@@ -47,11 +47,26 @@ export function FilterBar() {
     }
   ]
 
+  const recurringOptions: SelectOption<boolean | null>[] = [
+    {
+      key: null,
+      name: 'All'
+    },
+    {
+      key: true,
+      name: 'Recurring'
+    },
+    {
+      key: false,
+      name: 'Non-recurring'
+    }
+  ]
+
   const tasksCount = tasks.length;
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="grid grid-cols-5 gap-2 w-full">
+      <div className="grid grid-cols-6 gap-2 w-full">
         <CustomSelect<number>
           value={filters.category_ids}
           onChange={(val) => updateField("category_ids", val)}
@@ -70,11 +85,19 @@ export function FilterBar() {
           multiple
         />
 
-        <CustomSelect<boolean | undefined>
+        <CustomSelect<boolean | null>
           value={filters.completed}
           onChange={(val) => updateField("completed", val)}
           options={statusOptions}
           placeholder="Select status"
+          className="col-span-1"
+        />
+
+        <CustomSelect<boolean | null>
+          value={filters.recurring}
+          onChange={(val) => updateField("recurring", val)}
+          options={recurringOptions}
+          placeholder="Select recurring"
           className="col-span-1"
         />
       </div>

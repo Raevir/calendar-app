@@ -32,9 +32,10 @@ pub struct CreateTaskDto {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GetTasksDto {
-    pub completed: Option<bool>,
     pub category_ids: Option<Vec<i64>>,
     pub genre_ids: Option<Vec<i64>>,
+    pub completed: Option<bool>,
+    pub recurring: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -94,6 +95,14 @@ pub fn get_tasks(app: tauri::AppHandle, dto: GetTasksDto) -> Result<Vec<Task>, S
             conditions.push("t.completed_datetime IS NOT NULL".into());
         } else {
             conditions.push("t.completed_datetime IS NULL".into());
+        }
+    }
+
+    if let Some(recurring) = dto.recurring {
+        if recurring {
+            conditions.push("t.recurrence_type IS NOT NULL".into());
+        } else {
+            conditions.push("t.recurrence_type IS NULL".into());
         }
     }
 
