@@ -84,7 +84,7 @@ pub fn check_and_notify_due_tasks(app: &tauri::AppHandle) -> Result<(), String> 
         );
         
         let mut body = String::new();
-        let mut sample_tasks: Vec<_> = due_tasks.iter()
+        let sample_tasks: Vec<_> = due_tasks.iter()
             .sorted_by_key(|t| t.days_until_due)
             .take(3)
             .collect();
