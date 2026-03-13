@@ -49,7 +49,6 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
     }
 
     for rt in recurring_tasks {
-        // Safely unwrap with error handling
         let due_datetime = rt.due_datetime
             .ok_or_else(|| AppError::from("due_datetime is missing for recurring task"))?;
 
@@ -59,7 +58,6 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
         let recurrence_value = rt.recurrence_value
             .ok_or_else(|| AppError::from("recurrence_value is missing for recurring task"))?;
 
-        // Calculate next due date
         let new_due_time = calculate_next_due(
             &due_datetime, 
             &recurrence_type, 

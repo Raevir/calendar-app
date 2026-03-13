@@ -36,6 +36,7 @@ pub struct GetTasksDto {
     pub genre_ids: Option<Vec<i64>>,
     pub completed: Option<bool>,
     pub recurring: Option<bool>,
+    pub keyword: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -51,6 +52,14 @@ pub struct UpdateTaskDto {
     pub genre_id: Option<i64>,
     pub background_image: Option<String>,
     pub created_at: Option<String>,
+}
+
+enum KeywordToken {
+    Title(String),
+    Description(String),
+    Genre(String),
+    Category(String),
+    Free(String)
 }
 
 #[tauri::command]
@@ -104,6 +113,11 @@ pub fn get_tasks(app: tauri::AppHandle, dto: GetTasksDto) -> Result<Vec<Task>, S
         } else {
             conditions.push("t.recurrence_type IS NULL".into());
         }
+    }
+
+    if let Some(keyword) = dto.keyword {
+        let tokens = parse_keyword(&keyword);
+        apply_keyword_token(tokens, &mut conditions, &mut params);
     }
 
     let where_clause = if conditions.is_empty() {
@@ -322,7 +336,7 @@ pub fn fetch_task_with_relations(conn: &Connection, task_id: i64) -> Result<Task
     Ok(task)
 }
 
-pub fn map_task(row: &Row) -> rusqlite::Result<Task> {
+fn map_task(row: &Row) -> rusqlite::Result<Task> {
     let category_id: Option<i64> = row.get(7)?;
     let category = match category_id {
         Some(id) => Some(TaskCategory {
@@ -357,4 +371,62 @@ pub fn map_task(row: &Row) -> rusqlite::Result<Task> {
         category,
         genre
     })
+}
+
+fn parse_keyword(input: &str) -> Vec<KeywordToken> {
+    input
+        .split_whitespace()
+        .filter_map(|token| {
+            if let Some((key, value)) = token.split_once(':') {
+                let value = value.trim().to_lowercase();
+
+                match key {
+                    "title" => Some(KeywordToken::Title(value)),
+                    "description" => Some(KeywordToken::Description(value)),
+                    "genre" => Some(KeywordToken::Genre(value)),
+                    "category" => Some(KeywordToken::Category(value)),
+                    _ => None,
+                }
+            } else {
+                Some(KeywordToken::Free(token.to_lowercase()))
+            }
+        })
+        .collect()
+}
+
+fn apply_keyword_token(tokens: Vec<KeywordToken>, conditions: &mut Vec<String>, params: &mut Vec<Box<dyn ToSql>>) {
+    for token in tokens {
+        match token {
+            KeywordToken::Title(value) => {
+                conditions.push("LOWER(t.title) LIKE ?".into());
+                params.push(Box::new(format!("%{}%", value)));
+            }
+
+            KeywordToken::Description(value) => {
+                conditions.push("LOWER(t.description LIKE ?".into());
+                params.push(Box::new(format!("%{}%", value)));
+            }
+
+            KeywordToken::Genre(value) => {
+                conditions.push("LOWER(g.name) LIKE ?".into());
+                params.push(Box::new(format!("%{}%", value)));
+            }
+            
+            KeywordToken::Category(value) => {
+                conditions.push("LOWER(c.name) LIKE ?".into());
+                params.push(Box::new(format!("%{}%", value)));
+            }
+
+            KeywordToken::Free(value) => {
+                conditions.push("(LOWER(t.title) LIKE ? OR LOWER(t.description) LIKE ? OR LOWER(c.name) LIKE ? OR LOWER(g.name) LIKE ?)".into());
+
+                let like = format!("%{}%", value);
+
+                params.push(Box::new(like.clone()));
+                params.push(Box::new(like.clone()));
+                params.push(Box::new(like.clone()));
+                params.push(Box::new(like));
+            }
+        }
+    }
 }

@@ -13,7 +13,10 @@ export function FilterBar() {
   const clearFilters = () => {
     setFilters({
       category_ids: [],
-      genre_ids: []
+      genre_ids: [],
+      completed: null,
+      recurring: null,
+      keyword: ''
     })
   }
 
@@ -66,21 +69,12 @@ export function FilterBar() {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="grid grid-cols-6 gap-2 w-full">
+      <div className="grid grid-cols-4 gap-2 w-full">
         <CustomSelect<number>
           value={filters.category_ids}
           onChange={(val) => updateField("category_ids", val)}
           options={categoriesOptions}
           placeholder="Select categories"
-          className="col-span-2"
-          multiple
-        />
-
-        <CustomSelect<number>
-          value={filters.genre_ids}
-          onChange={(val) => updateField("genre_ids", val)}
-          options={genresOptions}
-          placeholder="Select genres"
           className="col-span-2"
           multiple
         />
@@ -99,6 +93,22 @@ export function FilterBar() {
           options={recurringOptions}
           placeholder="Select recurring"
           className="col-span-1"
+        />
+
+        <CustomSelect<number>
+          value={filters.genre_ids}
+          onChange={(val) => updateField("genre_ids", val)}
+          options={genresOptions}
+          placeholder="Select genres"
+          className="col-span-2"
+          multiple
+        />
+
+        <input
+          value={filters.keyword}
+          onChange={(e) => updateField("keyword", e.target.value)}
+          placeholder="Type keywords"
+          className="w-full col-span-2 h-12 text-gray-100 bg-gray-800 py-2 px-3 text-left border border-gray-600 focus-outline-none focus:ring-2 focus:ring-amber-500 sm-text-sm rounded-lg"
         />
       </div>
 
