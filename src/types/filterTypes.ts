@@ -11,6 +11,8 @@ export interface FilterState {
 export interface DataContextType {
   tasks: Task[];
   setTasks: React.Dispatch<React.SetStateAction<Task[]>>;
+  selectedDay: Date | null;
+  setSelectedDay: React.Dispatch<React.SetStateAction<Date | null>>;
   filters: FilterState;
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
   categories: TaskCategory[];
@@ -19,5 +21,6 @@ export interface DataContextType {
   refreshData: () => void;
   fetchCategories: () => void;
   fetchGenres: () => void;
+  createTask: () => void;
   now: number;
 }

@@ -24,10 +24,11 @@ export const DataProvider = ({
   const [categories, setCategories] = useState<TaskCategory[]>([]);
   const [genres, setGenres] = useState<TaskGenre[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const { showToast } = useToast();
-
   const [now, setNow] = useState(Date.now());
   const [windowActive, setWindowActive] = useState(true);
+  const [selectedDay, setSelectedDay] = useState<Date | null>(null);
+
+  const { showToast } = useToast();
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const focusDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unlistenRef = useRef<UnlistenFn | null>(null);
@@ -38,6 +39,35 @@ export const DataProvider = ({
       setTasks(data as Task[]);
     } catch (error) {
       showToast(`Failed to fetch tasks: ${error}`, { type: 'error', persistent: true });
+    }
+  };
+
+  const createTask = async () => {
+    const dueDate = selectedDay
+      ? new Date(Date.UTC(
+          selectedDay.getFullYear(),
+          selectedDay.getMonth(),
+          selectedDay.getDate(),
+        )).toISOString()
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+    console.log(selectedDay);
+    console.log(dueDate);
+
+    const newTask = {
+      title: "Task",
+      due_datetime: dueDate,
+      category_id: filters.category_ids?.[0] ?? null,
+      genre_id: filters.genre_ids?.[0] ?? null,
+    };
+  
+    try {
+      const createdTask = await invoke<Task>("create_task", { dto: newTask });
+      
+      setTasks(prevTasks => [createdTask, ...prevTasks]);
+      showToast('Task created successfully', { type: 'success' });
+    } catch (error) {
+      showToast(`Failed to create task: ${error}`, { type: 'error' });
     }
   };
 
@@ -138,6 +168,8 @@ export const DataProvider = ({
     <DataContext.Provider value={{
       tasks,
       setTasks,
+      selectedDay,
+      setSelectedDay,
       filters,
       setFilters,
       categories,
@@ -146,6 +178,7 @@ export const DataProvider = ({
       refreshData,
       fetchCategories,
       fetchGenres,
+      createTask,
       now
     }}>
       {children}

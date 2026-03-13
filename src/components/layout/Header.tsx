@@ -9,9 +9,9 @@ import {
   FaChevronDown,
 } from "react-icons/fa6";
 import { useState, useEffect } from "react";
+import { useData } from "../../contexts/DataContext";
 
 interface HeaderProps {
-  onCreateTask: () => void;
   showGenresModal: () => void;
   showCategoriesModal: () => void;
   taskDisplayMode: 'grid' | 'calendar';
@@ -19,13 +19,14 @@ interface HeaderProps {
 }
 
 export function Header({
-  onCreateTask,
   showGenresModal,
   showCategoriesModal,
   taskDisplayMode,
   toggleTaskDisplayMode,
 }: HeaderProps) {
   const [isHeaderExpanded, setIsHeaderExpanded] = useState<boolean>(false);
+
+  const { createTask } = useData();
 
   // Keyboard input handler
   useEffect(() => {
@@ -92,10 +93,9 @@ export function Header({
             <Button
               color='success'
               onClick={() => {
-                onCreateTask();
+                createTask();
                 setIsHeaderExpanded(false);
               }}
-              disabled={taskDisplayMode === 'calendar'}
             >
               <div className='flex items-center gap-2'>
                 <FaCirclePlus />

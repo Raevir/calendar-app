@@ -56,8 +56,9 @@ export default function TaskDisplay({
   const today = new Date();
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+  const [dayModalOpen, setDayModalOpen] = useState(false);
 
-  const { tasks, isLoading } = useData();
+  const { tasks, isLoading, selectedDay, setSelectedDay } = useData();
 
   const tasksByDate = useMemo(() => {
     const map = new Map<string, Task[]>();
@@ -76,11 +77,7 @@ export default function TaskDisplay({
     }
 
     for (const arr of map.values()) {
-      arr.sort(
-        (a, b) =>
-          new Date(a.due_datetime ?? 0).getTime() -
-          new Date(b.due_datetime ?? 0).getTime()
-      );
+      arr.sort((a, b) => new Date(a.due_datetime ?? 0).getTime() - new Date(b.due_datetime ?? 0).getTime());
     }
 
     return map;
@@ -90,9 +87,6 @@ export default function TaskDisplay({
     () => buildMonthMatrix(currentYear, currentMonth),
     [currentYear, currentMonth]
   );
-
-  const [dayModalOpen, setDayModalOpen] = useState(false);
-  const [selectedDay, setSelectedDay] = useState<Date | null>(null);
 
   function openDay(d: Date) {
     setSelectedDay(d);
@@ -198,10 +192,7 @@ export default function TaskDisplay({
               {monthMatrix.map((week, wi) => (
                 <tr key={wi} className="align-top">
                   {week.map((day, di) => {
-                    if (!day)
-                      return (
-                        <td key={di} className="p-2 border border-gray-800" />
-                      );
+                    if (!day) return (<td key={di} className="p-2 border border-gray-800" />);
 
                     const key = dateKey(day);
                     const dayTasks = tasksByDate.get(key) ?? [];
@@ -213,6 +204,7 @@ export default function TaskDisplay({
                         key={di}
                         className={`p-2 border border-gray-800 align-top h-32 transition
                           ${!isCurrentMonth ? "opacity-40 grayscale" : ""}
+                          ${isToday && "bg-linear-to-bl from-sky-900/30 via-indigo-900/30 to-violet-900/30"} 
                         `}
                       >
                         <div className="flex justify-center mb-2 text-sm">

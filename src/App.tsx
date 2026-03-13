@@ -1,12 +1,9 @@
-import { invoke } from "@tauri-apps/api/core";
 import { enable, isEnabled, disable } from "@tauri-apps/plugin-autostart"
 import { useEffect, useState } from "react";
 import { Header } from "./components/layout/Header";
 import TaskDisplay from "./components/layout/TaskDisplay";
-import { Task } from "./types/taskTypes";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
 import { GenresModal } from "./components/layout/GenresModal";
-import { useData } from "./contexts/DataContext";
 import { useToast } from "./contexts/ToastContext";
 
 import "./App.css";
@@ -16,26 +13,7 @@ function App() {
   const [isGenresModalOpen, setIsGenresModalOpen] = useState<boolean>(false);
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState<boolean>(false);
 
-  const { setTasks, filters } = useData();
   const { showToast } = useToast();
-
-  async function createTask() {
-    const newTask = {
-      title: "Task",
-      due_datetime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-      category_id: filters.category_ids?.[0] ?? null,
-      genre_id: filters.genre_ids?.[0] ?? null,
-    };
-  
-    try {
-      const createdTask = await invoke<Task>("create_task", { dto: newTask });
-      
-      setTasks(prevTasks => [createdTask, ...prevTasks]);
-      showToast('Task created successfully', { type: 'success' });
-    } catch (error) {
-      showToast(`Failed to create task: ${error}`, { type: 'error' });
-    }
-  };
 
   // Keyboard input handler
   useEffect(() => {
@@ -90,7 +68,6 @@ function App() {
   return (
     <div className='min-h-screen'>
       <Header
-          onCreateTask={() => createTask()}
           showGenresModal={() => setIsGenresModalOpen(true)}
           showCategoriesModal={() => setIsCategoriesModalOpen(true)}
           taskDisplayMode={taskDisplayMode}
