@@ -52,12 +52,12 @@ pub fn init_db(app: &tauri::App) -> Result<(), rusqlite::Error> {
         "#,
     )?;
 
-    seed_reference_data(&conn)?;
-
     Ok(())
 }
 
-pub fn seed_reference_data(conn: &Connection) -> Result<(), rusqlite::Error> {
+#[tauri::command]
+pub fn seed_reference_data(app: tauri::AppHandle) -> Result<(), String> {
+    let conn = get_db_conn(&app);
     let categories = [
         ("Main Story", "#ca3500"),
         ("Side Story", "#155dfc"),
@@ -74,7 +74,7 @@ pub fn seed_reference_data(conn: &Connection) -> Result<(), rusqlite::Error> {
             "INSERT OR IGNORE INTO task_categories (name, color)
              VALUES (?1, ?2)",
             params![name, color],
-        )?;
+        ).map_err(|e| e.to_string())?;
     }
 
     let genres = [
@@ -92,7 +92,7 @@ pub fn seed_reference_data(conn: &Connection) -> Result<(), rusqlite::Error> {
             "INSERT OR IGNORE INTO task_genres (icon, name, colors)
              VALUES (?1, ?2, ?3)",
             params![icon, name, colors],
-        )?;
+        ).map_err(|e| e.to_string())?;
     }
 
     Ok(())
