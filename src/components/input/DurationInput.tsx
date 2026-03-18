@@ -305,7 +305,7 @@ export default function DurationInput({
           onKeyDown={(e) => handleKeyDown('days', e)}
           onPaste={handlePaste}
           disabled={disabled}
-          className="w-10 bg-transparent text-white text-xs text-center border-none focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
+          className="w-7 bg-transparent text-white text-xs text-center border-none focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
           placeholder="0"
           aria-label="Days"
         />
@@ -326,7 +326,7 @@ export default function DurationInput({
           onKeyDown={(e) => handleKeyDown('hours', e)}
           onPaste={handlePaste}
           disabled={disabled}
-          className="w-10 bg-transparent text-white text-xs text-center border-none focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
+          className="w-7 bg-transparent text-white text-xs text-center border-none focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
           placeholder="0"
           aria-label="Hours"
         />
@@ -347,7 +347,7 @@ export default function DurationInput({
           onKeyDown={(e) => handleKeyDown('minutes', e)}
           onPaste={handlePaste}
           disabled={disabled}
-          className="w-10 bg-transparent text-white text-xs text-center border-none focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
+          className="w-7 bg-transparent text-white text-xs text-center border-none focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
           placeholder="0"
           aria-label="Minutes"
         />
