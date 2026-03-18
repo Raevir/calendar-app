@@ -31,6 +31,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             categories::get_all_categories,
             categories::create_category,
+            categories::update_category,
             categories::delete_category,
             genres::get_all_genres,
             genres::create_genre,

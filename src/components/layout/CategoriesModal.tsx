@@ -2,11 +2,15 @@ import { invoke } from "@tauri-apps/api/core";
 import { useData } from "../../contexts/DataContext";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/Button";
-import { 
+import { DEFAULT_COLOR_GRADIENT } from "../../lib/colors";
+import { useToast } from "../../contexts/ToastContext";
+import {
+  FaPencil,
   FaPlus,
   FaXmark,
   FaTrash
 } from "react-icons/fa6";
+import { TaskCategory } from "../../types/taskTypes";
 
 interface CategoriesModalProps {
   hideModal: () => void;
@@ -16,10 +20,13 @@ export function CategoriesModal({
   hideModal
 }: CategoriesModalProps) {
   const [isAdding, setIsAdding] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newColor, setNewColor] = useState('#3B82F6');
+  const [editingCategory, setEditingCategory] = useState<Partial<TaskCategory> | null>( null);
+
+  const [formName, setFormName] = useState('');
+  const [formColor, setFormColor] = useState('#3B82F6');
 
   const { categories, fetchCategories } = useData();
+  const { showToast } = useToast();
 
   // Remove scroll from main view
   useEffect(() => {
@@ -46,20 +53,63 @@ export function CategoriesModal({
     };
   }, []);
 
+  const resetForm = () => {
+    setFormName('');
+    setFormColor(DEFAULT_COLOR_GRADIENT[0]);
+    setIsAdding(false);
+    setEditingCategory(null);
+  };
+
+  const startEditing = (category: TaskCategory) => {
+    setEditingCategory({
+      id: category.id,
+      name: category.name,
+      color: category.color
+    });
+    setFormName(category.name);
+    setFormColor(category.color);
+    setIsAdding(false);
+  };
+
   const handleAddCategory = async () => {
-    if (!newName.trim()) return;
+    if (!formName.trim()) return;
 
     try {
       await invoke('create_category', {
-        name: newName.trim(),
-        color: newColor
+        name: formName.trim(),
+        color: formColor
       });
-      setNewName('');
-      setNewColor('#3B82F6');
+      setFormName('');
+      setFormColor('#3B82F6');
       setIsAdding(false);
       fetchCategories();
     } catch (error) {
-      console.error('Failed to create category:', error);
+      showToast(`Failed to create category: ${error}`, { type: 'error', persistent: true });
+    }
+  };
+
+  const handleUpdateCategory = async () => {
+    if (!editingCategory || !formName.trim()) return;
+
+    try {
+      const dto: any = { id: editingCategory.id };
+      
+      if (formName !== editingCategory.name) {
+        dto.name = formName.trim();
+      }
+      
+      if (formColor !== editingCategory.color) {
+        dto.color = formColor.trim();
+      }
+      
+      if (Object.keys(dto).length > 1) {
+        await invoke('update_category', { dto });
+      }
+      
+      resetForm();
+      fetchCategories();
+    } catch (error) {
+      showToast(`Failed to update category: ${error}`, { type: 'error', persistent: true })
     }
   };
 
@@ -70,9 +120,13 @@ export function CategoriesModal({
       await invoke('delete_category', { id });
       fetchCategories();
     } catch (error) {
-      console.error('Failed to delete category:', error)
+      showToast(`'Failed to delete category: ${error}}`, { type: 'error', persistent: true });
     }
   }
+
+  const isEditing = editingCategory !== null;
+  const formTitle = isEditing ? 'Edit Category' : 'New Category';
+  const saveAction = isEditing ? handleUpdateCategory : handleAddCategory;
 
   return (
     <div className="fixed inset-0 bg-black/95 flex justify-center z-50">
@@ -85,7 +139,11 @@ export function CategoriesModal({
             <Button
               color="primary"
               size="xs"
-              onClick={() => setIsAdding(true)}
+              onClick={() => {
+                resetForm();
+                setIsAdding(true);
+              }}
+              disabled={isEditing}
             >
               <div className='flex items-center gap-1.5'>
                 <FaPlus className="h-3 w-3" strokeWidth={2} />
@@ -94,42 +152,77 @@ export function CategoriesModal({
             </Button>
           </div>
         </div>
+
         {/* Scrollable Content Area */}
         <div className="flex-1 overflow-y-auto p-4">
-          {/* Add Form */}
-          {isAdding && (
+          {/* Add/Edit Form */}
+          {(isAdding || isEditing) && (
             <div className="bg-gray-800/50 p-3 rounded-lg space-y-3">
+              <div className="flex justify-between items-center">
+                <h4 className="text-sm text-gray-300">{formTitle}</h4>
+                <button
+                  onClick={resetForm}
+                  className="text-gray-500 hover:text-gray-400"
+                >
+                  <FaXmark className="w-4 h-4" />
+                </button>
+              </div>
+
               <input
                 type="text"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
                 placeholder="Category name"
                 className="w-full bg-gray-700 text-white text-sm px-3 py-2 rounded-md border border-gray-600 focus:outline-none focus:border-blue-500"
                 autoFocus
               />
-              <div className="flex items-center gap-3">
-                <label className="text-xs text-gray-400">Color:</label>
-                <input
-                  type="color"
-                  value={newColor}
-                  onChange={(e) => setNewColor(e.target.value)}
-                  className="w-8 h-8 rounded cursor-pointer bg-transparent"
-                />
-                <span className="text-xs text-gray-400">{newColor}</span>
+
+              {/* Color Section */}
+              <div className="flex justify-between">
+                {/* Color Selection */}
+                <div className="flex items-center gap-3">
+                  <label className="text-xs text-gray-400">Color:</label>
+                  <input
+                    type="color"
+                    value={formColor}
+                    onChange={(e) => setFormColor(e.target.value)}
+                    className="w-8 h-8 rounded cursor-pointer bg-transparent"
+                  />
+                  <span className="text-xs text-gray-400">{formColor}</span>
+                </div>
+
+                {/* Preview */}
+                <div className="flex items-center gap-3">
+                  <label className="text-xs text-gray-400">Preview:</label>
+                  <Button
+                    color={formColor}
+                    size="xs"
+                    glass
+                  >
+                    Glass
+                  </Button>
+                  <Button
+                    color={formColor}
+                    size="xs"
+                  >
+                    Regular
+                  </Button>
+                </div>
               </div>
+              {/* Form Actions */}
               <div className="flex gap-2">
                 <Button
                   color="primary"
                   size="sm"
-                  onClick={handleAddCategory}
+                  onClick={saveAction}
                   className="flex-1"
                 >
-                  Save
+                  {isEditing ? 'Update' : 'Save'}
                 </Button>
                 <Button
                   color="error"
                   size="sm"
-                  onClick={() => setIsAdding(false)}
+                  onClick={resetForm}
                   className="flex-1"
                 >
                   Cancel
@@ -140,26 +233,45 @@ export function CategoriesModal({
 
           {/* Categories List */}
           <div className="space-y-2">
-            {categories.map((category) => (
-              <div
-                key={category.id}
-                className="flex items-center justify-between bg-gray-800/30 p-2 rounded-lg group hover:bg-gray-800/50 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <div 
-                    className="w-4 h-4 rounded-full" 
-                    style={{ backgroundColor: category.color }}
-                  />
-                  <span className="text-sm text-white">{category.name}</span>
-                </div>
-                <button
-                  onClick={() => handleDeleteCategory(category.id)}
-                  className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 transition-all"
+            {categories.map((category) => {
+              const isEditingThis = editingCategory?.id === category.id;
+              return (
+                <div
+                  key={category.id}
+                  className={`
+                    flex items-center justify-between p-2 rounded-lg group transition-colors
+                    ${isEditingThis ? 'bg-gray-700' : 'bg-slate-800'}
+                  `}
                 >
-                  <FaTrash className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+                  <div className="flex items-center gap-3">
+                    {/* Color */}
+                    <div 
+                      className="w-4 h-4 rounded-full" 
+                      style={{ backgroundColor: category.color }}
+                    />
+                     {/* Name */}
+                    <span className="text-sm text-white">{category.name}</span>
+                  </div>
+                  {/* Action buttons */}
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                    <button
+                      onClick={() => startEditing(category)}
+                      className="text-gray-400 hover:text-blue-500 p-1"
+                      title="Edit category"
+                    >
+                      <FaPencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteCategory(category.id)}
+                      className="text-gray-400 hover:text-red-500 p-1"
+                      title="Delete category"
+                    >
+                      <FaTrash className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
