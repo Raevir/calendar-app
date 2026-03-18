@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import { TaskCard } from "../features/TaskCard";
 import { FaXmark } from "react-icons/fa6";
 import { dateKey } from "../../lib/time";
 import { Task } from "../../types/taskTypes";
+import { TasksGrid } from "./TasksGrid";
 
 interface TasksModalProps {
   selectedDay: Date;
@@ -62,14 +62,7 @@ export function TasksModal({
               return <div className="text-sm text-gray-400">No tasks</div>;
 
             return (
-              <div className="flex flex-wrap justify-center w-fit my-4 gap-4">
-                {dayTasks.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    initialTask={task}
-                  />
-                ))}
-              </div>
+              <TasksGrid />
             );
           })()}
         </div>

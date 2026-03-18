@@ -1,15 +1,14 @@
 import { useMemo, useState } from "react";
-import { TaskCard } from "../features/TaskCard";
 import { Button } from "../ui/Button";
 import { useData } from "../../contexts/DataContext";
 import { Task } from "../../types/taskTypes";
 import { dateKey } from "../../lib/time";
 import { 
-  FaSpinner,
   FaChevronLeft,
   FaChevronRight,
  } from "react-icons/fa6";
 import { TasksModal } from "./TasksModal";
+import { TasksGrid } from "./TasksGrid";
 
 interface TaskDisplayProps {
   displayMode: 'grid' | 'calendar'
@@ -58,7 +57,7 @@ export default function TaskDisplay({
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [dayModalOpen, setDayModalOpen] = useState(false);
 
-  const { tasks, isLoading, selectedDay, setSelectedDay } = useData();
+  const { tasks, selectedDay, setSelectedDay } = useData();
 
   const tasksByDate = useMemo(() => {
     const map = new Map<string, Task[]>();
@@ -165,13 +164,7 @@ export default function TaskDisplay({
 
       {/* Grid */}
       {displayMode === "grid" && (
-        <div className="flex flex-wrap justify-center my-4 gap-4">
-          {isLoading ? (
-            <FaSpinner className='w-8 h-8 text-white animate-spin' />
-          ) : (
-            tasks.map((task) => <TaskCard key={task.id} initialTask={task} />)
-          )}
-        </div>
+        <TasksGrid />
       )}
 
       {/* Calendar */}

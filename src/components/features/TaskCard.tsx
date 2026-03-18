@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useData } from "../../contexts/DataContext";
 import { toLocal, formatDisplay, getRelativeTime } from "../../lib/time";
 import { capitalizeFirstLetter } from "../../lib/stringFormat";
-import { RAINBOW_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
+import { RAINBOW_COLOR_GRADIENT, SELECTED_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
 import { useState, useEffect } from 'react';
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Task } from "../../types/taskTypes";
@@ -22,15 +22,20 @@ import {
   FaCalendarXmark,
   FaTrash,
   FaPencil,
-  FaImage
+  FaImage,
+  FaXmark
 } from 'react-icons/fa6';
 
 interface TaskCardProps {
-  initialTask: Task
+  initialTask: Task;
+  isSelected: boolean;
+  onSelect: (task: Task) => void;
 }
 
 export function TaskCard({
-  initialTask
+  initialTask,
+  isSelected,
+  onSelect
 }: TaskCardProps) {
   const [task, setTask] = useState(initialTask);
   const [isEditing, setIsEditing] = useState(false);
@@ -49,6 +54,12 @@ export function TaskCard({
     setTask(updated);
     setTasks(all => all.map(t => (t.id === updated.id ? updated : t)));
   };
+
+  const deleteLocalTask = () => {
+    setTasks(allTasks => {
+        return allTasks.filter(t => t.id !== task.id);
+      });
+  }
 
   const handleSave = async () => {
     try {
@@ -85,9 +96,7 @@ export function TaskCard({
   
       await invoke<Task>("delete_task", { id: task.id });
 
-      setTasks(allTasks => {
-        return allTasks.filter(t => t.id !== task.id);
-      });
+      deleteLocalTask();
 
       showToast('Task deleted successfully', { type: 'success' });
       setIsEditing(false);
@@ -171,7 +180,9 @@ export function TaskCard({
 
   const variant = needsAttention ? "rotate" : "linear";
 
-  const colors = pastDue ? RAINBOW_COLOR_GRADIENT : WARNING_COLOR_GRADIENT
+  const colors = isSelected ? SELECTED_COLOR_GRADIENT :
+    pastDue ? RAINBOW_COLOR_GRADIENT :
+    WARNING_COLOR_GRADIENT
 
   return (
     <GradientBorderWrapper
@@ -188,6 +199,7 @@ export function TaskCard({
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }}
+        onClick={() => onSelect(task)}
       >
         {/* Header */}
         <div className="flex px-4 pt-4 justify-between items-start">
@@ -515,6 +527,16 @@ export function TaskCard({
             className='rounded-full p-1'
           />
         </div>
+
+        {/* Hide Task Button */}
+        <Button
+          onClick={deleteLocalTask}
+          className="absolute top-0 right-0 p-0 opacity-0 hover:opacity-100"
+          color='error'
+        >
+          <FaXmark className='h-4 w-4' />
+        </Button>
+
 
         {/* Image Cropper Modal */}
         {isImageCropperModalOpen && (
