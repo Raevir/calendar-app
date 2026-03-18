@@ -28,11 +28,15 @@ export function ImageCropperModal({
   savedCroppedImage,
   setSavedCroppedImage
  } : ImageCropperModalProps) {
+  const boxDimension = 300;
+  const maxZoom = 200;
+
+  const [minZoom, setMinZoom] = useState(10);
   const [originalImage, setOriginalImage] = useState<string | undefined>(undefined);
   const [originalImageSize, setOriginalImageSize] = useState({ width: 0, height: 0 });
   const [zoomLevel, setZoomLevel] = useState(100);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [overlayBox, setOverlayBox] = useState({ x: 0, y: 0, width: 300, height: 300 });
+  const [overlayBox, setOverlayBox] = useState({ x: 0, y: 0, width: boxDimension, height: boxDimension });
   const [croppedImages, setCroppedImages] = useState<string[]>([]);
   
   const modalImageRef = useRef<HTMLImageElement>(null);
@@ -76,7 +80,6 @@ export function ImageCropperModal({
     }
   };
 
-
   const handleMouseMove = (event: React.MouseEvent) => {
     if (!modalContainerRef.current || !modalImageRef.current) return;
 
@@ -91,14 +94,14 @@ export function ImageCropperModal({
       const boxX = mouseX - 150;
       const boxY = mouseY - 150;
       
-      const constrainedX = Math.max(0, Math.min(boxX, imageRect.width - 300));
-      const constrainedY = Math.max(0, Math.min(boxY, imageRect.height - 300));
+      const constrainedX = Math.max(0, Math.min(boxX, imageRect.width - boxDimension));
+      const constrainedY = Math.max(0, Math.min(boxY, imageRect.height - boxDimension));
       
       setOverlayBox({
         x: constrainedX,
         y: constrainedY,
-        width: 300,
-        height: 300
+        width: boxDimension,
+        height: boxDimension
       });
     }
   };
@@ -113,12 +116,12 @@ export function ImageCropperModal({
     
     const cropX = Math.round(overlayBox.x * scaleX);
     const cropY = Math.round(overlayBox.y * scaleY);
-    const cropWidth = Math.round(300 * scaleX);
-    const cropHeight = Math.round(300 * scaleY);
+    const cropWidth = Math.round(boxDimension * scaleX);
+    const cropHeight = Math.round(boxDimension * scaleY);
     
     const canvas = document.createElement('canvas');
-    canvas.width = 300;
-    canvas.height = 300;
+    canvas.width = boxDimension;
+    canvas.height = boxDimension;
     const ctx = canvas.getContext('2d');
     
     const img = new Image();
@@ -129,7 +132,7 @@ export function ImageCropperModal({
       ctx?.drawImage(
         img,
         cropX, cropY, cropWidth, cropHeight,
-        0, 0, 300, 300
+        0, 0, boxDimension, boxDimension
       );
       
       const croppedDataUrl = canvas.toDataURL('image/png');
@@ -138,9 +141,31 @@ export function ImageCropperModal({
     };
   };
 
+  // Calcualate the min allowed zoom
+  useEffect(() => {
+    setMinZoom(
+      Math.min(
+        Math.max(
+          (boxDimension / originalImageSize.width) * 100,
+          (boxDimension / originalImageSize.height) * 100
+        ),
+        100
+      )
+    );
+  }, [originalImageSize]);
+
   const handleZoomChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newZoom = parseInt(event.target.value);
     setZoomLevel(newZoom);
+  };
+
+  const handleZoomToFit = () => {
+    const widthZoom = (boxDimension / originalImageSize.width) * 100;
+    const heightZoom = (boxDimension / originalImageSize.height) * 100;
+    
+    const zoomToFit = Math.max(widthZoom, heightZoom);
+
+    setZoomLevel(Math.min(zoomToFit, maxZoom));
   };
 
   const closeModal = () => {
@@ -192,22 +217,33 @@ export function ImageCropperModal({
           <div className="p-4 border-b border-gray-800">
             <div className="flex items-center gap-4">
               <label className="text-sm font-medium text-gray-300 whitespace-nowrap">
-                Zoom: {zoomLevel}%
+                Zoom: {Math.round(zoomLevel)}%
               </label>
+
               <input
                 type="range"
-                min="10"
-                max="200"
+                min={minZoom}
+                max={maxZoom}
                 value={zoomLevel}
                 onChange={handleZoomChange}
                 className="flex-1"
               />
-              <button
+
+              <Button
                 onClick={() => setZoomLevel(100)}
-                className="px-2 py-1 text-xs bg-gray-800 text-gray-300 rounded hover:bg-gray-700"
+                color='error'
+                size='xs'
               >
                 Reset
-              </button>
+              </Button>
+
+              <Button
+                onClick={handleZoomToFit}
+                color='info'
+                size='xs'
+              >
+                Fit
+              </Button>
             </div>
           </div>
   
@@ -268,15 +304,15 @@ export function ImageCropperModal({
                   }}
                 />
                 
-                {/* 300x300 Overlay Box - positioned relative to image wrapper */}
+                {/* Overlay Box */}
                 {mousePosition.x > 0 && mousePosition.y > 0 && (
                   <div
                     className="absolute border-2 border-white shadow-lg pointer-events-none"
                     style={{
                       left: overlayBox.x,
                       top: overlayBox.y,
-                      width: 300,
-                      height: 300,
+                      width: boxDimension,
+                      height: boxDimension,
                       boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.7)',
                       border: '2px solid #3b82f6',
                       transform: 'translateZ(0)',
@@ -307,11 +343,10 @@ export function ImageCropperModal({
             </div>
             {/* Scroll hint - shows when image is larger than container */}
             <div className="mt-2 text-xs text-gray-500 flex items-center gap-2">
-              <span>🖱️ Use scroll bars to navigate when zoomed in</span>
               <span className="text-gray-600">|</span>
-              <span>Image: {originalImageSize.width} x {originalImageSize.height}px</span>
+              <span>Image: {originalImageSize.width} × {originalImageSize.height}px</span>
               <span className="text-gray-600">|</span>
-              <span>Current position (x, y): {overlayBox.x.toFixed(0)} x {overlayBox.y.toFixed(0)}px</span>
+              <span>Current position (x, y): {overlayBox.x.toFixed(0)} × {overlayBox.y.toFixed(0)}px</span>
             </div>
           </div>
         </div>
