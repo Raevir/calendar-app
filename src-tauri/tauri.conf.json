@@ -20,7 +20,8 @@
         "resizable": true,
         "width": 1355,
         "height": 720,
-        "center": true
+        "center": true,
+        "maximized": true
       }
     ],
     "security": {
