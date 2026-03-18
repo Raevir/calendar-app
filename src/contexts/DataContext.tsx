@@ -51,9 +51,6 @@ export const DataProvider = ({
         )).toISOString()
       : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    console.log(selectedDay);
-    console.log(dueDate);
-
     const newTask = {
       title: "Task",
       due_datetime: dueDate,
