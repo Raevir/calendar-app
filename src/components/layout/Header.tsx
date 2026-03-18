@@ -31,7 +31,7 @@ export function Header({
   // Keyboard input handler
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F1') {
+      if (e.key === 'F2') {
         e.preventDefault();
         e.stopPropagation();
         setIsHeaderExpanded(!isHeaderExpanded)

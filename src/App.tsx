@@ -51,7 +51,7 @@ function App() {
         }
       }
       
-      else if (e.key === 'F2') {
+      else if (e.key === 'F1') {
         e.preventDefault();
         e.stopPropagation();
         setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid');
@@ -68,11 +68,11 @@ function App() {
   return (
     <div className='min-h-screen'>
       <Header
-          showGenresModal={() => setIsGenresModalOpen(true)}
-          showCategoriesModal={() => setIsCategoriesModalOpen(true)}
-          taskDisplayMode={taskDisplayMode}
-          toggleTaskDisplayMode={() => setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid')}
-        />
+        showGenresModal={() => setIsGenresModalOpen(true)}
+        showCategoriesModal={() => setIsCategoriesModalOpen(true)}
+        taskDisplayMode={taskDisplayMode}
+        toggleTaskDisplayMode={() => setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid')}
+      />
 
       <main className="mt-8">
 
