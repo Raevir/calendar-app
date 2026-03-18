@@ -57,7 +57,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
     };
   }, []);
 
-
+  // Initial icon load
   useEffect(() => {
     loadAvailableIcons();
   }, []);
@@ -70,7 +70,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
     setEditingGenre(null);
   };
 
-  const startEditing = (genre: any) => {
+  const startEditing = (genre: TaskGenre) => {
     setEditingGenre({
       id: genre.id,
       name: genre.name,
@@ -388,22 +388,22 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                   
                   {/* Action buttons */}
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                  <button
-                    onClick={() => startEditing(genre)}
-                    className="text-gray-400 hover:text-blue-500 p-1"
-                    title="Edit genre"
-                  >
-                    <FaPencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => handleDeleteGenre(genre.id)}
-                    className="text-gray-400 hover:text-red-500 p-1"
-                    title="Delete genre"
-                  >
-                    <FaTrash className="w-3.5 h-3.5" />
-                  </button>
+                    <button
+                      onClick={() => startEditing(genre)}
+                      className="text-gray-400 hover:text-blue-500 p-1"
+                      title="Edit genre"
+                    >
+                      <FaPencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteGenre(genre.id)}
+                      className="text-gray-400 hover:text-red-500 p-1"
+                      title="Delete genre"
+                    >
+                      <FaTrash className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
               );
             })}
           </div>
