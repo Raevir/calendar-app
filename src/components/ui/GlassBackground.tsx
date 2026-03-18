@@ -50,7 +50,7 @@ export function GlassBackground<T extends ElementType = "div">({
       hover:from-gray-700/70 hover:to-stone-700/70 hover:border-gray-600/90
     `,
     warning: `
-      bg-linear-to-r from-orange-70/600 to-amber-800/60 border-orange-700/80
+      bg-linear-to-r from-orange-700/60 to-amber-800/60 border-orange-700/80
       hover:from-orange-800/70 hover:to-amber-900/70 hover:border-orange-600/90
     `,
     error: `
