@@ -44,7 +44,9 @@ export function TaskCard({
   const [isImageCropperModalOpen, setIsImageCropperModalOpen] = useState(false)
   const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('relative');
   const [dueDate, setDueDate] = useState(task.due_datetime ? toLocal(task.due_datetime) : '');
+  const [createdDate, setCreatedDate] = useState(task.created_at ? toLocal(task.created_at) : '');
   const [currentPage, setCurrentPage] = useState(1);
+  const [displayDue, setDisplayDue] = useState<boolean>(true);
 
   const { categories, genres, setTasks, now } = useData();
 
@@ -68,14 +70,13 @@ export function TaskCard({
         title: task.title,
         description: task.description ?? null,
         due_datetime: dueDate ?? null,
+        created_at: createdDate ?? null,
         recurrence_type: task.recurrence_type ?? null,
         recurrence_value: task.recurrence_value ?? null,
         category_id: task.category?.id ?? null,
         genre_id: task.genre?.id ?? null,
         background_image: savedCroppedImage ?? null,
       };
-
-      console.log(updateDto);
 
       const updatedTask = await invoke<Task>("update_task", { dto: updateDto });
 
@@ -113,15 +114,12 @@ export function TaskCard({
   const handleComplete = async () => {
     try {
       const newCompletedValue = task.completed_datetime ? null : new Date();
-
       const updateDto = {
         id: task.id,
-        description: task.description || null,
         completed_datetime: newCompletedValue,
       };
 
-      const updatedTask = await invoke<Task>("update_task", { dto: updateDto });
-
+      const updatedTask = await invoke<Task>("complete_task", { dto: updateDto });
       updateLocalTask(updatedTask);
 
       showToast(!newCompletedValue ? 'Task marked as incompleted' : `Task completed at ${newCompletedValue}`, { type: 'success' });
@@ -131,16 +129,15 @@ export function TaskCard({
     }
   };
 
-  const isPastDue = (dueDate?: string) => {
-    if (!dueDate) return false;
-    return new Date(dueDate) < new Date();
+  const isPastDue = () => {
+    if (!task.due_datetime || task.completed_datetime) return false;
+    return new Date(task.due_datetime) < new Date();
   };
 
-  const isDueSoon = (dueDate?: string) => {
-    if (!dueDate) return false;
-  
+  const isSoonDue = () => {
+    if (!task.due_datetime || task.completed_datetime) return false;
     const now = new Date();
-    const due = new Date(dueDate);
+    const due = new Date(task.due_datetime);
   
     if (due < now) return false;
   
@@ -171,12 +168,15 @@ export function TaskCard({
   }, [task.background_image]);
   
   const hasMissingInfo = !task.category || !task.genre;
-  const pastDue = isPastDue(task.due_datetime);
+  
+  const pastDue = isPastDue();
+  const soonDue = isSoonDue();
+  const taskCompleted = !!task.completed_datetime;
 
   const needsAttention =
     hasMissingInfo ||
-    isPastDue(task.due_datetime) ||
-    isDueSoon(task.due_datetime);
+    pastDue ||
+    soonDue;
 
   const variant = needsAttention ? "rotate" : "linear";
 
@@ -216,9 +216,8 @@ export function TaskCard({
           ) : (
             <div
               className="
-                inline-block text-2xl font-bold text-white bg-transparent
+                line-clamp-3 text-2xl font-bold text-white bg-transparent
                 [text-shadow:0px_0px_4px_rgba(0,0,0,0.9),0px_0px_6px_rgba(0,0,0,0.8),1px_1px_2px_rgba(0,0,0,0.9),-1px_-1px_2px_rgba(0,0,0,0.9)]
-                [-webkit-text-stroke:0.8px_black]
               "
               style={{
               }}
@@ -319,16 +318,52 @@ export function TaskCard({
             </div>
           </>
         ) : (
-          <div className='px-4 ml-auto mt-auto w-fit'>
+          <div className="flex flex-col gap-2 px-4 mt-auto">
+            {/* Recurrence Status */}
             <GlassBackground
               as="div"
               color={task.recurrence_type ? 'primary' : 'info'}
-              className="text-xs text-white px-2 py-1 rounded-lg"
+              className="text-xs text-white ml-auto px-2 py-1 rounded-lg"
             >
               <span className="outline-black">
                 {task.recurrence_type ? 'Recurring' : 'Non-recurring'}
               </span>
             </GlassBackground>
+
+            {/* Recurrence type/value */}
+            {isEditing ? (
+              <div className="grid grid-cols-2 gap-1">
+                <select
+                  value={task.recurrence_type}
+                  onChange={(e) => setTask({ ...task, recurrence_type: e.target.value})}
+                  className="col-span-1 bg-gray-800 text-white h-8 text-xs px-2 py-1 border-2 border-black rounded flex-1"
+                >
+                  <option value="">None</option>
+                  <option value="month">Monthly</option>
+                  <option value="days">Days</option>
+                </select>
+
+                <input
+                  value={task.recurrence_value}
+                  onChange={(e) => {
+                    setTask({ ...task, recurrence_value: parseInt(e.target.value)})
+                  }}
+                  type='number'
+                  className='col-span-1 bg-gray-800 text-white h-8 px-2 py-1 border-2 border-black rounded text-sm w-full'
+                  max={task.recurrence_type === 'month' ? 31 : undefined}
+                />
+              </div>
+            ) : task.recurrence_type && task.recurrence_value ? (
+              <GlassBackground
+                as="div"
+                color='secondary'
+                className='ml-auto w-fit text-xs col-span-2 px-2 py-1 rounded-lg'
+              >
+                <span className="outline-black">
+                  {capitalizeFirstLetter(task.recurrence_type)}: {task.recurrence_value}
+                </span>
+              </GlassBackground>
+            ) : null}
           </div>
         )}
 
@@ -336,23 +371,40 @@ export function TaskCard({
         <div className="mt-2 px-4 pt-2 pb-1 rounded-b-lg">
           <div className="flex flex-col gap-2">
             {/* Upper Bar */}
-            {currentPage === 1 ? (
               <div className="grid grid-cols-5 gap-4">
-                <div className='col-span-1 flex justify-center items-center'>
-                  <Button
-                    onClick={() => setDateDisplayMode(dateDisplayMode === 'datetime' ? 'relative' : 'datetime')}
-                    color='transparent'
-                    glass
-                    size='sm'
-                  >
-                    {dateDisplayMode === 'datetime'
-                      ? <FaClock /> 
-                      : <FaCalendar />
+              {/* Datetime Toggle */}
+              <div className='col-span-1 flex justify-center items-center'>
+                <Button
+                  onClick={() => setDateDisplayMode(dateDisplayMode === 'datetime' ? 'relative' : 'datetime')}
+                  color='transparent'
+                  glass
+                  size='sm'
+                >
+                  {dateDisplayMode === 'datetime'
+                    ? <FaClock /> 
+                    : <FaCalendar />
+                  }
+                </Button>
+              </div>
+              
+              {/* Indicator */}
+              <div className='col-span-1 flex justify-center items-center'>
+                <GlassBackground
+                  color='transparent'
+                >
+                  <div className="text-xs px-2 py-1 outline-black">
+                    {currentPage !== 1 ? "Created"
+                     : displayDue ? "Due"
+                     : "Completed"
                     }
-                  </Button>
-                </div>
-                <div className='col-span-4 flex justify-end items-center'>
-                  {isEditing && !task.completed_datetime ? (
+                  </div>
+                </GlassBackground>
+              </div>
+
+              {/* Due/Completed Datetime */}
+              <div className='col-span-3 flex justify-end items-center'>
+                {currentPage === 1 ? (
+                  isEditing ? (
                     dateDisplayMode === 'datetime' ? (
                       <input
                         type='datetime-local'
@@ -366,68 +418,61 @@ export function TaskCard({
                         onChange={(utcString) => setDueDate(utcString)}
                       />
                     )
-                  ) : task.completed_datetime ? (
-                    <GlassBackground
-                      as="div"
+                  ) : !displayDue && taskCompleted ? (
+                    <Button
+                      onClick={() => setDisplayDue(true)}
                       color="success"
+                      glass
                       className="text-xs text-white px-2 py-1 rounded-lg"
                     >
-                      <span className="outline-black">
-                        {formatDisplay(task.completed_datetime)}
-                      </span>
-                    </GlassBackground>
+                      {dateDisplayMode === 'datetime' 
+                        ? formatDisplay(task.completed_datetime!)
+                        : `${getRelativeTime(task.completed_datetime!, now)} ago`
+                      }
+                    </Button>
                   ) : task.due_datetime ? (
+                    <Button
+                      onClick={() => setDisplayDue(false)}
+                      disabled={!task.completed_datetime}
+                      color={pastDue ? 'error' : soonDue ? 'warning' : 'info'}
+                      glass
+                      className={`${(pastDue || soonDue) && 'animate-[bounce_1.5s_ease-in-out_infinite]'} text-xs text-white px-2 py-1 rounded-lg disabled:opacity-100`}
+                    >
+                      {dateDisplayMode === 'datetime' 
+                        ? formatDisplay(task.due_datetime)
+                        : `${getRelativeTime(task.due_datetime, now)}${(taskCompleted || pastDue)? ' ago' : ''}`
+                      }
+                    </Button>
+                  ) : null
+                ) : (
+                  isEditing ? (
+                    dateDisplayMode === 'datetime' ? (
+                      <input
+                        type='datetime-local'
+                        value={createdDate}
+                        onChange={(e) => setCreatedDate(e.target.value)}
+                        className='bg-gray-800 border-2 border-black text-white text-xs px-2 py-1 rounded'
+                      />
+                    ) : (
+                      <DurationInput
+                        value={createdDate}
+                        onChange={(utcString) => setCreatedDate(utcString)}
+                      />
+                    )
+                  ) : (
                     <GlassBackground
-                      as="div"
-                      color={needsAttention ? 'error' : 'info'}
-                      className={`${needsAttention && 'animate-[bounce_1.5s_ease-in-out_infinite]'} text-xs text-white px-2 py-1 rounded-lg`}
+                      color="info"
+                      className="text-xs text-white px-2 py-1 rounded-lg"
                     >
-                      <span className="outline-black">
-                        {dateDisplayMode === 'datetime' 
-                          ? formatDisplay(task.due_datetime)
-                          : getRelativeTime(task.due_datetime, now)
-                        }
-                      </span>
+                      {dateDisplayMode === 'datetime' 
+                        ? formatDisplay(task.created_at)
+                        : `${getRelativeTime(task.created_at!, now)} ago`
+                      }
                     </GlassBackground>
-                  ) : null}
-                </div>
+                  )
+                )}
               </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-1">
-                {isEditing ? (
-                  <>
-                    <select
-                      value={task.recurrence_type}
-                      onChange={(e) => setTask({ ...task, recurrence_type: e.target.value})}
-                      className="col-span-1 bg-gray-800 text-white h-8 text-xs px-2 py-1 border-2 border-black rounded flex-1"
-                    >
-                      <option value="">None</option>
-                      <option value="month">Monthly</option>
-                      <option value="days">Days</option>
-                    </select>
-
-                    <input
-                      value={task.recurrence_value}
-                      onChange={(e) => {
-                        setTask({ ...task, recurrence_value: parseInt(e.target.value)})}}
-                      type='number'
-                      className='col-span-1 bg-gray-800 text-white h-8 px-2 py-1 border-2 border-black rounded text-sm w-full'
-                      max={task.recurrence_type === 'month' ? 31 : undefined}
-                    />
-                  </>
-                ) : task.recurrence_type && task.recurrence_value ? (
-                  <GlassBackground
-                    as="div"
-                    color='secondary'
-                    className='justify-self-end w-fit text-xs col-span-2 px-2 py-1 rounded-lg'
-                  >
-                    <span className="outline-black">
-                      {capitalizeFirstLetter(task.recurrence_type)}: {task.recurrence_value}
-                    </span>
-                  </GlassBackground>
-                ) : null}
-              </div>
-            )}
+            </div>
 
             {/* Lower Bar */}
             <div className="grid grid-cols-5 gap-4">

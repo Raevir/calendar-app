@@ -40,8 +40,10 @@ pub fn run() {
             tasks::create_task,
             tasks::delete_task,
             tasks::update_task,
+            tasks::complete_task,
             images::get_available_icons,
-            images::get_image_path
+            images::get_image_path,
+            db::seed_reference_data
         ])
         .plugin(tauri_plugin_opener::init())
         .run(tauri::generate_context!())

@@ -45,7 +45,6 @@ pub struct UpdateTaskDto {
     pub title: Option<String>,
     pub description: Option<String>,
     pub due_datetime: Option<String>,
-    pub completed_datetime: Option<String>,
     pub recurrence_type: Option<String>,
     pub recurrence_value: Option<i64>,
     pub category_id: Option<i64>,
@@ -53,6 +52,13 @@ pub struct UpdateTaskDto {
     pub background_image: Option<String>,
     pub created_at: Option<String>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CompleteTaskDto {
+    pub id: i64,
+    pub completed_datetime: Option<String>
+}
+
 
 enum KeywordToken {
     Title(String),
@@ -256,15 +262,13 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
         params.push(Box::new(title));
     }
 
+    if let Some(created_at) = datetime::parse_frontend_datetime(dto.created_at)? {
+        updates.push("created_at = ?".into());
+        params.push(Box::new(created_at.to_string()));
+    }
+
     updates.push("description = ?".into());
     params.push(Box::new(dto.description));
-
-    if let Some(completed_datetime) = datetime::parse_frontend_datetime(dto.completed_datetime)? {
-        updates.push("completed_datetime = ?".into());
-        params.push(Box::new(completed_datetime.to_string()));
-    } else {
-        updates.push("completed_datetime = NULL".into());
-    }
 
     if let Some(background_image) = dto.background_image {
         let image_path =
@@ -293,6 +297,26 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
 
     tx.execute(&query, stmt_params.as_slice())
         .map_err(|e| e.to_string())?;
+
+    let task = fetch_task_with_relations(&tx, dto.id)?;
+    tx.commit().map_err(|e| e.to_string())?;
+
+    Ok(task)
+}
+
+#[tauri::command]
+pub fn complete_task(app: tauri::AppHandle, dto: CompleteTaskDto) -> Result<Task, String> {
+    let mut conn = db::get_db_conn(&app);
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+
+    let completed_datetime = datetime::parse_frontend_datetime(dto.completed_datetime)?
+        .map(|dt| dt.to_string());
+
+    tx.execute(
+        "UPDATE tasks SET completed_datetime = ? WHERE id = ?",
+        rusqlite::params![completed_datetime, dto.id],
+    )
+    .map_err(|e| e.to_string())?;
 
     let task = fetch_task_with_relations(&tx, dto.id)?;
     tx.commit().map_err(|e| e.to_string())?;
