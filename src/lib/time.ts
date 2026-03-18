@@ -53,17 +53,9 @@ export function getRelativeTime(utcDateTime: string, nowMs: number): string {
   const absHours = Math.floor(Math.abs(totalMinutes) / 60);
   const absMinutes = Math.abs(totalMinutes) % 60;
   
-  if (due < now) {
-    // Overdue
-    if (absDays > 0) return `Overdue by ${absDays}d ${absHours}h`;
-    if (absHours > 0) return `Overdue by ${absHours}h ${absMinutes}m`;
-    return `Overdue by ${absMinutes}m`;
-  } else {
-    // Due in future
-    if (absDays > 0) return `Due in ${absDays}d ${absHours}h`;
-    if (absHours > 0) return `Due in ${absHours}h ${absMinutes}m`;
-    return `Due in ${absMinutes}m`;
-  }
+  if (absDays > 0) return `${absDays}d ${absHours}h`;
+  if (absHours > 0) return `${absHours}h ${absMinutes}m`;
+  return `${absMinutes}m`;
 }
 
 export function dateKey(d: Date) {
