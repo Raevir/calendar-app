@@ -1,5 +1,6 @@
-use chrono::{DateTime, Local, Duration, NaiveDateTime, TimeZone, Utc, NaiveDate, Datelike};
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use thiserror::Error;
+
 #[derive(Error, Debug)]
 pub enum RecurrenceError {
     #[error("Invalid datetime format: {0}")]
@@ -41,28 +42,49 @@ pub fn parse_frontend_datetime(input: Option<String>) -> Result<Option<String>, 
     Ok(Some(utc_datetime.format("%Y-%m-%d %H:%M:%S").to_string()))
 }
 
-pub fn calculate_next_due(due_datetime: &str, recurrence_type: &str, recurrence_value: i64) -> Result<String, RecurrenceError> {
-    let current_due = NaiveDateTime::parse_from_str(due_datetime, "%Y-%m-%d %H:%M:%S")
-        .map_err(|e| RecurrenceError::InvalidDateTime(e.to_string()))?;
+pub fn to_create(create_at: &str) -> Result<bool, RecurrenceError> {
+    let naive_created = parse_dt(create_at)?;
+
+    let created_utc = Utc.from_utc_datetime(&naive_created);
+
+    let now_utc = Utc::now();
+
+    Ok(created_utc <= now_utc)
+}
+
+pub fn calculate_next_create_at(created_at: &str, recurrence_type: &str, recurrence_value: i64) -> Result<String, RecurrenceError> {
+    let create_at = parse_dt(created_at)?;
     
     match recurrence_type {
         "days" | "month" => {},
         _ => return Err(RecurrenceError::InvalidRecurrenceType(
             format!("Recurrence type must be 'days' or 'month', got '{}'", recurrence_type)
         )),
-    }
+    };
     
     let next_due = match recurrence_type {
-        "days" => calculate_days_recurrence(current_due, recurrence_value)?,
-        "month" => calculate_month_recurrence(current_due, recurrence_value)?,
+        "days" => calculate_days_recurrence(create_at, recurrence_value)?,
+        "month" => calculate_month_recurrence(create_at, recurrence_value)?,
         _ => unreachable!(),
     };
     
     Ok(next_due.format("%Y-%m-%d %H:%M:%S").to_string())
 }
 
+pub fn calculate_next_due(created_at: &str, due_datetime: &str, create_at: &str) -> Result<String, RecurrenceError> {
+    let old_created_at = parse_dt(created_at)?;
+    let old_due_datetime: NaiveDateTime = parse_dt(due_datetime)?;
+    let new_create_at = parse_dt(create_at)?;
+    
+    let duration_seconds = (old_due_datetime - old_created_at).num_seconds();
+    
+    let new_due_datetime = new_create_at + chrono::Duration::seconds(duration_seconds);
+    
+    Ok(new_due_datetime.format("%Y-%m-%d %H:%M:%S").to_string())
+}
+
 fn calculate_days_recurrence(
-    current_due: NaiveDateTime,
+    create_at: NaiveDateTime,
     days: i64,
 ) -> Result<NaiveDateTime, RecurrenceError> {
     if days <= 0 {
@@ -72,7 +94,7 @@ fn calculate_days_recurrence(
     }
     
     match chrono::Duration::try_days(days) {
-        Some(duration) => Ok(current_due + duration),
+        Some(duration) => Ok(create_at + duration),
         None => Err(RecurrenceError::CalculationError(
             format!("Failed to add {} days to date", days)
         )),
@@ -80,7 +102,7 @@ fn calculate_days_recurrence(
 }
 
 fn calculate_month_recurrence(
-    current_due: NaiveDateTime,
+    create_at: NaiveDateTime,
     target_day: i64,
 ) -> Result<NaiveDateTime, RecurrenceError> {
     if target_day < 1 || target_day > 31 {
@@ -90,7 +112,7 @@ fn calculate_month_recurrence(
     }
     
     let target_day = target_day as u32;
-    let current_date = current_due.date();
+    let current_date = create_at.date();
     let current_year = current_date.year();
     let current_month = current_date.month();
     let current_day = current_date.day();
@@ -115,7 +137,7 @@ fn calculate_month_recurrence(
             format!("Invalid date: {}-{}-{}", next_year, next_month, valid_day)
         ))?;
     
-    Ok(NaiveDateTime::new(next_date, current_due.time()))
+    Ok(NaiveDateTime::new(next_date, create_at.time()))
 }
 
 fn get_last_valid_day(year: i32, month: u32, target_day: u32) -> Option<u32> {
@@ -129,4 +151,9 @@ fn get_last_valid_day(year: i32, month: u32, target_day: u32) -> Option<u32> {
         }
         unreachable!()
     }
+}
+
+fn parse_dt(dt_str: &str) -> Result<NaiveDateTime, RecurrenceError> {
+    NaiveDateTime::parse_from_str(dt_str, "%Y-%m-%d %H:%M:%S")
+        .map_err(|e| RecurrenceError::InvalidDateTime(format!("Failed to parse datetime: {}", e)))
 }

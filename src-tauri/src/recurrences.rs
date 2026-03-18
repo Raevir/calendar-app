@@ -1,5 +1,5 @@
 use crate::db;
-use crate::datetime::calculate_next_due;
+use crate::datetime::{calculate_next_due, calculate_next_create_at, to_create};
 use crate::notification::create_notification;
 use crate::error::AppError;
 use rusqlite::params;
@@ -13,7 +13,8 @@ struct RecurringTask {
     recurrence_value: Option<i64>,
     category_id: Option<i64>,
     genre_id: Option<i64>,
-    background_image: Option<String>
+    background_image: Option<String>,
+    created_at: String
 }
 
 pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
@@ -22,7 +23,7 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
     let mut recurring_tasks: Vec<RecurringTask> = Vec::new();
     {
         let mut stmt = tx.prepare(
-            "SELECT id, title, description, due_datetime, recurrence_type, recurrence_value, category_id, genre_id, background_image
+            "SELECT id, title, description, due_datetime, recurrence_type, recurrence_value, category_id, genre_id, background_image, created_at
             FROM tasks
             WHERE due_datetime <= datetime('now')
             AND recurrence_type IS NOT NULL
@@ -39,7 +40,8 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
                 recurrence_value: row.get(5)?,
                 category_id: row.get(6)?,
                 genre_id: row.get(7)?,
-                background_image: row.get(8)?
+                background_image: row.get(8)?,
+                created_at: row.get(9)?,
             })
         })?;
 
@@ -49,6 +51,8 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
     }
 
     for rt in recurring_tasks {
+        let created_at = rt.created_at;
+        
         let due_datetime = rt.due_datetime
             .ok_or_else(|| AppError::from("due_datetime is missing for recurring task"))?;
 
@@ -58,16 +62,29 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
         let recurrence_value = rt.recurrence_value
             .ok_or_else(|| AppError::from("recurrence_value is missing for recurring task"))?;
 
-        let new_due_time = calculate_next_due(
-            &due_datetime, 
-            &recurrence_type, 
+        let create_at = calculate_next_create_at(
+            &created_at,
+            &recurrence_type,
             recurrence_value
+        ).map_err(|e| AppError::from(format!("Failed to calculate next create datetime: {}", e)))?;
+
+        let to_create = to_create(&create_at).map_err(|e| AppError::from(format!("Failed to calculate whether to create: {}", e)))?;
+
+        if !to_create {
+            continue;
+        }
+
+        let new_due_time = calculate_next_due(
+            &created_at,
+            &due_datetime,
+            &create_at
         ).map_err(|e| AppError::from(format!("Failed to calculate next due: {}", e)))?;
 
         tx.execute(
-            "INSERT INTO tasks (category_id, genre_id, title, description, due_datetime, recurrence_type, recurrence_value, background_image)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            "INSERT INTO tasks (created_at, category_id, genre_id, title, description, due_datetime, recurrence_type, recurrence_value, background_image)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             params![
+                create_at,
                 rt.category_id,
                 rt.genre_id,
                 rt.title,
