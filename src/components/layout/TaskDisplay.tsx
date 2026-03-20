@@ -59,7 +59,7 @@ export default function TaskDisplay({
 
   const { tasks, selectedDay, setSelectedDay } = useData();
 
-  const tasksByDate = useMemo(() => {
+  const tasksByDate: Map<string, Task[]> = useMemo(() => {
     const map = new Map<string, Task[]>();
 
     for (const task of tasks) {
@@ -164,7 +164,9 @@ export default function TaskDisplay({
 
       {/* Grid */}
       {displayMode === "grid" && (
-        <TasksGrid />
+        <TasksGrid
+          tasks={tasks}
+        />
       )}
 
       {/* Calendar */}
@@ -250,7 +252,7 @@ export default function TaskDisplay({
       {dayModalOpen && selectedDay && (
         <TasksModal
           selectedDay={selectedDay}
-          tasksByDate={tasksByDate}
+          tasks={tasksByDate.get(dateKey(selectedDay)) ?? []}
           hideModal={closeDay}
         />
       )}

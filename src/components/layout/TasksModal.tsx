@@ -1,20 +1,19 @@
 import { useEffect } from "react";
 import { FaXmark } from "react-icons/fa6";
-import { dateKey } from "../../lib/time";
 import { Task } from "../../types/taskTypes";
 import { TasksGrid } from "./TasksGrid";
 
 interface TasksModalProps {
   selectedDay: Date;
-  tasksByDate: Map<string, Task[]>;
+  tasks: Task[];
   hideModal: () => void;
 }
 
 export function TasksModal({
   selectedDay,
-  tasksByDate,
+  tasks,
   hideModal
-}: TasksModalProps) {
+} : TasksModalProps) {
   // Remove scroll from main view
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -54,17 +53,9 @@ export function TasksModal({
 
         {/* Scrollable Content Area */}
         <div className="flex-1 overflow-y-auto p-4">
-          {(() => {
-            const key = dateKey(selectedDay);
-            const dayTasks = tasksByDate.get(key) ?? [];
-
-            if (dayTasks.length === 0)
-              return <div className="text-sm text-gray-400">No tasks</div>;
-
-            return (
-              <TasksGrid />
-            );
-          })()}
+          <TasksGrid
+            tasks={tasks}
+          />
         </div>
       </div>
 

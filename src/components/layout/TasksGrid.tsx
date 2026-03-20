@@ -4,11 +4,17 @@ import { useData } from "../../contexts/DataContext";
 import { useState, useEffect } from "react";
 import { Task } from "../../types/taskTypes";
 
-export function TasksGrid() {
+interface TasksGridProps {
+  tasks: Task[];
+}
+
+export function TasksGrid({
+  tasks
+} : TasksGridProps) {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [lastDeletedTask, setLastDeletedTask] = useState<Task | null>(null);
 
-  const { tasks, setTasks, isLoading, createTask } = useData();
+  const { setTasks, isLoading, createTask } = useData();
 
   const handleTaskSelect = (task: Task) => {
     setSelectedTask(task);
