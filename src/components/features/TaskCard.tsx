@@ -13,17 +13,23 @@ import { ImageCropperModal } from "../input/ImageCropperModal";
 import { convertFileSrc } from '@tauri-apps/api/core'
 import PortalModal from "../layout/PortalModal";
 import DurationInput from '../input/DurationInput';
+import { 
+  TbCalendarPlus,
+  TbCalendarDue,
+  TbCalendarCheck,
+  TbCalendarRepeat,
+} from "react-icons/tb";
 import {
   FaPenToSquare,
   FaSquarePen,
   FaClock,
   FaCalendar,
-  FaCalendarCheck, 
   FaCalendarXmark,
+  FaCalendarCheck, 
   FaTrash,
   FaPencil,
   FaImage,
-  FaXmark
+  FaXmark,
 } from 'react-icons/fa6';
 
 interface TaskCardProps {
@@ -59,8 +65,8 @@ export function TaskCard({
 
   const deleteLocalTask = () => {
     setTasks(allTasks => {
-        return allTasks.filter(t => t.id !== task.id);
-      });
+      return allTasks.filter(t => t.id !== task.id);
+    });
   }
 
   const handleSave = async () => {
@@ -256,8 +262,21 @@ export function TaskCard({
               )}
             </div>
 
-            {/* Category & Genre */}
+            {/* Category & Genre & Recurrence Status */}
             <div className="flex px-4 flex-col gap-2 mt-auto">
+              {/* Recurrence Status */}
+              {task.recurrence_type && (
+                <GlassBackground
+                  as="div"
+                  color={task.recurrence_type ? 'primary' : 'info'}
+                  className="text-white rounded-lg w-fit ml-auto"
+                >
+                  <span className="text-[20px] px-1.5 py-0.5 outline-black block">
+                    <TbCalendarRepeat />
+                  </span>
+                </GlassBackground>
+              )}
+
               {/* Category */}
               <div className="flex justify-end w-full gap-2">
                 {isEditing ? (
@@ -320,15 +339,17 @@ export function TaskCard({
         ) : (
           <div className="flex flex-col gap-2 px-4 mt-auto">
             {/* Recurrence Status */}
-            <GlassBackground
-              as="div"
-              color={task.recurrence_type ? 'primary' : 'info'}
-              className="text-xs text-white ml-auto px-2 py-1 rounded-lg"
-            >
-              <span className="outline-black">
-                {task.recurrence_type ? 'Recurring' : 'Non-recurring'}
-              </span>
-            </GlassBackground>
+            {task.recurrence_type && (
+              <GlassBackground
+                as="div"
+                color={task.recurrence_type ? 'primary' : 'info'}
+                className="text-white rounded-lg w-fit ml-auto"
+              >
+                <span className="text-[20px] px-1.5 py-0.5 outline-black block">
+                  <TbCalendarRepeat />
+                </span>
+              </GlassBackground>
+            )}
 
             {/* Recurrence type/value */}
             {isEditing ? (
@@ -392,10 +413,10 @@ export function TaskCard({
                 <GlassBackground
                   color='transparent'
                 >
-                  <div className="text-xs px-2 py-1 outline-black">
-                    {currentPage !== 1 ? "Created"
-                     : displayDue ? "Due"
-                     : "Completed"
+                  <div className="text-[20px] px-1.5 py-0.5 outline-black">
+                    {currentPage !== 1 ? <TbCalendarPlus />
+                     : displayDue || isEditing ? <TbCalendarDue />
+                     : <TbCalendarCheck />
                     }
                   </div>
                 </GlassBackground>
@@ -581,7 +602,6 @@ export function TaskCard({
         >
           <FaXmark className='h-4 w-4' />
         </Button>
-
 
         {/* Image Cropper Modal */}
         {isImageCropperModalOpen && (
