@@ -36,7 +36,7 @@ export function ImageCropperModal({
   const [originalImageSize, setOriginalImageSize] = useState({ width: 0, height: 0 });
   const [zoomLevel, setZoomLevel] = useState(100);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [overlayBox, setOverlayBox] = useState({ x: 0, y: 0, width: boxDimension, height: boxDimension });
+  const [overlayBoxPosition, setOverlayBoxPosition] = useState({ x: 0, y: 0 });
   const [croppedImages, setCroppedImages] = useState<string[]>([]);
   
   const modalImageRef = useRef<HTMLImageElement>(null);
@@ -97,49 +97,58 @@ export function ImageCropperModal({
       const constrainedX = Math.max(0, Math.min(boxX, imageRect.width - boxDimension));
       const constrainedY = Math.max(0, Math.min(boxY, imageRect.height - boxDimension));
       
-      setOverlayBox({
+      setOverlayBoxPosition({
         x: constrainedX,
-        y: constrainedY,
-        width: boxDimension,
-        height: boxDimension
+        y: constrainedY
       });
     }
   };
 
-  const handleImageClick = () => {
-    if (!modalImageRef.current || !originalImage) return;
+const handleImageClick = () => {
+  if (!modalImageRef.current || !originalImage) return;
 
-    const imageRect = modalImageRef.current.getBoundingClientRect();
-    
-    const scaleX = originalImageSize.width / imageRect.width;
-    const scaleY = originalImageSize.height / imageRect.height;
-    
-    const cropX = Math.round(overlayBox.x * scaleX);
-    const cropY = Math.round(overlayBox.y * scaleY);
-    const cropWidth = Math.round(boxDimension * scaleX);
-    const cropHeight = Math.round(boxDimension * scaleY);
-    
-    const canvas = document.createElement('canvas');
-    canvas.width = boxDimension;
-    canvas.height = boxDimension;
-    const ctx = canvas.getContext('2d');
-    
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.src = originalImage;
-    
-    img.onload = () => {
-      ctx?.drawImage(
-        img,
-        cropX, cropY, cropWidth, cropHeight,
-        0, 0, boxDimension, boxDimension
-      );
-      
-      const croppedDataUrl = canvas.toDataURL('image/png');
-      setSavedCroppedImage(croppedDataUrl);
-      setCroppedImages(prev => [croppedDataUrl, ...prev].slice(0, 5));
-    };
+  const imgElement = modalImageRef.current;
+
+  const rect = imgElement.getBoundingClientRect();
+
+  const naturalWidth = imgElement.naturalWidth;
+  const naturalHeight = imgElement.naturalHeight;
+
+  const scaleX = naturalWidth / rect.width;
+  const scaleY = naturalHeight / rect.height;
+
+  const cropX = Math.round(overlayBoxPosition.x * scaleX);
+  const cropY = Math.round(overlayBoxPosition.y * scaleY);
+  const cropWidth = Math.round(boxDimension * scaleX);
+  const cropHeight = Math.round(boxDimension * scaleY);
+
+  const canvas = document.createElement('canvas');
+
+  canvas.width = cropWidth;
+  canvas.height = cropHeight;
+
+  const ctx = canvas.getContext('2d');
+
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = originalImage;
+
+  img.onload = () => {
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+
+    ctx.drawImage(
+      img,
+      cropX, cropY, cropWidth, cropHeight,
+      0, 0, cropWidth, cropHeight
+    );
+
+    const croppedDataUrl = canvas.toDataURL('image/png');
+
+    setSavedCroppedImage(croppedDataUrl);
+    setCroppedImages(prev => [croppedDataUrl, ...prev].slice(0, 5));
   };
+};
 
   // Calcualate the min allowed zoom
   useEffect(() => {
@@ -166,6 +175,10 @@ export function ImageCropperModal({
     const zoomToFit = Math.max(widthZoom, heightZoom);
 
     setZoomLevel(Math.min(zoomToFit, maxZoom));
+    setOverlayBoxPosition({
+      x: 0,
+      y: 0
+    });
   };
 
   const closeModal = () => {
@@ -309,8 +322,8 @@ export function ImageCropperModal({
                   <div
                     className="absolute border-2 border-white shadow-lg pointer-events-none"
                     style={{
-                      left: overlayBox.x,
-                      top: overlayBox.y,
+                      left: overlayBoxPosition.x,
+                      top: overlayBoxPosition.y,
                       width: boxDimension,
                       height: boxDimension,
                       boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.7)',
@@ -346,7 +359,7 @@ export function ImageCropperModal({
               <span className="text-gray-600">|</span>
               <span>Image: {originalImageSize.width} × {originalImageSize.height}px</span>
               <span className="text-gray-600">|</span>
-              <span>Current position (x, y): {overlayBox.x.toFixed(0)} × {overlayBox.y.toFixed(0)}px</span>
+              <span>Current position (x, y): {overlayBoxPosition.x.toFixed(0)} × {overlayBoxPosition.y.toFixed(0)}px</span>
             </div>
           </div>
         </div>
