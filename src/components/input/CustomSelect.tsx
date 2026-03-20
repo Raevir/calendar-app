@@ -31,12 +31,12 @@ export default function CustomSelect<T = string>({
     ? (Array.isArray(value) ? value : (value ? [value] : []))
     : (Array.isArray(value) ? value[0] || null : value ?? null);
 
-    const selectedOptions = useMemo(() => 
-      multiple
-        ? options.filter(option => (normalizedValue as T[]).includes(option.key))
-        : (normalizedValue ? [options.find(option => option.key === normalizedValue)!].filter(Boolean) : []),
-      [multiple, options, normalizedValue]
-    );
+  const selectedOptions = useMemo(() => 
+    multiple
+      ? options.filter(option => (normalizedValue as T[]).includes(option.key))
+      : (normalizedValue ? [options.find(option => option.key === normalizedValue)!].filter(Boolean) : []),
+    [multiple, options, normalizedValue]
+  );
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const portalInputRef = useRef<HTMLInputElement | null>(null);

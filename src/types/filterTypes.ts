@@ -3,8 +3,8 @@ import { Task, TaskCategory, TaskGenre } from "./taskTypes"
 export interface FilterState {
   category_ids?: number[];
   genre_ids?: number[];
-  completed?: boolean | null;
-  recurring?: boolean | null;
+  completed?: 'all' | 'completed' | 'incompleted';
+  recurring?: 'all' | 'recurring' | 'nonrecurring';
   keyword?: string;
 }
 

@@ -14,9 +14,9 @@ export function FilterBar() {
     setFilters({
       category_ids: [],
       genre_ids: [],
-      completed: null,
-      recurring: null,
-      keyword: ''
+      completed: 'incompleted',
+      recurring: 'all',
+      keyword: '',
     })
   }
 
@@ -35,32 +35,32 @@ export function FilterBar() {
     })
   );
 
-  const statusOptions: SelectOption<boolean | null>[] = [
+  const statusOptions: SelectOption[] = [
     {
-      key: null,
+      key: 'all',
       name: 'All'
     },
     {
-      key: true,
+      key: 'completed',
       name: 'Completed'
     },
     {
-      key: false,
-      name: 'Incomplete'
+      key: 'incompleted',
+      name: 'Incompleted'
     }
   ]
 
-  const recurringOptions: SelectOption<boolean | null>[] = [
+  const recurringOptions: SelectOption[] = [
     {
-      key: null,
+      key: 'all',
       name: 'All'
     },
     {
-      key: true,
+      key: 'recurring',
       name: 'Recurring'
     },
     {
-      key: false,
+      key: 'nonrecurring',
       name: 'Non-recurring'
     }
   ]
@@ -79,7 +79,7 @@ export function FilterBar() {
           multiple
         />
 
-        <CustomSelect<boolean | null>
+        <CustomSelect
           value={filters.completed}
           onChange={(val) => updateField("completed", val)}
           options={statusOptions}
@@ -87,7 +87,7 @@ export function FilterBar() {
           className="col-span-1"
         />
 
-        <CustomSelect<boolean | null>
+        <CustomSelect
           value={filters.recurring}
           onChange={(val) => updateField("recurring", val)}
           options={recurringOptions}

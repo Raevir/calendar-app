@@ -17,7 +17,8 @@ export const DataProvider = ({
   const [filters, setFilters] = useState<FilterState>({
     category_ids: [],
     genre_ids: [],
-    completed: false,
+    completed: 'incompleted',
+    recurring: 'all',
     keyword: '',
   });
   const inputTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null); 
