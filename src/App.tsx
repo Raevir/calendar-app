@@ -9,7 +9,7 @@ import { useToast } from "./contexts/ToastContext";
 import "./App.css";
 
 function App() {
-  const [taskDisplayMode, setTaskDisplayMode] = useState<'grid' | 'calendar'>('calendar');
+  const [taskDisplayMode, setTaskDisplayMode] = useState<'grid' | 'calendar'>('grid');
   const [isGenresModalOpen, setIsGenresModalOpen] = useState<boolean>(false);
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState<boolean>(false);
 

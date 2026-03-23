@@ -53,7 +53,7 @@ export const DataProvider = ({
       : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
     const newTask = {
-      title: "Task",
+      title: "",
       due_datetime: dueDate,
       category_id: filters.category_ids?.[0] ?? null,
       genre_id: filters.genre_ids?.[0] ?? null,

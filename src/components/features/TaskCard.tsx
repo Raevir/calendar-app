@@ -48,7 +48,7 @@ export function TaskCard({
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null)
   const [savedCroppedImage, setSavedCroppedImage] = useState<string | null>(null);
   const [isImageCropperModalOpen, setIsImageCropperModalOpen] = useState(false)
-  const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('relative');
+  const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('datetime');
   const [dueDate, setDueDate] = useState(task.due_datetime ? toLocal(task.due_datetime) : '');
   const [createdDate, setCreatedDate] = useState(task.created_at ? toLocal(task.created_at) : '');
   const [currentPage, setCurrentPage] = useState(1);
