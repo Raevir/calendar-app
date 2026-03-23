@@ -34,14 +34,16 @@ import {
 
 interface TaskCardProps {
   initialTask: Task;
-  isSelected: boolean;
-  onSelect: (task: Task) => void;
+  isSelected?: boolean;
+  onSelect?: (task: Task) => void;
+  onUnselect?: () => void;
 }
 
 export function TaskCard({
   initialTask,
   isSelected,
-  onSelect
+  onSelect,
+  onUnselect,
 }: TaskCardProps) {
   const [task, setTask] = useState(initialTask);
   const [isEditing, setIsEditing] = useState(false);
@@ -153,6 +155,19 @@ export function TaskCard({
     return diffDays <= 7;
   };
 
+  const handleClick = (e: React.MouseEvent) => {
+    if (e.shiftKey) {
+      e.preventDefault();
+
+      if (isSelected && onUnselect) {
+        onUnselect();
+      } else if (!isSelected && onSelect) {
+        onSelect(task);
+      }
+    }
+  };
+
+  // Load background image from backend when it changes
   useEffect(() => {
     if (!task.background_image) return;
 
@@ -198,6 +213,7 @@ export function TaskCard({
     >
       <div
         className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-75 h-75`}
+        onClick={handleClick}
         style={{
           backgroundImage: task.background_image
             ? `url("${backgroundImage}")`
@@ -205,7 +221,6 @@ export function TaskCard({
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }}
-        onClick={() => onSelect(task)}
       >
         {/* Header */}
         <div className="flex px-4 pt-4 justify-between items-start">
@@ -216,8 +231,6 @@ export function TaskCard({
               onChange={(e) => setTask({ ...task, title: e.target.value })}
               className='bg-gray-800 text-white px-2 py-1 border-2 border-black rounded text-lg font-semibold w-full mr-2'
               placeholder='Add title...'
-              onFocus={(e) => e.target.select()}
-              autoFocus
             />
           ) : (
             <div
@@ -265,7 +278,7 @@ export function TaskCard({
             {/* Category & Genre & Recurrence Status */}
             <div className="flex px-4 flex-col gap-2 mt-auto">
               {/* Recurrence Status */}
-              {task.recurrence_type && (
+              {(!isEditing && task.recurrence_type) && (
                 <GlassBackground
                   as="div"
                   color={task.recurrence_type ? 'primary' : 'info'}
@@ -339,7 +352,7 @@ export function TaskCard({
         ) : (
           <div className="flex flex-col gap-2 px-4 mt-auto">
             {/* Recurrence Status */}
-            {task.recurrence_type && (
+            {(!isEditing && task.recurrence_type) && (
               <GlassBackground
                 as="div"
                 color={task.recurrence_type ? 'primary' : 'info'}

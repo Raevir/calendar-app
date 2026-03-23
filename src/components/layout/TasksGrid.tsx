@@ -16,6 +16,10 @@ export function TasksGrid({
 
   const { setTasks, isLoading, createTask } = useData();
 
+  const handleTaskUnselect = () => {
+    setSelectedTask(null);
+  };
+
   const handleTaskSelect = (task: Task) => {
     setSelectedTask(task);
   };
@@ -114,6 +118,7 @@ export function TasksGrid({
             initialTask={task}
             isSelected={task === selectedTask}
             onSelect={() => handleTaskSelect(task)}
+            onUnselect={() => handleTaskUnselect()}
           />
         )
       )}
