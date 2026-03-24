@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useData } from "../../contexts/DataContext";
 import { toLocal, formatDisplay, getRelativeTime } from "../../lib/time";
 import { capitalizeFirstLetter } from "../../lib/stringFormat";
-import { RAINBOW_COLOR_GRADIENT, SELECTED_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
+import { parseColors, RAINBOW_COLOR_GRADIENT, SELECTED_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
 import { useState, useEffect } from 'react';
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Task } from "../../types/taskTypes";
@@ -152,7 +152,7 @@ export function TaskCard({
     const diffMs = due.getTime() - now.getTime();
     const diffDays = diffMs / (1000 * 60 * 60 * 24);
   
-    return diffDays <= 7;
+    return diffDays <= 3;
   };
 
   const handleClick = (e: React.MouseEvent) => {
@@ -210,6 +210,7 @@ export function TaskCard({
 
   const colors = isSelected ? SELECTED_COLOR_GRADIENT :
     pastDue ? RAINBOW_COLOR_GRADIENT :
+    task.genre ? parseColors(task.genre.colors) :
     WARNING_COLOR_GRADIENT
 
   return (
