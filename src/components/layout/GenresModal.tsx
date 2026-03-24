@@ -230,10 +230,11 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                     color="primary"
                     size="xs"
                     onClick={addColorField}
-                    className="flex items-center text-xs"
                   >
-                    <FaCirclePlus className="w-3 h-3 mr-1" />
-                    Add Color
+                    <div className='flex items-center gap-0.5'>
+                      <FaCirclePlus className="w-3 h-3 mr-1" />
+                      Add Color
+                    </div>
                   </Button>
                 </div>
                 
@@ -366,16 +367,15 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                     <img
                       src={`/icons/${genre.icon}`}
                       alt={genre.name}
-                      className="flex-1 w-8 h-8 border border-black rounded-lg object-contain"
+                      className=" w-8 h-8 border border-black rounded-lg object-contain"
                     />
 
                     {/* Color */}
                     <GradientBorderWrapper
                       padding="p-[4px]"
                       colors={genreColors}
-                      className='flex-1'
                     >
-                      <span className="flex-1 text-xs bg-black px-2 py-0.5 rounded-full text-gray-200">
+                      <span className="text-xs bg-black px-2 py-0.5 rounded-full text-gray-200">
                         {genreColors.length}
                       </span>
                     </GradientBorderWrapper>
