@@ -156,6 +156,13 @@ export function TaskCard({
   };
 
   const handleClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    const isTyping = target.tagName === 'INPUT' ||
+                     target.tagName === 'TEXTAREA' ||
+                     target.isContentEditable;
+
+    if (isTyping) return;
+
     if (e.shiftKey) {
       e.preventDefault();
 
