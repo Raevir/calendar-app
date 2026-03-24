@@ -1,5 +1,6 @@
-use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, TimeDelta, TimeZone, Utc};
 use thiserror::Error;
+use::chrono::round::DurationRound;
 
 #[derive(Error, Debug)]
 pub enum RecurrenceError {
@@ -11,6 +12,8 @@ pub enum RecurrenceError {
     InvalidRecurrenceValue(String),
     #[error("Date calculation error: {0}")]
     CalculationError(String),
+    #[error("Date rounding error: {0}")]
+    RoundingError(String),
 }
 
 pub fn get_date_range_utc(days_ahead: i64) -> (String, String) {
@@ -68,7 +71,11 @@ pub fn calculate_next_create_at(created_at: &str, recurrence_type: &str, recurre
         _ => unreachable!(),
     };
     
-    Ok(next_due.format("%Y-%m-%d %H:%M:%S").to_string())
+    let rounded_next_due = next_due
+        .duration_round(TimeDelta::try_hours(1).unwrap())
+        .map_err(|e| RecurrenceError::RoundingError(e.to_string()))?;
+
+    Ok(rounded_next_due.format("%Y-%m-%d %H:%M:%S").to_string())
 }
 
 pub fn calculate_next_due(created_at: &str, due_datetime: &str, create_at: &str) -> Result<String, RecurrenceError> {
@@ -80,7 +87,11 @@ pub fn calculate_next_due(created_at: &str, due_datetime: &str, create_at: &str)
     
     let new_due_datetime = new_create_at + chrono::Duration::seconds(duration_seconds);
     
-    Ok(new_due_datetime.format("%Y-%m-%d %H:%M:%S").to_string())
+    let rounded_next_due = new_due_datetime
+        .duration_round(TimeDelta::try_hours(1).unwrap())
+        .map_err(|e| RecurrenceError::RoundingError(e.to_string()))?;
+
+    Ok(rounded_next_due.format("%Y-%m-%d %H:%M:%S").to_string())
 }
 
 fn calculate_days_recurrence(
