@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useData } from "../../contexts/DataContext";
-import { toLocal, formatDisplay, getRelativeTime } from "../../lib/time";
+import { toLocal, formatDisplay, getRelativeTime, dateTimeStatusString } from "../../lib/time";
 import { capitalizeFirstLetter } from "../../lib/stringFormat";
 import { parseColors, RAINBOW_COLOR_GRADIENT, SELECTED_COLOR_GRADIENT, WARNING_COLOR_GRADIENT } from "../../lib/colors";
 import { useState, useEffect } from 'react';
@@ -469,7 +469,7 @@ export function TaskCard({
                     >
                       {dateDisplayMode === 'datetime' 
                         ? formatDisplay(task.completed_datetime!)
-                        : `${getRelativeTime(task.completed_datetime!, now)} ago`
+                        : `${getRelativeTime(task.completed_datetime!, now)} ${dateTimeStatusString(task.completed_datetime!, now)}`
                       }
                     </Button>
                   ) : task.due_datetime ? (
@@ -482,7 +482,7 @@ export function TaskCard({
                     >
                       {dateDisplayMode === 'datetime' 
                         ? formatDisplay(task.due_datetime)
-                        : `${getRelativeTime(task.due_datetime, now)}${(taskCompleted || pastDue)? ' ago' : ''}`
+                        : `${getRelativeTime(task.due_datetime, now)} ${dateTimeStatusString(task.due_datetime, now)}`
                       }
                     </Button>
                   ) : null
@@ -508,7 +508,7 @@ export function TaskCard({
                     >
                       {dateDisplayMode === 'datetime' 
                         ? formatDisplay(task.created_at)
-                        : `${getRelativeTime(task.created_at!, now)} ago`
+                        : `${getRelativeTime(task.created_at!, now)} ${dateTimeStatusString(task.created_at!, now)}`
                       }
                     </GlassBackground>
                   )

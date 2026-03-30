@@ -58,6 +58,13 @@ export function getRelativeTime(utcDateTime: string, nowMs: number): string {
   return `${absMinutes}m`;
 }
 
+export function dateTimeStatusString(utcDateTime: string, nowMs: number): string {
+  const targetTime = new Date(utcDateTime).getTime();
+
+  if (targetTime < nowMs) return 'ago';
+  return '';
+}
+
 export function dateKey(d: Date) {
   const y = d.getFullYear();
   const m = d.getMonth() + 1;
