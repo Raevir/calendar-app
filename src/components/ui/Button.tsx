@@ -65,8 +65,8 @@ export function Button({
         hover:from-red-800 hover:to-rose-900 hover:border-red-500
       `,
       transparent: `
-        bg-transparent border-white/20
-        hover:backdrop-blur-none hover:border-white/40
+        bg-white/5 border-white/20
+        hover:bg-white/15 hover:border-white/40
       `,
     }
 
@@ -93,7 +93,7 @@ export function Button({
         )}
         style={customStyle}
         {...props}
-      >
+      > 
         <div className='outline-black'>
           {children}
         </div>
