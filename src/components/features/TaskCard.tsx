@@ -223,7 +223,9 @@ export function TaskCard({
         className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-75 h-75`}
         onClick={handleClick}
         style={{
-          backgroundImage: task.background_image
+          backgroundImage: savedCroppedImage
+            ? `url("${savedCroppedImage}")`
+            : task.background_image
             ? `url("${backgroundImage}")`
             : undefined,
           backgroundSize: 'cover',
