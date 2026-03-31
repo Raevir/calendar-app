@@ -69,7 +69,7 @@ export function TaskCard({
     setTasks(allTasks => {
       return allTasks.filter(t => t.id !== task.id);
     });
-  }
+  };
 
   const handleSave = async () => {
     try {
@@ -112,7 +112,7 @@ export function TaskCard({
     } catch (error) {
       showToast(`Failed to delete task: ${error}`, { type: 'error', persistent: true });
     }
-  }
+  };
 
   const handleCancel = () => {
     setTask(initialTask);
@@ -233,7 +233,7 @@ export function TaskCard({
         }}
       >
         {/* Header */}
-        <div className="flex px-4 pt-4 justify-between items-start">
+        <div className="flex px-4 pt-4 justify-between items-center gap-4">
           {isEditing && currentPage === 1 ? (
             <input
               type='text'

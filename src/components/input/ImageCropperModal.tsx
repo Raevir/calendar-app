@@ -411,12 +411,11 @@ const handleImageClick = () => {
                         }}
                       >
                         {/* Header */}
-                        <div className="flex px-4 pt-4 justify-between items-start">
+                        <div className="flex px-4 pt-4 justify-between items-center gap-4">
                           <div
                             className="
-                              inline-block text-2xl font-bold text-white bg-transparent
+                              line-clamp-3 text-2xl font-bold text-white bg-transparent
                               [text-shadow:0px_0px_4px_rgba(0,0,0,0.9),0px_0px_6px_rgba(0,0,0,0.8),1px_1px_2px_rgba(0,0,0,0.9),-1px_-1px_2px_rgba(0,0,0,0.9)]
-                              [-webkit-text-stroke:0.8px_black]
                             "
                             style={{
                             }}
@@ -427,7 +426,7 @@ const handleImageClick = () => {
                             <img
                               src={`/icons/${task.genre.icon}`}
                               alt={task.genre.name}
-                              className='w-16 h-16 object-contain'
+                              className='w-16 h-16 border-2 border-black rounded object-contain'
                             />
                           )}
                         </div>
