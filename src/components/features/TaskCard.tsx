@@ -203,13 +203,11 @@ export function TaskCard({
 
     loadImage();
   }, [task.background_image]);
-  
-
 
   const variant = needsAttention ? "rotate" : "linear";
 
   const colors = isSelected ? SELECTED_COLOR_GRADIENT :
-    pastDue ? RAINBOW_COLOR_GRADIENT :
+    needsAttention ? RAINBOW_COLOR_GRADIENT :
     task.genre ? parseColors(task.genre.colors) :
     WARNING_COLOR_GRADIENT
 
