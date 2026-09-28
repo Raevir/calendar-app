@@ -50,7 +50,6 @@ export function TaskCard({
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null)
   const [savedCroppedImage, setSavedCroppedImage] = useState<string | null>(null);
   const [isImageCropperModalOpen, setIsImageCropperModalOpen] = useState(false)
-  const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>('datetime');
   const [dueDate, setDueDate] = useState(task.due_datetime ? toLocal(task.due_datetime) : '');
   const [createdDate, setCreatedDate] = useState(task.created_at ? toLocal(task.created_at) : '');
   const [currentPage, setCurrentPage] = useState(1);
@@ -155,6 +154,16 @@ export function TaskCard({
     return diffDays <= 3;
   };
 
+  const hasMissingInfo = !task.category || !task.genre;
+  const pastDue = isPastDue();
+  const soonDue = isSoonDue();
+  const taskCompleted = !!task.completed_datetime;
+  const needsAttention = hasMissingInfo || pastDue || soonDue;
+
+  const [dateDisplayMode, setDateDisplayMode] = useState<'datetime' | 'relative'>(() =>
+    needsAttention ? 'relative' : 'datetime'
+  );
+
   const handleClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
     const isTyping = target.tagName === 'INPUT' ||
@@ -195,16 +204,7 @@ export function TaskCard({
     loadImage();
   }, [task.background_image]);
   
-  const hasMissingInfo = !task.category || !task.genre;
-  
-  const pastDue = isPastDue();
-  const soonDue = isSoonDue();
-  const taskCompleted = !!task.completed_datetime;
 
-  const needsAttention =
-    hasMissingInfo ||
-    pastDue ||
-    soonDue;
 
   const variant = needsAttention ? "rotate" : "linear";
 
