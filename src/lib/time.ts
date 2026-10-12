@@ -30,37 +30,22 @@ export function formatDisplay(utcDateTime: string): string {
 export function getRelativeTime(utcDateTime: string, nowMs: number): string {
   const due = new Date(utcDateTime + ' UTC');
   const now = new Date(nowMs);
-  
-  const nowDate = new Date(now);
-  nowDate.setHours(0, 0, 0, 0);
-  const dueDate = new Date(due);
-  dueDate.setHours(0, 0, 0, 0);
-  
-  const dayDiff = Math.round((dueDate.getTime() - nowDate.getTime()) / (1000 * 60 * 60 * 24));
-  
-  const dueTime = due.getHours() * 60 + due.getMinutes();
-  const nowTime = now.getHours() * 60 + now.getMinutes();
-  
-  let totalMinutes = dueTime - nowTime;
-  let finalDays = dayDiff;
-  
-  if (totalMinutes < 0) {
-    finalDays -= 1;
-    totalMinutes += 24 * 60;
-  }
-  
-  const absDays = Math.abs(finalDays);
-  const absHours = Math.floor(Math.abs(totalMinutes) / 60);
-  const absMinutes = Math.abs(totalMinutes) % 60;
-  
+
+  const diffMs = due.getTime() - now.getTime();
+  const totalMinutes = Math.floor(Math.abs(diffMs) / (1000 * 60));
+
+  const absDays = Math.floor(totalMinutes / (24 * 60));
+  const absHours = Math.floor((totalMinutes % (24 * 60)) / 60);
+  const absMinutes = totalMinutes % 60;
+
   if (absDays > 0) return `${absDays}d ${absHours}h`;
   if (absHours > 0) return `${absHours}h ${absMinutes}m`;
   return `${absMinutes}m`;
 }
 
 export function dateTimeStatusString(utcDateTime: string, nowMs: number): string {
-  const targetTime = new Date(utcDateTime).getTime();
-
+  const targetTime = new Date(utcDateTime + ' UTC').getTime();
+  console.log("target time", targetTime)
   if (targetTime < nowMs) return 'ago';
   return '';
 }
