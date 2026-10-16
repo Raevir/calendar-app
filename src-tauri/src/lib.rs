@@ -23,6 +23,8 @@ pub fn run() {
         .setup(|app| {
             window::setup_window(app)?;
             db::init_db(app).expect("failed to initialize database");
+            db::seed_reference_data(app.handle().clone())
+                .expect("failed to seed reference data");
             recurrences::process_recurring_tasks(app.handle().clone())?;
             tray::create_tray(app)?;
             notification::setup_notification_handlers(app);

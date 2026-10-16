@@ -1,13 +1,13 @@
 # Calendar App
 
-A Windows desktop app for keeping track of your tasks. Tasks can be assigned a genre and category, given a due date or recurrence, and viewed in a list or on a monthly calendar.
+A Windows desktop app for keeping track of work, hobbies, and everyday tasks. Organize tasks by category and activity, add due dates or recurring schedules, and switch between a task grid and monthly calendar.
 
 ## What it does
 
 - Create, edit, complete, and delete tasks.
 - Add descriptions, due dates, recurring schedules, and optional background images.
-- Organize tasks with your own categories and genres.
-- Filter by genre, category, completion status, recurrence, or keyword.
+- Organize tasks with categories and activity labels, such as work, reading, fitness, or cooking.
+- Filter by activity, category, completion status, recurrence, or keyword.
 - See overdue and upcoming task notifications when the app starts.
 
 Task data is stored locally in SQLite in the app's data directory.
