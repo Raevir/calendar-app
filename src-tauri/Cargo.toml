@@ -37,4 +37,6 @@ tauri-plugin-autostart = "2.5.1"
 base64 = "0.22.1"
 uuid = { version = "1.21.0", features = ["v4", "fast-rng", "serde"] }
 dirs = "6.0.0"
-
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"

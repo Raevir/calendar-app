@@ -15,7 +15,7 @@ pub fn get_available_icons(app: tauri::AppHandle) -> Result<Vec<String>, String>
         if let Ok(entries) = std::fs::read_dir(prod_path) {
             for entry in entries.flatten() {
                 if let Some(ext) = entry.path().extension() {
-                    if ext == "png" || ext == "svg" || ext == "ico" {
+                    if ext == "png" || ext == "svg" || ext == "ico" || ext == "webp" {
                         if let Some(name) = entry.file_name().to_str() {
                             icons.push(name.to_string());
                         }

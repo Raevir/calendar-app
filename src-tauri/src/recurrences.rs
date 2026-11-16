@@ -3,6 +3,7 @@ use crate::datetime::{calculate_next_due, calculate_next_create_at, to_create};
 use crate::notification::create_notification;
 use crate::error::AppError;
 use rusqlite::params;
+use tracing::{debug, error, info, warn};
 
 struct RecurringTask {
     id: i64,
@@ -18,6 +19,8 @@ struct RecurringTask {
 }
 
 pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
+    info!("Starting recurring task processing");
+
     let mut conn = db::get_db_conn(&app);
     let tx = conn.transaction()?;
     let mut recurring_tasks: Vec<RecurringTask> = Vec::new();
@@ -50,7 +53,18 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
         }
     }
 
+    info!(
+        "Found {} recurring tasks to process",
+        recurring_tasks.len()
+    );
+
     for rt in recurring_tasks {
+        info!(
+            task_id = rt.id,
+            title = %rt.title,
+            "Processing recurring task"
+        );
+
         let created_at = rt.created_at;
         
         let due_datetime = rt.due_datetime
@@ -62,23 +76,66 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
         let recurrence_value = rt.recurrence_value
             .ok_or_else(|| AppError::from("recurrence_value is missing for recurring task"))?;
 
+        debug!(
+            task_id = rt.id,
+            recurrence_type = %recurrence_type,
+            recurrence_value = recurrence_value,
+            "Calculating next creation date"
+        );
+
         let create_at = calculate_next_create_at(
             &created_at,
             &recurrence_type,
             recurrence_value
         ).map_err(|e| AppError::from(format!("Failed to calculate next create datetime: {}", e)))?;
 
-        let to_create = to_create(&create_at).map_err(|e| AppError::from(format!("Failed to calculate whether to create: {}", e)))?;
+        let to_create = to_create(&create_at)
+            .map_err(|e| {
+                error!(
+                    task_id = rt.id,
+                    error = %e,
+                    "Failed to determine whether task should be created"
+                );
+
+                AppError::from(format!(
+                    "Failed to calculate whether to create: {}",
+                    e
+                ))
+            })?;
 
         if !to_create {
+            debug!(
+                task_id = rt.id,
+                "Task does not need to be created yet"
+            );
+
             continue;
         }
 
         let new_due_time = calculate_next_due(
             &created_at,
             &due_datetime,
-            &create_at
-        ).map_err(|e| AppError::from(format!("Failed to calculate next due: {}", e)))?;
+            &create_at,
+        )
+        .map_err(|e| {
+            error!(
+                task_id = rt.id,
+                error = %e,
+                "Failed to calculate next due datetime"
+            );
+
+            AppError::from(format!(
+                "Failed to calculate next due: {}",
+                e
+            ))
+        })?;
+
+        info!(
+            task_id = rt.id,
+            create_at = %create_at,
+            due_datetime = %new_due_time,
+            "Creating recurring task"
+        );
 
         tx.execute(
             "INSERT INTO tasks (created_at, category_id, genre_id, title, description, due_datetime, recurrence_type, recurrence_value, background_image)
@@ -95,6 +152,12 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
                 rt.background_image,
             ],
         )?;
+
+        info!(
+            task_id = rt.id,
+            title = %rt.title,
+            "Recurring task created successfully"
+        );
 
         if let Some(genre_id) = rt.genre_id {
             let mut stat = tx.prepare(
@@ -116,9 +179,16 @@ pub fn process_recurring_tasks(app: tauri::AppHandle) -> Result<(), AppError> {
             "UPDATE tasks SET recurrence_type = NULL, recurrence_value = NULL WHERE id = ?1",
             params![rt.id],
         )?;
+
+        debug!(
+            task_id = rt.id,
+            "Recurrence removed from original task"
+        );
     }
 
     tx.commit()?;
+
+    info!("Recurring task processing completed");
 
     Ok(())
 }
