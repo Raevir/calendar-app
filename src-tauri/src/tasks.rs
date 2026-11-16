@@ -3,6 +3,7 @@ use crate::genres::TaskGenre;
 use crate::categories::TaskCategory;
 use crate::images;
 use crate::datetime;
+use crate::recurrences::Recurrence;
 use rusqlite::{params, params_from_iter, Connection, ToSql, Row};
 use serde::{Deserialize, Serialize};
 
@@ -231,6 +232,10 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
     let mut conn = db::get_db_conn(&app);
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
+    if let (Some(kind), Some(value)) = (&dto.recurrence_type, dto.recurrence_value) {
+        Recurrence::parse(kind, value)?;
+    }
+
     let mut updates: Vec<String> = Vec::new();
     let mut params: Vec<Box<dyn ToSql>> = Vec::new();
 
@@ -429,7 +434,7 @@ fn apply_keyword_token(tokens: Vec<KeywordToken>, conditions: &mut Vec<String>, 
             }
 
             KeywordToken::Description(value) => {
-                conditions.push("LOWER(t.description LIKE ?".into());
+                conditions.push("LOWER(t.description) LIKE ?".into());
                 params.push(Box::new(format!("%{}%", value)));
             }
 

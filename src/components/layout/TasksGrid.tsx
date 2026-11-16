@@ -6,10 +6,12 @@ import { Task } from "../../types/taskTypes";
 
 interface TasksGridProps {
   tasks: Task[];
+  readOnly?: boolean;
 }
 
 export function TasksGrid({
-  tasks
+  tasks,
+  readOnly = false,
 } : TasksGridProps) {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [lastDeletedTask, setLastDeletedTask] = useState<Task | null>(null);
@@ -74,7 +76,7 @@ export function TasksGrid({
                        target.tagName === 'TEXTAREA' ||
                        target.isContentEditable;
       
-      if (isTyping) return;
+      if (isTyping || readOnly) return;
       
       if (e.ctrlKey) {
         switch(e.key.toLowerCase()) {
@@ -105,7 +107,7 @@ export function TasksGrid({
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [selectedTask, tasks, createTask]);
+  }, [selectedTask, tasks, createTask, readOnly]);
 
   return (
     <div className="flex flex-wrap justify-center my-4 gap-4">
@@ -116,9 +118,10 @@ export function TasksGrid({
           <TaskCard
             key={task.id}
             initialTask={task}
-            isSelected={task === selectedTask}
-            onSelect={() => handleTaskSelect(task)}
-            onUnselect={() => handleTaskUnselect()}
+            readOnly={readOnly}
+            isSelected={!readOnly && task === selectedTask}
+            onSelect={readOnly ? undefined : () => handleTaskSelect(task)}
+            onUnselect={readOnly ? undefined : () => handleTaskUnselect()}
           />
         )
       )}

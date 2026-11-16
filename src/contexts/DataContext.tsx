@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { UnlistenFn } from "@tauri-apps/api/event";
+import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { createContext, useContext, useState, useRef, useEffect, ReactNode } from "react";
 import { Task, TaskCategory, TaskGenre } from "../types/taskTypes";
 import { DataContextType, FilterState } from "../types/filterTypes";
@@ -28,6 +28,8 @@ export const DataProvider = ({
   const [now, setNow] = useState(Date.now());
   const [windowActive, setWindowActive] = useState(true);
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
+  const [showUpcoming, setShowUpcoming] = useState(false);
+  const [upcomingTasks, setUpcomingTasks] = useState<Task[]>([]);
 
   const { showToast } = useToast();
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -40,6 +42,15 @@ export const DataProvider = ({
       setTasks(data as Task[]);
     } catch (error) {
       showToast(`Failed to fetch tasks: ${error}`, { type: 'error', persistent: true });
+    }
+  };
+
+  const fetchUpcomingTasks = async (dto: FilterState) => {
+    try {
+      const data = await invoke<Task[]>("get_upcoming_tasks", { dto });
+      setUpcomingTasks(data);
+    } catch (error) {
+      showToast(`Failed to fetch upcoming tasks: ${error}`, { type: 'error', persistent: true });
     }
   };
 
@@ -152,15 +163,39 @@ export const DataProvider = ({
     refreshData();
   }, []);
 
+  // Refetch when the backend creates tasks in the background (recurring tasks)
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  const showUpcomingRef = useRef(showUpcoming);
+  showUpcomingRef.current = showUpcoming;
+
+  useEffect(() => {
+    const unlisten = listen("tasks-changed", () => {
+      fetchTasks(filtersRef.current);
+      if (showUpcomingRef.current) fetchUpcomingTasks(filtersRef.current);
+    });
+    return () => {
+      unlisten.then(fn => fn());
+    };
+  }, []);
+
   // Fetch tasks when filters change
   useEffect(() => {
     if (inputTimeoutRef.current) {
       clearTimeout(inputTimeoutRef.current);
       inputTimeoutRef.current = null;
     }
-    
+
     inputTimeoutRef.current = setTimeout(() => fetchTasks(filters), 200);
   }, [filters]);
+
+  // Fetch upcoming tasks when the preview is shown and whenever filters change while it is shown
+  useEffect(() => {
+    if (!showUpcoming) return;
+
+    const timeout = setTimeout(() => fetchUpcomingTasks(filters), 200);
+    return () => clearTimeout(timeout);
+  }, [showUpcoming, filters]);
 
   return (
     <DataContext.Provider value={{
@@ -177,7 +212,10 @@ export const DataProvider = ({
       fetchCategories,
       fetchGenres,
       createTask,
-      now
+      now,
+      showUpcoming,
+      setShowUpcoming,
+      upcomingTasks,
     }}>
       {children}
     </DataContext.Provider>

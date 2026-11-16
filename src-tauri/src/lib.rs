@@ -33,7 +33,7 @@ pub fn run() {
             db::init_db(app).expect("failed to initialize database");
             db::seed_reference_data(app.handle().clone())
                 .expect("failed to seed reference data");
-            recurrences::process_recurring_tasks(app.handle().clone())?;
+            recurrences::start_scheduler(app.handle().clone());
             tray::create_tray(app)?;
             notification::setup_notification_handlers(app);
             Ok(())
@@ -52,6 +52,7 @@ pub fn run() {
             tasks::delete_task,
             tasks::update_task,
             tasks::complete_task,
+            recurrences::get_upcoming_tasks,
             images::get_available_icons,
             images::get_image_path,
             db::seed_reference_data

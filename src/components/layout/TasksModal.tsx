@@ -7,12 +7,14 @@ interface TasksModalProps {
   selectedDay: Date;
   tasks: Task[];
   hideModal: () => void;
+  readOnly?: boolean;
 }
 
 export function TasksModal({
   selectedDay,
   tasks,
-  hideModal
+  hideModal,
+  readOnly = false,
 } : TasksModalProps) {
   // Remove scroll from main view
   useEffect(() => {
@@ -55,6 +57,7 @@ export function TasksModal({
         <div className="flex-1 overflow-y-auto p-4">
           <TasksGrid
             tasks={tasks}
+            readOnly={readOnly}
           />
         </div>
       </div>

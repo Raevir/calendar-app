@@ -37,6 +37,7 @@ interface TaskCardProps {
   isSelected?: boolean;
   onSelect?: (task: Task) => void;
   onUnselect?: () => void;
+  readOnly?: boolean;
 }
 
 export function TaskCard({
@@ -44,6 +45,7 @@ export function TaskCard({
   isSelected,
   onSelect,
   onUnselect,
+  readOnly = false,
 }: TaskCardProps) {
   const [task, setTask] = useState(initialTask);
   const [isEditing, setIsEditing] = useState(false);
@@ -517,6 +519,16 @@ export function TaskCard({
             </div>
 
             {/* Lower Bar */}
+            {readOnly ? (
+              <div className="flex justify-center items-center h-8">
+                <GlassBackground
+                  color='secondary'
+                  className="text-xs text-white px-2 py-1 rounded-lg"
+                >
+                  <span className="outline-black">Upcoming</span>
+                </GlassBackground>
+              </div>
+            ) : (
             <div className="grid grid-cols-5 gap-4">
               {/* Edit Task Button */}
               <div className='col-span-1 flex justify-center items-center'>
@@ -596,6 +608,7 @@ export function TaskCard({
                 </Button>
               </div>
             </div>
+            )}
           </div>
         </div>
 
@@ -616,13 +629,15 @@ export function TaskCard({
         </div>
 
         {/* Hide Task Button */}
-        <Button
-          onClick={deleteLocalTask}
-          className="absolute top-0 right-0 p-0 opacity-0 hover:opacity-100"
-          color='error'
-        >
-          <FaXmark className='h-4 w-4' />
-        </Button>
+        {!readOnly && (
+          <Button
+            onClick={deleteLocalTask}
+            className="absolute top-0 right-0 p-0 opacity-0 hover:opacity-100"
+            color='error'
+          >
+            <FaXmark className='h-4 w-4' />
+          </Button>
+        )}
 
         {/* Image Cropper Modal */}
         {isImageCropperModalOpen && (

@@ -23,4 +23,7 @@ export interface DataContextType {
   fetchGenres: () => void;
   createTask: () => void;
   now: number;
+  showUpcoming: boolean;
+  setShowUpcoming: React.Dispatch<React.SetStateAction<boolean>>;
+  upcomingTasks: Task[];
 }

@@ -57,7 +57,11 @@ export default function TaskDisplay({
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [dayModalOpen, setDayModalOpen] = useState(false);
 
-  const { tasks, selectedDay, setSelectedDay } = useData();
+  const { tasks: currentTasks, upcomingTasks, showUpcoming, selectedDay, setSelectedDay } = useData();
+  const tasks = showUpcoming ? upcomingTasks : currentTasks;
+  // Remount the cards when switching lists: previews share ids with their source tasks,
+  // and cards keep their own state.
+  const listKey = showUpcoming ? 'upcoming' : 'current';
 
   const tasksByDate: Map<string, Task[]> = useMemo(() => {
     const map = new Map<string, Task[]>();
@@ -165,7 +169,9 @@ export default function TaskDisplay({
       {/* Grid */}
       {displayMode === "grid" && (
         <TasksGrid
+          key={listKey}
           tasks={tasks}
+          readOnly={showUpcoming}
         />
       )}
 
@@ -251,6 +257,8 @@ export default function TaskDisplay({
       {/* Day Modal */}
       {dayModalOpen && selectedDay && (
         <TasksModal
+          key={listKey}
+          readOnly={showUpcoming}
           selectedDay={selectedDay}
           tasks={tasksByDate.get(dateKey(selectedDay)) ?? []}
           hideModal={closeDay}

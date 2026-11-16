@@ -8,6 +8,7 @@ import {
   FaCalendarDays,
   FaChevronDown,
 } from "react-icons/fa6";
+import { TbCalendarRepeat } from "react-icons/tb";
 import { useState, useEffect } from "react";
 import { useData } from "../../contexts/DataContext";
 
@@ -26,7 +27,7 @@ export function Header({
 }: HeaderProps) {
   const [isHeaderExpanded, setIsHeaderExpanded] = useState<boolean>(false);
 
-  const { createTask } = useData();
+  const { createTask, showUpcoming, setShowUpcoming } = useData();
 
   // Keyboard input handler
   useEffect(() => {
@@ -79,7 +80,6 @@ export function Header({
                 toggleTaskDisplayMode();
                 setIsHeaderExpanded(false);
               }}
-              className="mr-auto"
             >
               <div className="p-1">
                 {taskDisplayMode === 'grid' ? (
@@ -87,6 +87,21 @@ export function Header({
                 ) : (
                   <FaCalendarDays />
                 )}
+              </div>
+            </Button>
+
+            <Button
+              color={showUpcoming ? 'secondary' : 'info'}
+              onClick={() => {
+                setShowUpcoming(!showUpcoming);
+                setIsHeaderExpanded(false);
+              }}
+              className="mr-auto"
+              title="Show the tasks that recurring tasks will create next"
+            >
+              <div className='flex items-center gap-2'>
+                <TbCalendarRepeat />
+                Upcoming
               </div>
             </Button>
 
