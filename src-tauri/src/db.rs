@@ -69,12 +69,18 @@ pub fn seed_reference_data(app: tauri::AppHandle) -> Result<(), String> {
         ("Other", "#9e9e9e"),
     ];
 
-    for (name, color) in categories {
-        conn.execute(
-            "INSERT OR IGNORE INTO task_categories (name, color)
-             VALUES (?1, ?2)",
-            params![name, color],
-        ).map_err(|e| e.to_string())?;
+    let category_count: i64 = conn
+        .query_row("SELECT COUNT(*) FROM task_categories", [], |row| row.get(0))
+        .map_err(|e| e.to_string())?;
+
+    if category_count == 0 {
+        for (name, color) in categories {
+            conn.execute(
+                "INSERT OR IGNORE INTO task_categories (name, color)
+                 VALUES (?1, ?2)",
+                params![name, color],
+            ).map_err(|e| e.to_string())?;
+        }
     }
 
     let genres = [
@@ -87,13 +93,18 @@ pub fn seed_reference_data(app: tauri::AppHandle) -> Result<(), String> {
         ("ww.webp", "WW",  r##"["#1B1C22", "#8D92A1", "#3B5291", "#99B4D1", "#EAEAEA", "#F2D7C5"]"##)
     ];
 
+    let genre_count: i64 = conn
+        .query_row("SELECT COUNT(*) FROM task_genres", [], |row| row.get(0))
+        .map_err(|e| e.to_string())?;
 
-    for (icon, name, colors) in genres {
-        conn.execute(
-            "INSERT OR IGNORE INTO task_genres (icon, name, colors)
-             VALUES (?1, ?2, ?3)",
-            params![icon, name, colors],
-        ).map_err(|e| e.to_string())?;
+    if genre_count == 0 {
+        for (icon, name, colors) in genres {
+            conn.execute(
+                "INSERT OR IGNORE INTO task_genres (icon, name, colors)
+                 VALUES (?1, ?2, ?3)",
+                params![icon, name, colors],
+            ).map_err(|e| e.to_string())?;
+        }
     }
 
     Ok(())
