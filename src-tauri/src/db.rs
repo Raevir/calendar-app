@@ -83,6 +83,7 @@ pub fn seed_reference_data(app: tauri::AppHandle) -> Result<(), String> {
         ("gi.webp", "GI",  r##"["#F9F9F4", "#E3E9D2", "#1347A4", "#0A1342", "#F6E06D", "#FBCEC1"]"##),
         ("hsr.png", "HSR", r##"["#FFFFFF", "#E7C5D9", "#77EBFB", "#C15ED4", "#62CCFF"]"##),
         ("zzz.png", "ZZZ", r##"["#F58A27", "#E1E8E9", "#AABAC1", "#F7C93F", "#2C3E25"]"##),
+        ("nte.png", "NTE",  r##"["#1B1C22", "#8D92A1", "#3B5291", "#99B4D1", "#EAEAEA", "#F2D7C5"]"##),
         ("ww.webp", "WW",  r##"["#1B1C22", "#8D92A1", "#3B5291", "#99B4D1", "#EAEAEA", "#F2D7C5"]"##)
     ];
 

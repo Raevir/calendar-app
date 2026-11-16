@@ -16,14 +16,15 @@ export function toLocal(utcDateTime: string): string {
 };
 
 export function formatDisplay(utcDateTime: string): string {
-  if (!utcDateTime) return 'No due date';
+  if (!utcDateTime) return 'No datetime';
   const date = new Date(utcDateTime + ' UTC');
   return date.toLocaleString(undefined, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
+      hour12: false
   });
 };
 

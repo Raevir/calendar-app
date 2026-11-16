@@ -12,6 +12,8 @@ mod recurrences;
 
 mod datetime;
 
+mod logging;
+
 #[cfg(target_os = "windows")]
 pub fn run() {
     tauri::Builder::default()
@@ -21,6 +23,12 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
+            use tauri::Manager;
+
+            let log_guard = logging::init(app.handle())
+                .expect("Failed to initialize logging");
+
+            app.manage(log_guard);
             window::setup_window(app)?;
             db::init_db(app).expect("failed to initialize database");
             recurrences::process_recurring_tasks(app.handle().clone())?;
