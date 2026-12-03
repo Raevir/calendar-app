@@ -1,21 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
 import { FaXmark } from "react-icons/fa6";
 import { Task } from '../../types/taskTypes';
-import { GradientBorderWrapper } from '../ui/GradientWrapper';
-import { WARNING_COLOR_GRADIENT } from '../../lib/colors';
 import { Button } from '../ui/Button';
-import { GlassBackground } from '../ui/GlassBackground';
-import { formatDisplay } from '../../lib/time';
 import { useToast } from "../../contexts/ToastContext";
-import {
-  FaSquarePen,
-  FaClock,
-  FaCalendarCheck, 
-  FaCalendarXmark
-} from 'react-icons/fa6';
+import { useData } from "../../contexts/DataContext";
+import { TaskCardView } from '../features/TaskCardView';
 
 interface ImageCropperModalProps {
-  hideModal: () => void;
+  /** Called when the picker closes; `applied` is false when it was cancelled. */
+  hideModal: (applied: boolean) => void;
   task: Task;
   savedCroppedImage: string | null;
   setSavedCroppedImage: React.Dispatch<React.SetStateAction<string | null>>;
@@ -43,6 +36,10 @@ export function ImageCropperModal({
   const modalContainerRef = useRef<HTMLDivElement>(null);
 
   const { showToast } = useToast();
+  const { now } = useData();
+
+  // The image when the picker opened; Cancel and Esc go back to it.
+  const [initialImage] = useState(savedCroppedImage);
 
   // Remove scroll from main view
   useEffect(() => {
@@ -181,8 +178,9 @@ const handleImageClick = () => {
     });
   };
 
-  const closeModal = () => {
-    hideModal();
+  const closeModal = (applied: boolean) => {
+    if (!applied) setSavedCroppedImage(initialImage);
+    hideModal(applied);
     setZoomLevel(100);
   };
 
@@ -197,7 +195,7 @@ const handleImageClick = () => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        closeModal();
+        closeModal(false);
       }
 
       else if (e.ctrlKey && e.key === 'v') {
@@ -215,7 +213,7 @@ const handleImageClick = () => {
   }, []);
 
   return (
-    <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-[300]">
       {/* Main Container with two columns */}
       <div className="flex gap-6 max-w-7xl w-full mx-4 h-[90vh]">
         
@@ -377,16 +375,13 @@ const handleImageClick = () => {
                 {/* Action Buttons */}
                 <div className="flex gap-2">
                   <button
-                    onClick={() => {
-                      closeModal();
-                    }}
+                    onClick={() => closeModal(true)}
                     className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                   >
                     Apply
                   </button>
                   <button
-                    onClick={() => closeModal()
-                    }
+                    onClick={() => closeModal(false)}
                     className="flex-1 px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors"
                   >
                     Cancel
@@ -397,156 +392,7 @@ const handleImageClick = () => {
                 <div>
                   <p className="text-sm text-gray-400 mb-3">Current Selection:</p>
                   <div className="flex flex-wrap justify-center my-4 gap-4">
-                    <GradientBorderWrapper
-                      padding="p-[10px]"
-                      variant="rotate"
-                      colors={WARNING_COLOR_GRADIENT}
-                    >
-                      <div
-                        className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-75 h-75`}
-                        style={{
-                          backgroundImage: savedCroppedImage ? `url(${savedCroppedImage})` : 'none',
-                          backgroundSize: 'cover',
-                          backgroundPosition: 'center'
-                        }}
-                      >
-                        {/* Header */}
-                        <div className="flex px-4 pt-4 justify-between items-center gap-4">
-                          <div
-                            className="
-                              line-clamp-3 text-2xl font-bold text-white bg-transparent
-                              [text-shadow:0px_0px_4px_rgba(0,0,0,0.9),0px_0px_6px_rgba(0,0,0,0.8),1px_1px_2px_rgba(0,0,0,0.9),-1px_-1px_2px_rgba(0,0,0,0.9)]
-                            "
-                            style={{
-                            }}
-                          >
-                            {task.title}
-                          </div>
-                          {task.genre?.icon && (
-                            <img
-                              src={`/icons/${task.genre.icon}`}
-                              alt={task.genre.name}
-                              className='w-16 h-16 border-2 border-black rounded object-contain'
-                            />
-                          )}
-                        </div>
-
-                        {/* Description */}
-                        <div className="px-4">
-                          {task.description && (
-                            <div className='w-fit text-sm px-2 py-1 text-gray-200 bg-black/60 rounded mt-2 line-clamp-3'>
-                              {task.description}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Category & Genre Selectors */}
-                        <div className="flex px-4 flex-col gap-2 mt-auto">
-                          {/* Category Select */}
-                          <div className="flex justify-end w-full gap-2">
-                            <GlassBackground
-                              as="div"
-                              color="error"
-                              className="text-xs text-white px-2 py-1 rounded-lg"
-                            >
-                              <span className="outline-black">
-                                {task.category?.name || 'Uncategorized'}
-                              </span>
-                            </GlassBackground>
-                          </div>
-                        </div>
-
-                        {/* Footer */}
-                        <div className="mt-2 px-4 pt-2 pb-1 rounded-b-lg">
-                          <div className="flex flex-col gap-2">
-                            {/* Upper Bar */}
-                            <div className="grid grid-cols-5 gap-4">
-                              {/* Display mode toggle */}
-                              <div className='col-span-1 flex justify-center items-center'>
-                                <Button
-                                  color='transparent'
-                                  glass
-                                  size='sm'
-                                >
-                                  <FaClock />
-                                </Button>
-                              </div>
-                
-                              {/* Due Date */}
-                              <div className={`
-                                col-span-4 flex justify-end items-center
-                              `}>
-                                {task.due_datetime && (
-                                  <GlassBackground
-                                    as="div"
-                                    color="info"
-                                    className="text-xs text-white px-2 py-1 rounded-lg"
-                                  >
-                                    <span className="outline-black">
-                                      {formatDisplay(new Date().toUTCString())}
-                                    </span>
-                                  </GlassBackground>
-                                )}
-                              </div>
-                            </div>
-                
-                            {/* Lower Bar */}
-                            <div className="grid grid-cols-5 gap-4">
-                              {/* Edit Task Button */}
-                              <div className='col-span-1 flex justify-center items-center'>
-                                <Button
-                                  color='transparent'
-                                  size='sm'
-                                  glass
-                                >
-                                  <FaSquarePen />
-                                </Button>
-                              </div>
-                
-                              {/* Save Task Button */}
-                              <div className={`flex justify-center items-center col-span-1`}>
-                              </div>
-                
-                              {/* Background Image Button */}
-                              <div className={`flex justify-center items-center col-span-1`}>
-
-                              </div>
-                
-                              {/* Delete Task Button */}
-                              <div className={`flex justify-center items-center col-span-1`}>
-                              </div>
-                
-                              {/* Completion Toggle */}
-                              <div className='col-span-1 flex justify-center items-center'>
-                                <Button
-                                  color={task.completed_datetime ? 'success' : 'info'}
-                                  glass
-                                  size='sm'
-                                >
-                                  {task.completed_datetime
-                                    ? <FaCalendarCheck/>
-                                    : <FaCalendarXmark/>
-                                  }
-                                </Button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      {/* Pagination Dots */}
-                      <div className="flex justify-center items-center gap-2 pb-1">
-                        <Button
-                          color='primary'
-                          glass
-                          className='rounded-full p-1'
-                        />
-                        <Button
-                          color='transparent'
-                          glass
-                          className='rounded-full p-1'
-                        />
-                      </div>
-                      </div>
-                    </GradientBorderWrapper>
+                    <TaskCardView task={task} now={now} imageUrl={savedCroppedImage} />
                   </div>
                 </div>
   
@@ -585,7 +431,7 @@ const handleImageClick = () => {
   
         {/* Close Button */}
         <button
-          onClick={closeModal}
+          onClick={() => closeModal(false)}
           className="absolute top-12 right-4 text-gray-400 hover:text-white transition-colors"
           aria-label="Close modal"
         >

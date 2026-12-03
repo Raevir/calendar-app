@@ -1,0 +1,223 @@
+// The card's look, shared by the task grid, the "upcoming" preview and the image cropper's preview.
+// It only displays a task; every action is optional and comes from the caller.
+import { ReactNode, useState } from "react";
+import { TbCalendarRepeat } from "react-icons/tb";
+import {
+  FaArrowRotateLeft,
+  FaCheck,
+  FaCircleCheck,
+  FaCircleExclamation,
+  FaImage,
+  FaPenToSquare,
+  FaRegClock,
+  FaTriangleExclamation,
+} from "react-icons/fa6";
+import { Task } from "../../types/taskTypes";
+import { parseUtc, formatDisplay, getRelativeTime } from "../../lib/time";
+import { describeRecurrence, nextOccurrence, formatShortDate } from "../../lib/recurrence";
+import { parseColors, DEFAULT_COLOR_GRADIENT } from "../../lib/colors";
+import { GradientBorderWrapper } from "../ui/GradientWrapper";
+import { GlassBackground } from "../ui/GlassBackground";
+import { Button } from "../ui/Button";
+
+export interface TaskCardActions {
+  onEdit: () => void;
+  onChangeImage: () => void;
+  onToggleComplete: () => void;
+}
+
+interface TaskCardViewProps {
+  task: Task;
+  now: number;
+  /** Background image URL, if any. */
+  imageUrl?: string | null;
+  /** Buttons for editing and completing; without them the card is display-only. */
+  actions?: TaskCardActions;
+  /** Shown in place of the Done button when there are no actions (e.g. "Upcoming"). */
+  badge?: string;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const STATUS_STYLES: Record<string, string> = {
+  success: 'bg-green-600/30 border-green-500/70 text-green-100',
+  error: 'bg-red-600/40 border-red-500/80 text-red-50',
+  warning: 'bg-amber-500/30 border-amber-400/80 text-amber-50',
+  info: 'bg-white/10 border-white/25 text-gray-100',
+};
+
+const textShadow = '[text-shadow:0px_0px_4px_rgba(0,0,0,0.9),1px_1px_2px_rgba(0,0,0,0.9)]';
+
+function IconButton({ title, onClick, children }: { title: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className="w-7 h-7 flex items-center justify-center rounded-md bg-black/50 border border-white/20 hover:border-white/60 hover:bg-black/70 cursor-pointer"
+    >
+      {children}
+    </button>
+  );
+}
+
+export function TaskCardView({ task, now, imageUrl = null, actions, badge }: TaskCardViewProps) {
+  const completed = !!task.completed_datetime;
+  const dueMs = task.due_datetime ? parseUtc(task.due_datetime).getTime() : null;
+  const pastDue = !completed && dueMs !== null && dueMs < now;
+  const soonDue = !completed && dueMs !== null && dueMs >= now && dueMs - now <= 3 * DAY_MS;
+  const missing = [!task.category && 'category', !task.genre && 'activity'].filter(Boolean);
+
+  // Urgent dates start as "in 4h", others as an exact date; clicking the status switches.
+  const [relative, setRelative] = useState(pastDue || soonDue);
+
+  const status = (() => {
+    if (completed) {
+      const at = task.completed_datetime!;
+      return { tone: 'success', icon: <FaCircleCheck />, label: relative ? `Done ${getRelativeTime(at, now)} ago` : `Done ${formatDisplay(at)}` };
+    }
+    if (!task.due_datetime) return { tone: 'info', icon: <FaRegClock />, label: 'No due date' };
+    const due = task.due_datetime;
+    if (pastDue) {
+      return { tone: 'error', icon: <FaTriangleExclamation />, label: relative ? `Overdue ${getRelativeTime(due, now)}` : `Overdue · ${formatDisplay(due)}` };
+    }
+    return {
+      tone: soonDue ? 'warning' : 'info',
+      icon: <FaRegClock />,
+      label: relative ? `Due in ${getRelativeTime(due, now)}` : `Due ${formatDisplay(due)}`,
+    };
+  })();
+
+  const statusTooltip = [
+    task.due_datetime && `Due: ${formatDisplay(task.due_datetime)}`,
+    task.completed_datetime && `Completed: ${formatDisplay(task.completed_datetime)}`,
+    task.created_at && `Created: ${formatDisplay(task.created_at)}`,
+    'Click to switch between relative and exact time',
+  ].filter(Boolean).join('\n');
+
+  const recurrenceText = describeRecurrence(task);
+  const next = nextOccurrence(task, now);
+  const colors = task.genre ? parseColors(task.genre.colors) : DEFAULT_COLOR_GRADIENT;
+  const hasImage = !!imageUrl;
+
+  return (
+    <GradientBorderWrapper padding="p-[6px]" variant="linear" colors={colors}>
+      <div
+        className="flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-75 h-75 overflow-hidden"
+        style={{
+          backgroundImage: imageUrl ? `url("${imageUrl}")` : undefined,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      >
+        {/* Header: icon and title (full width) */}
+        <div className="flex items-start gap-3 px-4 pt-4">
+          {task.genre?.icon && (
+            <img
+              src={`/icons/${task.genre.icon}`}
+              alt={task.genre.name}
+              title={task.genre.name}
+              className="w-10 h-10 shrink-0 border-2 border-black rounded object-contain"
+            />
+          )}
+          <div
+            title={task.title}
+            className={`flex-1 min-w-0 line-clamp-4 text-lg font-bold leading-tight ${textShadow}
+              ${completed ? 'line-through decoration-2 text-gray-300' : ''}`}
+          >
+            {task.title || <span className="italic text-gray-400">Untitled</span>}
+          </div>
+
+        </div>
+
+        {/* Body */}
+        <div className={`flex-1 min-h-0 flex flex-col gap-2 px-4 pt-2 overflow-hidden ${completed ? 'opacity-50' : ''}`}>
+          {task.description && (
+            <div
+              title={task.description}
+              className={`text-sm text-gray-200 line-clamp-3 w-fit ${hasImage ? 'bg-black/60 rounded px-2 py-1' : ''}`}
+            >
+              {task.description}
+            </div>
+          )}
+
+          <div className="mt-auto flex flex-col gap-2 pb-2">
+            {recurrenceText && (
+              <div
+                className={`flex items-center gap-1.5 text-xs text-sky-200 w-fit ${hasImage ? 'bg-black/60 rounded px-2 py-1' : ''}`}
+                title="Repeats: a new copy is created on this schedule"
+              >
+                <TbCalendarRepeat className="w-4 h-4 shrink-0" />
+                <span>
+                  {recurrenceText}
+                  {next && <> · next {formatShortDate(next, now)}</>}
+                </span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {task.category && (
+                <GlassBackground as="span" color={task.category.color} className="text-xs px-2 py-0.5 rounded-md">
+                  <span className="outline-black">{task.category.name}</span>
+                </GlassBackground>
+              )}
+              {task.genre && (
+                <GlassBackground as="span" color="info" className="text-xs px-2 py-0.5 rounded-md">
+                  <span className="outline-black">{task.genre.name}</span>
+                </GlassBackground>
+              )}
+              {missing.length > 0 && actions && (
+                <button
+                  onClick={actions.onEdit}
+                  title={`Missing ${missing.join(' and ')}. Click to edit.`}
+                  className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-md border border-amber-400/70 bg-amber-500/20 text-amber-200 cursor-pointer hover:bg-amber-500/30"
+                >
+                  <FaCircleExclamation className="w-3 h-3" /> Needs info
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer: status, then image / edit / done */}
+        <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-white/10 bg-black/50">
+          <button
+            onClick={() => setRelative(r => !r)}
+            title={statusTooltip}
+            className={`flex items-center gap-1.5 min-w-0 h-7 text-xs font-medium px-2 rounded-md border cursor-pointer ${STATUS_STYLES[status.tone]}`}
+          >
+            <span className="shrink-0">{status.icon}</span>
+            <span className="truncate">{status.label}</span>
+          </button>
+
+          {actions ? (
+            <div className="flex items-center gap-1 shrink-0">
+              <IconButton title={hasImage ? 'Change image' : 'Add image'} onClick={actions.onChangeImage}>
+                <FaImage className="w-3.5 h-3.5" />
+              </IconButton>
+              <IconButton title="Edit" onClick={actions.onEdit}>
+                <FaPenToSquare className="w-3.5 h-3.5" />
+              </IconButton>
+              <Button
+                onClick={actions.onToggleComplete}
+                color="transparent"
+                glass
+                size="xs"
+                title={completed ? 'Mark as not done' : 'Mark as done'}
+                className="shrink-0 rounded-md h-7"
+              >
+                <span className="flex items-center gap-1.5">
+                  {completed ? <><FaArrowRotateLeft /> Undo</> : <><FaCheck /> Done</>}
+                </span>
+              </Button>
+            </div>
+          ) : badge ? (
+            <GlassBackground color="secondary" className="flex items-center h-7 text-xs px-2 rounded-md shrink-0">
+              <span className="outline-black">{badge}</span>
+            </GlassBackground>
+          ) : null}
+        </div>
+      </div>
+    </GradientBorderWrapper>
+  );
+}

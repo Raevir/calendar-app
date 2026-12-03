@@ -232,26 +232,26 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
     let mut conn = db::get_db_conn(&app);
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
-    if let (Some(kind), Some(value)) = (&dto.recurrence_type, dto.recurrence_value) {
-        Recurrence::parse(kind, value)?;
-    }
-
     let mut updates: Vec<String> = Vec::new();
     let mut params: Vec<Box<dyn ToSql>> = Vec::new();
 
     if let Some(due_datetime) = datetime::parse_frontend_datetime(dto.due_datetime)? {
         updates.push("due_datetime = ?".into());
-        params.push(Box::new(due_datetime.to_string()));
+        params.push(Box::new(due_datetime));
     }
 
-    if let Some(recurrence_type) = dto.recurrence_type {
-        updates.push("recurrence_type = ?".into());
-        params.push(Box::new(recurrence_type));
-    }
-
-    if let Some(recurrence_value) = dto.recurrence_value {
-        updates.push("recurrence_value = ?".into());
-        params.push(Box::new(recurrence_value));
+    match dto.recurrence_type.as_deref() {
+        // An empty type turns the recurrence off.
+        Some("") => updates.push("recurrence_type = NULL, recurrence_value = NULL".into()),
+        Some(kind) => {
+            let value = dto.recurrence_value.ok_or("A recurrence needs a value")?;
+            Recurrence::parse(kind, value)?;
+            updates.push("recurrence_type = ?".into());
+            params.push(Box::new(kind.to_string()));
+            updates.push("recurrence_value = ?".into());
+            params.push(Box::new(value));
+        }
+        None => {}
     }
 
     if let Some(category_id) = dto.category_id {
@@ -271,7 +271,7 @@ pub fn update_task(app: tauri::AppHandle, dto: UpdateTaskDto) -> Result<Task, St
 
     if let Some(created_at) = datetime::parse_frontend_datetime(dto.created_at)? {
         updates.push("created_at = ?".into());
-        params.push(Box::new(created_at.to_string()));
+        params.push(Box::new(created_at));
     }
 
     updates.push("description = ?".into());
@@ -316,8 +316,7 @@ pub fn complete_task(app: tauri::AppHandle, dto: CompleteTaskDto) -> Result<Task
     let mut conn = db::get_db_conn(&app);
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
-    let completed_datetime = datetime::parse_frontend_datetime(dto.completed_datetime)?
-        .map(|dt| dt.to_string());
+    let completed_datetime = datetime::parse_frontend_datetime(dto.completed_datetime)?;
 
     tx.execute(
         "UPDATE tasks SET completed_datetime = ? WHERE id = ?",
@@ -389,16 +388,20 @@ fn map_task(row: &Row) -> rusqlite::Result<Task> {
         None => None
     };
 
+    let due_datetime: Option<String> = row.get(3)?;
+    let completed_datetime: Option<String> = row.get(4)?;
+    let created_at: String = row.get(6)?;
+
     Ok(Task {
         id: row.get(0)?,
         title: row.get(1)?,
         description: row.get(2)?,
-        due_datetime: row.get(3)?,
+        due_datetime: due_datetime.map(datetime::db_to_api),
         recurrence_type: row.get(14)?,
         recurrence_value: row.get(15)?,
-        completed_datetime: row.get(4)?,
+        completed_datetime: completed_datetime.map(datetime::db_to_api),
         background_image: row.get(5)?,
-        created_at: row.get(6)?,
+        created_at: datetime::db_to_api(created_at),
         category,
         genre
     })

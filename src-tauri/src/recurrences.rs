@@ -14,7 +14,7 @@ use rusqlite::{params, Transaction};
 use tauri::{AppHandle, Emitter};
 use tracing::{error, info, warn};
 
-use crate::datetime::{db_utc_to_local, local_to_db_utc};
+use crate::datetime::{local_to_utc, to_api, to_db, utc_to_local};
 use crate::db;
 use crate::error::AppError;
 use crate::notification::create_notification;
@@ -232,8 +232,8 @@ fn load_recurring_tasks(tx: &Transaction) -> Result<Vec<RecurringTask>, AppError
 
 fn occurrence_from_db(created_at: &str, due_datetime: Option<&str>) -> Result<Occurrence, String> {
     Ok(Occurrence {
-        start: db_utc_to_local(created_at)?,
-        due: due_datetime.map(db_utc_to_local).transpose()?,
+        start: utc_to_local(created_at)?,
+        due: due_datetime.map(utc_to_local).transpose()?,
     })
 }
 
@@ -257,8 +257,8 @@ fn preview_next(task: Task, now: NaiveDateTime) -> Result<Option<Task>, String> 
     let next = latest_started_occurrence(rule, &current, now).or_else(|| rule.next(&current));
 
     Ok(next.map(|next| Task {
-        created_at: local_to_db_utc(next.start),
-        due_datetime: next.due.map(local_to_db_utc),
+        created_at: to_api(local_to_utc(next.start)),
+        due_datetime: next.due.map(|due| to_api(local_to_utc(due))),
         completed_datetime: None,
         ..task
     }))
@@ -300,8 +300,8 @@ fn insert_successor(tx: &Transaction, task: &RecurringTask, next: &Occurrence) -
                             recurrence_type, recurrence_value, background_image)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
-            local_to_db_utc(next.start),
-            next.due.map(local_to_db_utc),
+            to_db(local_to_utc(next.start)),
+            next.due.map(|due| to_db(local_to_utc(due))),
             task.category_id,
             task.genre_id,
             task.title,

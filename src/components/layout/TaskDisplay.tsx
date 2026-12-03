@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Button } from "../ui/Button";
 import { useData } from "../../contexts/DataContext";
 import { Task } from "../../types/taskTypes";
-import { dateKey } from "../../lib/time";
+import { dateKey, parseUtc } from "../../lib/time";
 import { 
   FaChevronLeft,
   FaChevronRight,
@@ -69,7 +69,7 @@ export default function TaskDisplay({
     for (const task of tasks) {
       if (!task.due_datetime) continue;
 
-      const d = new Date(task.due_datetime);
+      const d = parseUtc(task.due_datetime);
       if (isNaN(d.getTime())) continue;
 
       const key = dateKey(d);
@@ -80,7 +80,7 @@ export default function TaskDisplay({
     }
 
     for (const arr of map.values()) {
-      arr.sort((a, b) => new Date(a.due_datetime ?? 0).getTime() - new Date(b.due_datetime ?? 0).getTime());
+      arr.sort((a, b) => parseUtc(a.due_datetime!).getTime() - parseUtc(b.due_datetime!).getTime());
     }
 
     return map;

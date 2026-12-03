@@ -1,5 +1,6 @@
 use crate::db;
 use crate::datetime;
+use chrono::{Days, Local, NaiveTime};
 use rusqlite::params;
 use itertools::Itertools;
 use serde::{Serialize, Deserialize};
@@ -32,38 +33,38 @@ pub fn create_notification(app: &tauri::AppHandle, title: &str, body: &str) {
 
 pub fn check_and_notify_due_tasks(app: &tauri::AppHandle) -> Result<(), String> {
     let conn = db::get_db_conn(app);
-    
-    let (today_str, next_week_str) = datetime::get_date_range_utc(7);
-    
+
+    // Days are counted in local time: "due today" means today on the user's calendar.
+    let today = Local::now().date_naive();
+    let end_of_window = today
+        .checked_add_days(Days::new(8))
+        .ok_or("Date out of range")?
+        .and_time(NaiveTime::MIN);
+    let end_of_window_utc = datetime::to_db(datetime::local_to_utc(end_of_window));
+
     let mut stmt = conn.prepare(
-    "SELECT id, title, due_datetime, 
-            julianday(due_datetime) - julianday(?1) as days_difference
-         FROM tasks 
-         WHERE due_datetime IS NOT NULL 
+        "SELECT id, title, due_datetime
+         FROM tasks
+         WHERE due_datetime IS NOT NULL
            AND completed_datetime IS NULL
-           AND (
-               date(due_datetime) < date(?1)  -- past due
-               OR date(due_datetime) BETWEEN date(?1) AND date(?2)  -- next 7 days
-           )
+           AND due_datetime < ?1  -- overdue, or due within the next 7 days
          ORDER BY due_datetime"
     ).map_err(|e| e.to_string())?;
-    
-    let rows = stmt.query_map(
-        params![today_str, next_week_str],
-        |row| {
-            let days_diff: f64 = row.get(3)?;
-            Ok(DueTask {
-                id: row.get(0)?,
-                title: row.get(1)?,
-                due_datetime: row.get(2)?,
-                days_until_due: days_diff as i64,
-            })
-        }
-    ).map_err(|e| e.to_string())?;
-    
+
+    let rows = stmt.query_map(params![end_of_window_utc], |row| {
+        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?))
+    }).map_err(|e| e.to_string())?;
+
     let mut due_tasks = Vec::new();
-    for task in rows {
-        due_tasks.push(task.map_err(|e| e.to_string())?);
+    for row in rows {
+        let (id, title, due_datetime) = row.map_err(|e| e.to_string())?;
+        let due_date = datetime::utc_to_local(&due_datetime)?.date();
+        due_tasks.push(DueTask {
+            id,
+            title,
+            due_datetime: datetime::db_to_api(due_datetime),
+            days_until_due: (due_date - today).num_days(),
+        });
     }
     
     if !due_tasks.is_empty() {

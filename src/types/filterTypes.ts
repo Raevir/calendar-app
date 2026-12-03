@@ -26,4 +26,6 @@ export interface DataContextType {
   showUpcoming: boolean;
   setShowUpcoming: React.Dispatch<React.SetStateAction<boolean>>;
   upcomingTasks: Task[];
+  /** Takes a card out of the list without deleting the task; Ctrl+Z restores the latest one. */
+  removeFromView: (task: Task) => void;
 }

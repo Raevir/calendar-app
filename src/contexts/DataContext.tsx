@@ -5,6 +5,18 @@ import { createContext, useContext, useState, useRef, useEffect, ReactNode } fro
 import { Task, TaskCategory, TaskGenre } from "../types/taskTypes";
 import { DataContextType, FilterState } from "../types/filterTypes";
 import { useToast } from "./ToastContext";
+import { toApi } from "../lib/time";
+
+/** Inserts a task where the backend would list it: by due date (no due date last), then newest first. */
+function insertInListOrder(tasks: Task[], task: Task): Task[] {
+  const key = (t: Task) => [t.due_datetime ? 0 : 1, t.due_datetime ?? '', t.created_at] as const;
+  const [aNull, aDue, aCreated] = key(task);
+  const index = tasks.findIndex(t => {
+    const [bNull, bDue, bCreated] = key(t);
+    return aNull !== bNull ? aNull < bNull : aDue !== bDue ? aDue < bDue : aCreated > bCreated;
+  });
+  return index < 0 ? [...tasks, task] : [...tasks.slice(0, index), task, ...tasks.slice(index)];
+}
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
@@ -35,6 +47,8 @@ export const DataProvider = ({
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const focusDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unlistenRef = useRef<UnlistenFn | null>(null);
+  // Cards taken out of view (e.g. after being completed), newest last; Ctrl+Z brings them back.
+  const removedTasksRef = useRef<Task[]>([]);
 
   const fetchTasks = async (dto: FilterState) => {
     try {
@@ -44,6 +58,31 @@ export const DataProvider = ({
       showToast(`Failed to fetch tasks: ${error}`, { type: 'error', persistent: true });
     }
   };
+
+  const removeFromView = (task: Task) => {
+    removedTasksRef.current.push(task);
+    setTasks(all => all.filter(t => t.id !== task.id));
+    showToast(`"${task.title || 'Untitled'}" removed from view · Ctrl+Z to bring it back`, { type: 'info' });
+  };
+
+  const restoreLastRemoved = () => {
+    const task = removedTasksRef.current.pop();
+    if (!task) return;
+    setTasks(all => all.some(t => t.id === task.id) ? all : insertInListOrder(all, task));
+  };
+
+  // Ctrl+Z restores the card most recently removed from view (not while typing)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return;
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) return;
+      e.preventDefault();
+      restoreLastRemoved();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const fetchUpcomingTasks = async (dto: FilterState) => {
     try {
@@ -55,13 +94,10 @@ export const DataProvider = ({
   };
 
   const createTask = async () => {
-    const dueDate = selectedDay
-      ? new Date(Date.UTC(
-          selectedDay.getFullYear(),
-          selectedDay.getMonth(),
-          selectedDay.getDate(),
-        )).toISOString()
-      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    // Start of the selected day in local time, or a week from now; sent to the backend as UTC.
+    const dueDate = toApi(selectedDay
+      ? new Date(selectedDay.getFullYear(), selectedDay.getMonth(), selectedDay.getDate())
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
 
     const newTask = {
       title: "",
@@ -186,6 +222,8 @@ export const DataProvider = ({
       inputTimeoutRef.current = null;
     }
 
+    // A fresh list makes earlier removals meaningless to undo
+    removedTasksRef.current = [];
     inputTimeoutRef.current = setTimeout(() => fetchTasks(filters), 200);
   }, [filters]);
 
@@ -216,6 +254,7 @@ export const DataProvider = ({
       showUpcoming,
       setShowUpcoming,
       upcomingTasks,
+      removeFromView,
     }}>
       {children}
     </DataContext.Provider>

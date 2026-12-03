@@ -2,7 +2,8 @@ import React, { useRef, useState, useEffect } from "react";
 
 interface DurationInputProps {
   value: string;
-  onChange: (utcString: string) => void;
+  /** Receives a local "YYYY-MM-DDTHH:mm" value, like <input type="datetime-local">. */
+  onChange: (localValue: string) => void;
   className?: string;
   disabled?: boolean;
 }
@@ -73,7 +74,7 @@ export default function DurationInput({
     }
   }, [days, hours, minutes]);
 
-  // Helper to push the composed value back to parent as UTC string
+  // Helper to push the composed value back to parent as a local datetime-local value
   const emit = (d: number, h: number, m: number) => {
     const now = new Date();
     
