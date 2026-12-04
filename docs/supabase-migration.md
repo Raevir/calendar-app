@@ -15,7 +15,43 @@ How to set up the Supabase backend and move the desktop app's data into it.
    - **Authentication → Users → Add user**: create your account (email and password).
    - **Authentication → Sign In / Providers**: turn off **Allow new users to sign up**.
 
-## 2. Try the app
+## 2. Server job (recurring tasks and reminders)
+
+The `tick` Edge Function runs once a minute (scheduled by `pg_cron`). It creates the next
+occurrence of recurring tasks and sends due-soon reminders (24 h, 12 h, then every hour from 6 h to
+1 h before) as push notifications to every device that enabled them.
+
+1. **Secrets.** Generate the Web Push keys and the secret shared with `pg_cron`:
+   ```
+   npm run secrets:tick -- --subject mailto:<your email>
+   ```
+   This writes `supabase/.env.functions` (git-ignored; keep it, since new keys mean every device
+   has to enable notifications again) and prints the next three steps:
+   - upload the function's secrets: `npx supabase secrets set --env-file supabase/.env.functions`
+   - run the two `vault.create_secret(...)` lines it prints in the dashboard's **SQL Editor**
+   - add `VITE_VAPID_PUBLIC_KEY=...` to `.env` (used by the app in Phase 5)
+2. **Database.** Apply the new migrations (job functions, and the schedule):
+   ```
+   npx supabase db push --remote
+   ```
+3. **Function.** Deploy it (`--use-api` bundles on Supabase's side, so Docker isn't needed):
+   ```
+   npx supabase functions deploy tick --use-api --no-verify-jwt
+   ```
+4. **Check it runs.** In the SQL Editor:
+   ```sql
+   -- last runs of the schedule
+   select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;
+   -- the function's answers, e.g. {"created":0,"reminded":0,"pushed":0,...}
+   select status_code, content, created from net._http_response order by created desc limit 5;
+   ```
+   The function's own logs are under **Edge Functions → tick → Logs**. A `403` means the
+   `tick_secret` in Vault and `TICK_SECRET` differ.
+
+The app saves your timezone (from the device) on every start; the job uses it for recurrence
+rules and for the times in reminders.
+
+## 3. Try the app
 
 ```
 npm run dev
@@ -24,10 +60,10 @@ npm run dev
 Open http://localhost:1420 and sign in. On the first sign-in the app creates the default
 categories and genres. Everything you do here is stored in Supabase.
 
-## 3. Import the desktop app's data
+## 4. Import the desktop app's data
 
-Do this when you switch over, after the server-side jobs (Phase 4) are in place: anything you
-add in the desktop app after the import stays in its local database.
+Do this when you switch over: anything you add in the desktop app after the import stays in its
+local database.
 
 1. Close the desktop app, so its data doesn't change during the import.
 2. Check what will be imported, and which problems will be fixed on the way:
@@ -65,7 +101,11 @@ To import again into an account that already has tasks, clear it first in the da
 ## Notes
 
 - **The desktop app's background jobs still use the local database.** Recurring tasks, due-soon
-  reminders and the startup summary in `src-tauri` read SQLite, not Supabase. They move to the
-  server in Phase 4; until then, building the desktop app from this code is not recommended.
+  reminders and the startup summary in `src-tauri` read SQLite, not Supabase; the `tick` function
+  now does that work on the server. Building the desktop app from this code would run both, so
+  don't, until the Rust jobs are removed (or the desktop app is retired for the installed web app).
+- **Notifications reach devices only after Phase 5**, which adds the "Enable notifications"
+  button that registers a device. Until then the job runs and records reminders, but has nowhere
+  to send them (`pushed: 0`).
 - **`npm run dev:mock`** no longer has any effect on data: the app talks to Supabase, not the
   Tauri commands the mock replaces.

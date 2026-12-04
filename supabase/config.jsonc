@@ -465,6 +465,13 @@
     // },
   },
 
+  "functions": {
+    // Called by pg_cron, not by signed-in users: it checks its own shared secret (TICK_SECRET).
+    "tick": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

@@ -8,6 +8,7 @@ import * as tasksApi from "../api/tasks";
 import { getCategories } from "../api/categories";
 import { getGenres, seedReferenceData } from "../api/genres";
 import { subscribeToChanges } from "../api/realtime";
+import { saveTimezone } from "../api/settings";
 
 /** Inserts a task where the backend would list it: by due date (no due date last), then newest first. */
 function insertInListOrder(tasks: Task[], task: Task): Task[] {
@@ -202,6 +203,7 @@ export const DataProvider = ({
     seedReferenceData()
       .catch(error => showToast(`${error}`, { type: 'error' }))
       .finally(refreshData);
+    saveTimezone().catch(error => showToast(`${error}`, { type: 'error' }));
   }, []);
 
   // Refetch when data changes elsewhere: on another device, or new occurrences of recurring tasks
