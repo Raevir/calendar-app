@@ -12,15 +12,6 @@ dist
 dist-ssr
 *.local
 
-# Keep the shipped activity icons; ignore local additions.
-/public/icons/*
-!/public/icons/reading.svg
-!/public/icons/writing.svg
-!/public/icons/fitness.svg
-!/public/icons/cooking.svg
-!/public/icons/gardening.svg
-!/public/icons/crafts.svg
-
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -1,7 +1,6 @@
 'use client';
 
 import React from "react";
-import { v4 as uuidv4 } from "uuid";
 import { 
   FaCircleCheck,
   FaCircleExclamation,
@@ -86,7 +85,7 @@ export class ToastProvider extends React.Component<Props, State> {
     } = options || {};
 
 
-    const id = uuidv4();
+    const id = crypto.randomUUID();
     const toast: ToastMessage = {
       id,
       type,
