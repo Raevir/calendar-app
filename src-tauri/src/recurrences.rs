@@ -7,21 +7,16 @@
 //! All date maths happens in local wall-clock time, so "every 7 days at 18:00" and
 //! "on day 1 of the month" mean what the user sees, regardless of UTC offset or DST.
 
-use std::time::Duration;
-
 use chrono::{Datelike, Days, Local, Months, NaiveDate, NaiveDateTime};
 use rusqlite::{params, Transaction};
-use tauri::{AppHandle, Emitter};
-use tracing::{error, info, warn};
+use tauri::AppHandle;
+use tracing::{info, warn};
 
 use crate::datetime::{local_to_utc, to_api, to_db, utc_to_local};
 use crate::db;
 use crate::error::AppError;
 use crate::notification::create_notification;
 use crate::tasks::{get_tasks, GetTasksDto, Task};
-
-/// How often the scheduler checks for recurring tasks to create.
-const CHECK_INTERVAL: Duration = Duration::from_secs(60);
 
 /// Event emitted to the frontend when new tasks were created in the background.
 pub const TASKS_CHANGED_EVENT: &str = "tasks-changed";
@@ -113,23 +108,6 @@ fn clamped_date(year: i32, month: u32, day: u32) -> Option<NaiveDate> {
     let first = NaiveDate::from_ymd_opt(year, month, 1)?;
     let last_day = first.checked_add_months(Months::new(1))?.pred_opt()?.day();
     first.with_day(day.min(last_day))
-}
-
-/// Runs `process_recurring_tasks` now and then every `CHECK_INTERVAL` on a background thread.
-pub fn start_scheduler(app: AppHandle) {
-    std::thread::spawn(move || loop {
-        match process_recurring_tasks(&app) {
-            Ok(0) => {}
-            Ok(created) => {
-                info!(created, "Created recurring tasks");
-                if let Err(e) = app.emit(TASKS_CHANGED_EVENT, ()) {
-                    warn!(error = %e, "Failed to notify frontend about new tasks");
-                }
-            }
-            Err(e) => error!(error = %e, "Recurring task processing failed"),
-        }
-        std::thread::sleep(CHECK_INTERVAL);
-    });
 }
 
 struct RecurringTask {

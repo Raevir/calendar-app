@@ -49,6 +49,16 @@ pub fn init_db(app: &tauri::App) -> Result<(), rusqlite::Error> {
             FOREIGN KEY (category_id) REFERENCES task_categories(id),
             FOREIGN KEY (genre_id) REFERENCES task_genres(id)
         );
+
+        -- Due-soon reminders already sent (see reminders.rs). Keyed by the due time they were
+        -- sent for, so moving a task's due time starts its reminders over.
+        CREATE TABLE IF NOT EXISTS task_reminders (
+            task_id INTEGER NOT NULL,
+            due_datetime TEXT NOT NULL,
+            threshold_hours INTEGER NOT NULL,
+            sent_at TEXT NOT NULL,
+            PRIMARY KEY (task_id, due_datetime, threshold_hours)
+        );
         "#,
     )?;
 

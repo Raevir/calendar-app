@@ -9,6 +9,8 @@ mod genres;
 mod categories;
 mod images;
 mod recurrences;
+mod reminders;
+mod scheduler;
 
 mod datetime;
 
@@ -33,7 +35,7 @@ pub fn run() {
             db::init_db(app).expect("failed to initialize database");
             db::seed_reference_data(app.handle().clone())
                 .expect("failed to seed reference data");
-            recurrences::start_scheduler(app.handle().clone());
+            scheduler::start(app.handle().clone());
             tray::create_tray(app)?;
             notification::setup_notification_handlers(app);
             Ok(())
