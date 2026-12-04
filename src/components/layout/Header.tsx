@@ -7,10 +7,12 @@ import {
   FaTable,
   FaCalendarDays,
   FaChevronDown,
+  FaRightFromBracket,
 } from "react-icons/fa6";
 import { TbCalendarRepeat } from "react-icons/tb";
 import { useState, useEffect } from "react";
 import { useData } from "../../contexts/DataContext";
+import { useAuth } from "../../contexts/AuthContext";
 
 interface HeaderProps {
   showGenresModal: () => void;
@@ -28,6 +30,7 @@ export function Header({
   const [isHeaderExpanded, setIsHeaderExpanded] = useState<boolean>(false);
 
   const { createTask, showUpcoming, setShowUpcoming } = useData();
+  const { session, signOut } = useAuth();
 
   // Keyboard input handler
   useEffect(() => {
@@ -141,6 +144,17 @@ export function Header({
               <div className='flex items-center gap-2'>
                 <FaGamepad />
                 Genres
+              </div>
+            </Button>
+
+            <Button
+              color='info'
+              onClick={signOut}
+              title={`Signed in as ${session.user.email}`}
+            >
+              <div className='flex items-center gap-2'>
+                <FaRightFromBracket />
+                Sign out
               </div>
             </Button>
           </div>

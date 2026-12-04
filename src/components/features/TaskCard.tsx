@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { invoke, convertFileSrc } from "@tauri-apps/api/core";
+import * as tasksApi from "../../api/tasks";
+import { backgroundUrl } from "../../api/images";
 import { useData } from "../../contexts/DataContext";
 import { useToast } from "../../contexts/ToastContext";
 import { toApi, formatDisplay } from "../../lib/time";
@@ -57,13 +58,10 @@ export function TaskCard({
   /** Saves the edit form. Returns false if saving failed, so the form stays open. */
   const handleSave = async (values: TaskEditValues): Promise<boolean> => {
     try {
-      const updateDto = {
-        id: task.id,
+      const updatedTask = await tasksApi.updateTask(task.id, {
         ...values,
         background_image: savedCroppedImage ?? null,
-      };
-
-      const updatedTask = await invoke<Task>("update_task", { dto: updateDto });
+      });
 
       updateLocalTask(updatedTask);
 
@@ -71,7 +69,7 @@ export function TaskCard({
       setIsEditing(false);
       return true;
     } catch (error) {
-      showToast(`Failed to update task: ${error}`, { type: 'error', persistent: true });
+      showToast(`${error}`, { type: 'error', persistent: true });
       return false;
     }
   };
@@ -82,14 +80,14 @@ export function TaskCard({
         return;
       }
 
-      await invoke<Task>("delete_task", { id: task.id });
+      await tasksApi.deleteTask(task.id);
 
       setTasks(all => all.filter(t => t.id !== task.id));
 
       showToast('Task deleted successfully', { type: 'success' });
       setIsEditing(false);
     } catch (error) {
-      showToast(`Failed to delete task: ${error}`, { type: 'error', persistent: true });
+      showToast(`${error}`, { type: 'error', persistent: true });
     }
   };
 
@@ -101,15 +99,13 @@ export function TaskCard({
   const handleComplete = async () => {
     try {
       const newCompletedValue = task.completed_datetime ? null : toApi(new Date());
-      const updatedTask = await invoke<Task>("complete_task", {
-        dto: { id: task.id, completed_datetime: newCompletedValue },
-      });
+      const updatedTask = await tasksApi.completeTask(task.id, newCompletedValue);
       updateLocalTask(updatedTask);
       setLeaveOnPointerExit(!matchesCompletionFilter(updatedTask, filters));
 
       showToast(!newCompletedValue ? 'Task marked as not done' : `Task completed at ${formatDisplay(newCompletedValue)}`, { type: 'success' });
     } catch (error) {
-      showToast(`Failed to toggle task completion: ${error}`, { type: 'error', persistent: true });
+      showToast(`${error}`, { type: 'error', persistent: true });
     }
   };
 
@@ -123,14 +119,11 @@ export function TaskCard({
   // Image picked from the card's image button: saved straight away.
   const saveQuickImage = async (image: string) => {
     try {
-      // update_task always writes the description, so send the current one along.
-      const updatedTask = await invoke<Task>("update_task", {
-        dto: { id: task.id, description: task.description ?? null, background_image: image },
-      });
+      const updatedTask = await tasksApi.updateTask(task.id, { background_image: image });
       updateLocalTask(updatedTask);
       showToast('Image updated', { type: 'success' });
     } catch (error) {
-      showToast(`Failed to save image: ${error}`, { type: 'error', persistent: true });
+      showToast(`${error}`, { type: 'error', persistent: true });
     } finally {
       setSavedCroppedImage(null);
     }
@@ -148,22 +141,16 @@ export function TaskCard({
     if (isQuickImageChange && applied && image) saveQuickImage(image);
   };
 
-  // Load background image from backend when it changes
+  // Load the background image (a signed URL, since the bucket is private) when it changes
   useEffect(() => {
     if (!task.background_image) return;
+    let cancelled = false;
 
-    const loadImage = async () => {
-      try {
-        const filePath = await invoke<string>("get_image_path", {
-          imagePath: task.background_image,
-        });
-        setBackgroundImage(convertFileSrc(filePath));
-      } catch (error) {
-        showToast(`Failed to load image: ${error}`, { type: 'error' });
-      }
-    };
+    backgroundUrl(task.background_image)
+      .then(url => { if (!cancelled) setBackgroundImage(url); })
+      .catch(error => showToast(`${error}`, { type: 'error' }));
 
-    loadImage();
+    return () => { cancelled = true; };
   }, [task.background_image]);
 
   const currentImage = task.background_image ? backgroundImage : null;

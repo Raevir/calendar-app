@@ -9,6 +9,7 @@ import {
  } from "react-icons/fa6";
 import { TasksModal } from "./TasksModal";
 import { TasksGrid } from "./TasksGrid";
+import { iconUrl } from "../../api/images";
 
 interface TaskDisplayProps {
   displayMode: 'grid' | 'calendar'
@@ -232,7 +233,7 @@ export default function TaskDisplay({
                               <div className="flex items-center gap-1 w-full max-w-full overflow-hidden">
                                 {task.genre?.icon && (
                                   <img
-                                    src={`/icons/${task.genre.icon}`}
+                                    src={iconUrl(task.genre.icon)}
                                     alt={task.genre.name}
                                     className="w-7 h-7 border border-black rounded-lg object-contain shrink-0"
                                   />

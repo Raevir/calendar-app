@@ -1,5 +1,5 @@
-import { enable, isEnabled, disable } from "@tauri-apps/plugin-autostart"
 import { useEffect, useState } from "react";
+import { isTauri } from "./lib/platform";
 import { Header } from "./components/layout/Header";
 import TaskDisplay from "./components/layout/TaskDisplay";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
@@ -18,11 +18,20 @@ function App() {
   // Keyboard input handler
   useEffect(() => {
     const handleKeyDown = async (e: KeyboardEvent) => {
+      // Ctrl+1/2/3: autostart, which only the desktop app has
+      if (e.ctrlKey && ['1', '2', '3'].includes(e.key) && !isTauri()) {
+        e.preventDefault();
+        e.stopPropagation();
+        showToast('Autostart is only available in the desktop app');
+        return;
+      }
+      const autostart = () => import("@tauri-apps/plugin-autostart");
+
       if (e.ctrlKey && e.key === '1') {
         e.preventDefault();
         e.stopPropagation();
         try {
-          await enable();
+          await (await autostart()).enable();
           showToast('Autostart enabled successfully', { type: 'success' });
         } catch (error) {
           showToast(`Failed to enable autostart: ${error}`, { type: 'error' });
@@ -33,7 +42,7 @@ function App() {
         e.preventDefault();
         e.stopPropagation();
         try {
-          const enabled = await isEnabled();
+          const enabled = await (await autostart()).isEnabled();
           showToast(`Autostart status: ${enabled ? 'Enabled': 'Disabled'}`);
         } catch (error) {
           showToast(`Failed to check autostart status: ${error}`, { type: 'error' });
@@ -44,7 +53,7 @@ function App() {
         e.preventDefault();
         e.stopPropagation();
         try {
-          await disable();
+          await (await autostart()).disable();
           showToast('Autostart disabled successfully', { type: 'success' });
         } catch (error) {
           showToast(`Failed to disable autostart ${error}`, { type: 'error' });

@@ -1,6 +1,7 @@
 import { useMemo, useState, useRef, useCallback, KeyboardEvent, useEffect, useLayoutEffect } from "react";
 import { FaChevronDown, FaXmark, FaCheck, FaSquare } from "react-icons/fa6";
 import usePortalComponent from "../layout/PortalComponent";
+import { iconUrl } from "../../api/images";
 
 export interface SelectOption<T = string> {
   key: T;
@@ -170,7 +171,7 @@ export default function CustomSelect<T = string>({
                 >
                   {option.icon && (
                     <img
-                      src={`/icons/${option.icon}`}
+                      src={iconUrl(option.icon)}
                       alt=""
                       loading="lazy"
                       className="h-6 w-6"
@@ -200,7 +201,7 @@ export default function CustomSelect<T = string>({
           <span className="flex items-center gap-2">
             {selectedOptions[0]?.icon && (
               <img
-                src={`/icons/${selectedOptions[0].icon}`}
+                src={iconUrl(selectedOptions[0].icon)}
                 alt=""
                 loading="lazy"
                 className="h-8 w-8"
@@ -275,7 +276,7 @@ export default function CustomSelect<T = string>({
                   <div className="flex items-center gap-2">
                     {option.icon && (
                       <img
-                        src={`/icons/${option.icon}`}
+                        src={iconUrl(option.icon)}
                         alt=""
                         loading="lazy"
                         className="h-6 w-6"

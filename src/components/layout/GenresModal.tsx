@@ -1,6 +1,7 @@
-import { invoke } from "@tauri-apps/api/core";
+import { createGenre, deleteGenre, updateGenre } from "../../api/genres";
+import { iconUrl, listIcons, uploadIcon } from "../../api/images";
 import { useData } from "../../contexts/DataContext";
-import { useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useState } from "react";
 import { Button } from "../ui/Button";
 import { parseColors, DEFAULT_COLOR_GRADIENT } from "../../lib/colors";
 import { useToast } from "../../contexts/ToastContext";
@@ -85,11 +86,25 @@ export function GenresModal({ hideModal } : GenresModalProps) {
 
   const loadAvailableIcons = async () => {
     try {
-      const icons = await invoke<string[]>('get_available_icons');
+      const icons = await listIcons();
       setAvailableIcons(icons);
       if (icons.length > 0) setFormIcon(icons[0]);
     } catch (error) {
-      showToast(`Failed to load icons: ${error}`, { type: 'error', persistent: true })
+      showToast(`${error}`, { type: 'error', persistent: true })
+    }
+  };
+
+  const handleUploadIcon = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // allow picking the same file again
+    if (!file) return;
+
+    try {
+      const name = await uploadIcon(file);
+      setAvailableIcons(icons => icons.includes(name) ? icons : [...icons, name].sort());
+      setFormIcon(name);
+    } catch (error) {
+      showToast(`${error}`, { type: 'error', persistent: true });
     }
   };
 
@@ -113,15 +128,15 @@ export function GenresModal({ hideModal } : GenresModalProps) {
     if (!formName.trim()) return;
 
     try {
-      await invoke('create_genre', {
+      await createGenre({
         name: formName.trim(),
-        colors: JSON.stringify(formColors),
+        colors: formColors,
         icon: formIcon || null
       });
       resetForm();
       fetchGenres();
     } catch (error) {
-      showToast(`Failed to create genre: ${error}`, { type: 'error', persistent: true })
+      showToast(`${error}`, { type: 'error', persistent: true })
     }
   };
 
@@ -129,29 +144,28 @@ export function GenresModal({ hideModal } : GenresModalProps) {
     if (!editingGenre || !formName.trim()) return;
 
     try {
-      const dto: any = { id: editingGenre.id };
-      
+      const changes: { name?: string; colors?: string[]; icon?: string | null } = {};
+
       if (formName !== editingGenre.name) {
-        dto.name = formName.trim();
-      }
-      
-      const colorsString = JSON.stringify(formColors);
-      if (colorsString !== JSON.stringify(editingGenre.colors)) {
-        dto.colors = colorsString;
-      }
-      
-      if (formIcon !== editingGenre.icon) {
-        dto.icon = formIcon || null;
+        changes.name = formName.trim();
       }
 
-      if (Object.keys(dto).length > 1) {
-        await invoke('update_genre', { dto });
+      if (JSON.stringify(formColors) !== JSON.stringify(editingGenre.colors)) {
+        changes.colors = formColors;
       }
-      
+
+      if (formIcon !== editingGenre.icon) {
+        changes.icon = formIcon || null;
+      }
+
+      if (editingGenre.id !== undefined && Object.keys(changes).length > 0) {
+        await updateGenre(editingGenre.id, changes);
+      }
+
       resetForm();
       fetchGenres();
     } catch (error) {
-      showToast(`Failed to update genre: ${error}`, { type: 'error', persistent: true })
+      showToast(`${error}`, { type: 'error', persistent: true })
     }
   };
 
@@ -159,10 +173,10 @@ export function GenresModal({ hideModal } : GenresModalProps) {
     if (!confirm('Are you sure? Tasks using this genre will become ungenred!')) return;
 
     try {
-      await invoke('delete_genre', { id });
+      await deleteGenre(id);
       fetchGenres();
     } catch (error) {
-      showToast(`Failed to delete genre: ${error}`, { type: 'error', persistent: true })
+      showToast(`${error}`, { type: 'error', persistent: true })
     }
   };
 
@@ -297,7 +311,18 @@ export function GenresModal({ hideModal } : GenresModalProps) {
 
               {/* Icon Selection */}
               <div className="space-y-2">
-                <label className="text-xs text-gray-400">Icon:</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs text-gray-400">Icon:</label>
+                  <label className="text-xs text-purple-300 hover:text-purple-200 cursor-pointer">
+                    Upload icon…
+                    <input
+                      type="file"
+                      accept=".png,.svg,.ico,.webp"
+                      onChange={handleUploadIcon}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
                 {availableIcons.length > 0 ? (
                   <div className="grid grid-cols-6 gap-2 max-h-32 overflow-y-auto p-2 bg-gray-900 rounded-lg">
                     {availableIcons.map((icon) => (
@@ -312,8 +337,8 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                           }
                         `}
                       >
-                        <img 
-                          src={`/icons/${icon}`} 
+                        <img
+                          src={iconUrl(icon)}
                           alt={icon}
                           className="w-6 h-6 object-contain mx-auto"
                         />
@@ -322,7 +347,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                   </div>
                 ) : (
                   <div className="text-xs text-gray-500 p-2 bg-gray-900 rounded-lg">
-                    No icons available. Place .png files in your icons folder.
+                    No icons yet. Upload a .png, .svg, .ico or .webp file.
                   </div>
                 )}
               </div>
@@ -364,11 +389,13 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                 >
                   <div className="flex items-center gap-3">
                     {/* Icon */}
-                    <img
-                      src={`/icons/${genre.icon}`}
-                      alt={genre.name}
-                      className=" w-8 h-8 border border-black rounded-lg object-contain"
-                    />
+                    {genre.icon && (
+                      <img
+                        src={iconUrl(genre.icon)}
+                        alt={genre.name}
+                        className=" w-8 h-8 border border-black rounded-lg object-contain"
+                      />
+                    )}
 
                     {/* Color */}
                     <GradientBorderWrapper

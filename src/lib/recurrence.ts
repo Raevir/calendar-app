@@ -1,44 +1,73 @@
-// Recurrence helpers for display. The scheduling rules mirror src-tauri/src/recurrences.rs:
-// - "days" N:  every N days after the task's start (`created_at`)
-// - "month" D: on day D of each month (clamped to the month's last day), same time as the start
-// Keep the two in sync if the rules change.
+// Recurrence helpers for the app: the rules shared with the server job
+// (supabase/functions/_shared/recurrenceRules.ts), applied in the browser's local time.
 import { Task } from "../types/taskTypes";
-import { parseUtc } from "./time";
+import { parseUtc, toApi } from "./time";
+import {
+  Occurrence,
+  WallTime,
+  compareWallTime,
+  latestStartedOccurrence,
+  nextOccurrenceOf,
+  parseRecurrence,
+} from "../../supabase/functions/_shared/recurrenceRules";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function clampedDate(year: number, month: number, day: number, from: Date): Date {
-  const lastDay = new Date(year, month + 1, 0).getDate();
-  return new Date(year, month, Math.min(day, lastDay), from.getHours(), from.getMinutes(), from.getSeconds());
-}
+export const toWallTime = (d: Date): WallTime => ({
+  year: d.getFullYear(),
+  month: d.getMonth() + 1,
+  day: d.getDate(),
+  hour: d.getHours(),
+  minute: d.getMinutes(),
+  second: d.getSeconds(),
+});
 
-function nextStart(kind: string, value: number, start: Date): Date | null {
-  if (kind === 'days' && value >= 1) {
-    const next = new Date(start);
-    next.setDate(next.getDate() + value); // calendar days, so the local time stays the same
-    return next;
-  }
-  if (kind === 'month' && value >= 1 && value <= 31) {
-    const thisMonth = clampedDate(start.getFullYear(), start.getMonth(), value, start);
-    if (start.getDate() < thisMonth.getDate()) return thisMonth;
-    return clampedDate(start.getFullYear(), start.getMonth() + 1, value, start);
-  }
-  return null;
+/** A local wall-clock time as a Date. A time skipped by a DST jump moves forward, like on the server. */
+export const fromWallTime = (t: WallTime): Date =>
+  new Date(t.year, t.month - 1, t.day, t.hour, t.minute, t.second);
+
+function currentOccurrence(task: Task): Occurrence {
+  return {
+    start: toWallTime(parseUtc(task.created_at)),
+    due: task.due_datetime ? toWallTime(parseUtc(task.due_datetime)) : null,
+  };
 }
 
 /**
  * The next time, after now, that the schedule creates a copy of a recurring task; null if it
- * doesn't recur. A period that already started is about to be created by the scheduler (it runs
+ * doesn't recur. A period that already started is about to be created by the server (it checks
  * every minute), so it is skipped here and the following one is shown.
  */
 export function nextOccurrence(task: Task, nowMs: number): Date | null {
-  if (!task.recurrence_type || !task.recurrence_value || !task.created_at) return null;
+  const rule = parseRecurrence(task.recurrence_type, task.recurrence_value);
+  if (!rule || !task.created_at) return null;
 
-  let next = nextStart(task.recurrence_type, task.recurrence_value, parseUtc(task.created_at));
-  for (let guard = 0; next && next.getTime() <= nowMs && guard < 10_000; guard++) {
-    next = nextStart(task.recurrence_type, task.recurrence_value, next);
-  }
-  return next;
+  const now = toWallTime(new Date(nowMs));
+  let next = nextOccurrenceOf(rule, currentOccurrence(task));
+  while (compareWallTime(next.start, now) <= 0) next = nextOccurrenceOf(rule, next);
+  return fromWallTime(next.start);
+}
+
+/**
+ * The task a recurring task will create next (nothing is saved). The preview keeps the source
+ * task's id. Null for tasks that don't recur.
+ */
+export function previewNextTask(task: Task, nowMs: number): Task | null {
+  const rule = parseRecurrence(task.recurrence_type, task.recurrence_value);
+  if (!rule || !task.created_at) return null;
+
+  const current = currentOccurrence(task);
+  // Normally the next period; if its start has already passed (the server job hasn't run yet),
+  // the one that will actually be created.
+  const next = latestStartedOccurrence(rule, current, toWallTime(new Date(nowMs)))
+    ?? nextOccurrenceOf(rule, current);
+
+  return {
+    ...task,
+    created_at: toApi(fromWallTime(next.start)),
+    due_datetime: next.due ? toApi(fromWallTime(next.due)) : undefined,
+    completed_datetime: undefined,
+  };
 }
 
 const ordinal = (n: number) => {

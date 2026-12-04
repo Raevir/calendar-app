@@ -19,6 +19,7 @@ import { parseColors, DEFAULT_COLOR_GRADIENT } from "../../lib/colors";
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { GlassBackground } from "../ui/GlassBackground";
 import { Button } from "../ui/Button";
+import { iconUrl } from "../../api/images";
 
 export interface TaskCardActions {
   onEdit: () => void;
@@ -114,7 +115,7 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
         <div className="flex items-start gap-3 px-4 pt-4">
           {task.genre?.icon && (
             <img
-              src={`/icons/${task.genre.icon}`}
+              src={iconUrl(task.genre.icon)}
               alt={task.genre.name}
               title={task.genre.name}
               className="w-10 h-10 shrink-0 border-2 border-black rounded object-contain"

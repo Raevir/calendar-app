@@ -1,11 +1,13 @@
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window"
-import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { createContext, useContext, useState, useRef, useEffect, ReactNode } from "react";
 import { Task, TaskCategory, TaskGenre } from "../types/taskTypes";
 import { DataContextType, FilterState } from "../types/filterTypes";
 import { useToast } from "./ToastContext";
 import { toApi } from "../lib/time";
+import { isTauri } from "../lib/platform";
+import * as tasksApi from "../api/tasks";
+import { getCategories } from "../api/categories";
+import { getGenres, seedReferenceData } from "../api/genres";
+import { subscribeToChanges } from "../api/realtime";
 
 /** Inserts a task where the backend would list it: by due date (no due date last), then newest first. */
 function insertInListOrder(tasks: Task[], task: Task): Task[] {
@@ -46,16 +48,15 @@ export const DataProvider = ({
   const { showToast } = useToast();
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const focusDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const unlistenRef = useRef<UnlistenFn | null>(null);
+  const unlistenRef = useRef<(() => void) | null>(null);
   // Cards taken out of view (e.g. after being completed), newest last; Ctrl+Z brings them back.
   const removedTasksRef = useRef<Task[]>([]);
 
   const fetchTasks = async (dto: FilterState) => {
     try {
-      const data = await invoke("get_tasks", { dto });
-      setTasks(data as Task[]);
+      setTasks(await tasksApi.getTasks(dto));
     } catch (error) {
-      showToast(`Failed to fetch tasks: ${error}`, { type: 'error', persistent: true });
+      showToast(`${error}`, { type: 'error', persistent: true });
     }
   };
 
@@ -86,10 +87,9 @@ export const DataProvider = ({
 
   const fetchUpcomingTasks = async (dto: FilterState) => {
     try {
-      const data = await invoke<Task[]>("get_upcoming_tasks", { dto });
-      setUpcomingTasks(data);
+      setUpcomingTasks(await tasksApi.getUpcomingTasks(dto));
     } catch (error) {
-      showToast(`Failed to fetch upcoming tasks: ${error}`, { type: 'error', persistent: true });
+      showToast(`${error}`, { type: 'error', persistent: true });
     }
   };
 
@@ -107,30 +107,28 @@ export const DataProvider = ({
     };
   
     try {
-      const createdTask = await invoke<Task>("create_task", { dto: newTask });
-      
+      const createdTask = await tasksApi.createTask(newTask);
+
       setTasks(prevTasks => [createdTask, ...prevTasks]);
       showToast('Task created successfully', { type: 'success' });
     } catch (error) {
-      showToast(`Failed to create task: ${error}`, { type: 'error' });
+      showToast(`${error}`, { type: 'error' });
     }
   };
 
   const fetchCategories = async () => {
     try {
-      const data = await invoke("get_all_categories");
-      setCategories(data as TaskCategory[]);
+      setCategories(await getCategories());
     } catch (error) {
-      showToast(`Failed to fetch categories: ${error}`, { type: 'error', persistent: true });
+      showToast(`${error}`, { type: 'error', persistent: true });
     }
   };
 
   const fetchGenres = async () => {
     try {
-      const data = await invoke("get_all_genres");
-      setGenres(data as TaskGenre[]);
+      setGenres(await getGenres());
     } catch (error) {
-      showToast(`Failed to fetch gen: ${error}`, { type: 'error', persistent: true });
+      showToast(`${error}`, { type: 'error', persistent: true });
     }
   };
 
@@ -160,30 +158,35 @@ export const DataProvider = ({
       }
     };
 
-    const handleFocuseChanged = async ({ payload: focused }: { payload: boolean }) => {
-      if (focusDebounceRef.current) clearTimeout(focusDebounceRef.current);
-
-      focusDebounceRef.current = setTimeout(async () => {
-        const window = getCurrentWindow();
-        const minimized = await window.isMinimized();
-      
-        const actuallyActive = focused && !minimized;
-        setWindowActive(actuallyActive);
-
-        if (actuallyActive) {
-          updateNow();
-          startInterval();
-        } else {
-          stopInterval();
-        }
-      }, 100);
+    const setActive = (active: boolean) => {
+      setWindowActive(active);
+      if (active) {
+        updateNow();
+        startInterval();
+      } else {
+        stopInterval();
+      }
     };
 
-    getCurrentWindow()
-      .onFocusChanged(handleFocuseChanged)
-      .then(unlisten => {
+    if (isTauri()) {
+      // Desktop app: active while the window is focused and not minimized.
+      import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
+        const appWindow = getCurrentWindow();
+        return appWindow.onFocusChanged(({ payload: focused }) => {
+          if (focusDebounceRef.current) clearTimeout(focusDebounceRef.current);
+          focusDebounceRef.current = setTimeout(async () => {
+            setActive(focused && !(await appWindow.isMinimized()));
+          }, 100);
+        });
+      }).then(unlisten => {
         unlistenRef.current = unlisten;
       });
+    } else {
+      // Browser / installed web app: active while the page is visible.
+      const onVisibilityChange = () => setActive(document.visibilityState === 'visible');
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      unlistenRef.current = () => document.removeEventListener('visibilitychange', onVisibilityChange);
+    }
 
     startInterval();
 
@@ -194,24 +197,43 @@ export const DataProvider = ({
     };
   }, []);
 
-  // Initial fetch
+  // Initial fetch, after making sure a new account has the default categories and genres
   useEffect(() => {
-    refreshData();
+    seedReferenceData()
+      .catch(error => showToast(`${error}`, { type: 'error' }))
+      .finally(refreshData);
   }, []);
 
-  // Refetch when the backend creates tasks in the background (recurring tasks)
+  // Refetch when data changes elsewhere: on another device, or new occurrences of recurring tasks
+  // created by the server
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
   const showUpcomingRef = useRef(showUpcoming);
   showUpcomingRef.current = showUpcoming;
 
   useEffect(() => {
-    const unlisten = listen("tasks-changed", () => {
+    // Several changes often arrive together (e.g. a new occurrence and its predecessor), so wait
+    // for them to settle before refetching.
+    const timers = new Map<string, ReturnType<typeof setTimeout>>();
+    const debounced = (name: string, fn: () => void) => () => {
+      clearTimeout(timers.get(name));
+      timers.set(name, setTimeout(fn, 300));
+    };
+
+    const refetchTasks = () => {
       fetchTasks(filtersRef.current);
       if (showUpcomingRef.current) fetchUpcomingTasks(filtersRef.current);
+    };
+
+    const unsubscribe = subscribeToChanges({
+      tasks: debounced('tasks', refetchTasks),
+      // Tasks show their category and genre, so they are refetched too.
+      categories: debounced('categories', () => { fetchCategories(); refetchTasks(); }),
+      genres: debounced('genres', () => { fetchGenres(); refetchTasks(); }),
     });
     return () => {
-      unlisten.then(fn => fn());
+      unsubscribe();
+      timers.forEach(clearTimeout);
     };
   }, []);
 

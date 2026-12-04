@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { createCategory, deleteCategory, updateCategory } from "../../api/categories";
 import { useData } from "../../contexts/DataContext";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/Button";
@@ -75,7 +75,7 @@ export function CategoriesModal({
     if (!formName.trim()) return;
 
     try {
-      await invoke('create_category', {
+      await createCategory({
         name: formName.trim(),
         color: formColor
       });
@@ -84,7 +84,7 @@ export function CategoriesModal({
       setIsAdding(false);
       fetchCategories();
     } catch (error) {
-      showToast(`Failed to create category: ${error}`, { type: 'error', persistent: true });
+      showToast(`${error}`, { type: 'error', persistent: true });
     }
   };
 
@@ -92,24 +92,24 @@ export function CategoriesModal({
     if (!editingCategory || !formName.trim()) return;
 
     try {
-      const dto: any = { id: editingCategory.id };
-      
+      const changes: { name?: string; color?: string } = {};
+
       if (formName !== editingCategory.name) {
-        dto.name = formName.trim();
+        changes.name = formName.trim();
       }
-      
+
       if (formColor !== editingCategory.color) {
-        dto.color = formColor.trim();
+        changes.color = formColor.trim();
       }
-      
-      if (Object.keys(dto).length > 1) {
-        await invoke('update_category', { dto });
+
+      if (editingCategory.id !== undefined && Object.keys(changes).length > 0) {
+        await updateCategory(editingCategory.id, changes);
       }
-      
+
       resetForm();
       fetchCategories();
     } catch (error) {
-      showToast(`Failed to update category: ${error}`, { type: 'error', persistent: true })
+      showToast(`${error}`, { type: 'error', persistent: true })
     }
   };
 
@@ -117,10 +117,10 @@ export function CategoriesModal({
     if (!confirm('Are you sure? Task using this category will become uncategorized!')) return;
 
     try {
-      await invoke('delete_category', { id });
+      await deleteCategory(id);
       fetchCategories();
     } catch (error) {
-      showToast(`'Failed to delete category: ${error}}`, { type: 'error', persistent: true });
+      showToast(`${error}`, { type: 'error', persistent: true });
     }
   }
 

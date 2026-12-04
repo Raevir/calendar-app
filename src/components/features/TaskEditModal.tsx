@@ -10,6 +10,7 @@ import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Button } from "../ui/Button";
 import DurationInput from "../input/DurationInput";
 import { DateTimeField } from "../input/DateTimeField";
+import { iconUrl } from "../../api/images";
 
 /** What the form saves; dates are UTC ISO strings, null when unchanged. */
 export interface TaskEditValues {
@@ -161,7 +162,7 @@ export function TaskEditModal({
           {/* Header */}
           <div className="flex items-center gap-3 px-5 pt-4 pb-3 border-b border-white/10">
             {genre?.icon && (
-              <img src={`/icons/${genre.icon}`} alt="" className="w-8 h-8 border-2 border-black rounded object-contain" />
+              <img src={iconUrl(genre.icon)} alt="" className="w-8 h-8 border-2 border-black rounded object-contain" />
             )}
             <h2 className="flex-1 text-lg font-bold">Edit task</h2>
             <button type="button" onClick={onCancel} title="Close (Esc)"
