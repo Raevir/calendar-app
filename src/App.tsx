@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { isTauri } from "./lib/platform";
+import { DesktopNotifications } from "./components/features/DesktopNotifications";
 import { Header } from "./components/layout/Header";
 import TaskDisplay from "./components/layout/TaskDisplay";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
@@ -76,6 +77,8 @@ function App() {
 
   return (
     <div className='min-h-screen'>
+      {isTauri() && <DesktopNotifications />}
+
       <Header
         showGenresModal={() => setIsGenresModalOpen(true)}
         showCategoriesModal={() => setIsCategoriesModalOpen(true)}

@@ -100,7 +100,8 @@ Where it works:
   (section 3); `localhost` on the computer can't be reached from the phone.
 - **Desktop Chrome / Edge:** in the browser or installed (address bar → Install). `npm run dev`
   on `localhost` works for trying it out.
-- **The Tauri desktop app:** no web push; the button is hidden.
+- **The Tauri desktop app:** no web push, so the button is hidden; it gets the same reminders
+  another way (section 7).
 
 ## 5. Try the app
 
@@ -113,8 +114,8 @@ categories and genres. Everything you do here is stored in Supabase.
 
 ## 6. Import the desktop app's data
 
-Do this when you switch over: anything you add in the desktop app after the import stays in its
-local database.
+Do this once, before using the new app for real: the desktop app no longer reads its local
+database, so tasks in it only reach Supabase through this import.
 
 1. Close the desktop app, so its data doesn't change during the import.
 2. Check what will be imported, and which problems will be fixed on the way:
@@ -149,12 +150,30 @@ To import again into an account that already has tasks, clear it first in the da
   (this clears every account, which is fine with a single user).
 - **Storage**: delete your folder in the `backgrounds` and `genre-icons` buckets.
 
+## 7. Desktop app (Windows)
+
+The Tauri app is the same web app in a window (its data is in Supabase), plus:
+
+- **Starts with Windows**, hidden in the tray. Turn it on once in the app with **Ctrl+1**
+  (Ctrl+2 shows whether it is on, Ctrl+3 turns it off).
+- **Keeps running in the tray** when the window is closed. Left-click the tray icon to open it;
+  right-click for **Quit**.
+- **Notifications:**
+  - on start, a summary of overdue tasks and tasks due within a week;
+  - while running, the server job's reminders and "task created" messages. The job broadcasts
+    each one on a private Realtime channel per user (`notifications:<user id>`, only that user
+    may listen); the app shows them as Windows notifications. A reminder sent while the app
+    isn't running is not shown later.
+
+Recurring tasks and reminders are worked out on the server only; the app has no background jobs
+of its own any more. After pulling these changes:
+
+1. `npx supabase db push --remote` (adds the policy for the private channel).
+2. `npx supabase functions deploy tick --use-api --no-verify-jwt` (the job also broadcasts).
+3. `npm run tauri build` and install the new version.
+
 ## Notes
 
-- **The desktop app's background jobs still use the local database.** Recurring tasks, due-soon
-  reminders and the startup summary in `src-tauri` read SQLite, not Supabase; the `tick` function
-  now does that work on the server. Building the desktop app from this code would run both, so
-  don't, until the Rust jobs are removed (or the desktop app is retired for the installed web app).
 - **Notifications reach a device once it is registered** with the **Reminders** button (section 4).
   Before any device is, the job still runs and records reminders, but has nowhere to send them
   (`pushed: 0`).

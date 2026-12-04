@@ -2,7 +2,9 @@
 // It replaces the desktop app's background jobs (src-tauri/src/scheduler.rs):
 //   1. creates the next occurrence of recurring tasks whose new period has started;
 //   2. sends due-soon reminders (24 h, 12 h, 6-1 h before the due time);
-// and delivers notifications for both as Web Push to every device the user enabled.
+// and delivers notifications for both as Web Push to every device the user enabled, and over
+// Realtime to the desktop app (private channel `notifications:<user id>`, see
+// src/components/features/DesktopNotifications.tsx).
 //
 // Secrets (`npx supabase secrets set ...`, see docs/supabase-migration.md):
 //   TICK_SECRET        shared with pg_cron (Vault `tick_secret`); other callers are refused
@@ -57,11 +59,43 @@ Deno.serve(async (request) => {
     errors.push(`reminders: ${e instanceof Error ? e.message : e}`);
   }
 
-  const push = await sendPushes(messages);
+  const [push, desktop] = await Promise.all([sendPushes(messages), broadcastToDesktop(messages)]);
 
   for (const error of errors) console.error(error);
-  return Response.json({ created, reminded, ...push, errors }, { status: errors.length ? 500 : 200 });
+  return Response.json({ created, reminded, ...push, ...desktop, errors }, { status: errors.length ? 500 : 200 });
 });
+
+/**
+ * Sends each message to the user's private Realtime channel, where the desktop app (if running)
+ * shows it as a native notification. Only that user may listen (migration
+ * 20261205090000_desktop_notifications.sql).
+ */
+async function broadcastToDesktop(messages: PushMessage[]) {
+  let broadcast = 0;
+  let broadcastFailed = 0;
+  await Promise.all(messages.map(async message => {
+    const channel = supabase.channel(`notifications:${message.userId}`, { config: { private: true } });
+    try {
+      const result = await channel.httpSend("notification", {
+        title: message.title,
+        body: message.body,
+        tag: message.tag,
+      });
+      if (result.success) {
+        broadcast++;
+      } else {
+        broadcastFailed++;
+        console.error(`Desktop broadcast failed: ${result.status} ${result.error}`);
+      }
+    } catch (e) {
+      broadcastFailed++;
+      console.error(`Desktop broadcast failed: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      await supabase.removeChannel(channel);
+    }
+  }));
+  return { broadcast, broadcastFailed };
+}
 
 async function loadTimeZones(): Promise<Map<string, string>> {
   const { data, error } = await supabase.from("settings").select("user_id, timezone");

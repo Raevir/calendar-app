@@ -1,65 +1,39 @@
-mod tray;
-mod window;
-mod notification;
-mod error;
-
-mod db;
-mod tasks;
-mod genres;
-mod categories;
-mod images;
-mod recurrences;
-mod reminders;
-mod scheduler;
-
-mod datetime;
+//! The desktop app: a window around the web app (all data lives in Supabase), plus what only a
+//! desktop app can do:
+//! - start with Windows (autostart plugin; started hidden, in the tray);
+//! - keep running in the tray when the window is closed;
+//! - show native notifications (the web app sends them through the notification plugin).
+//!
+//! Recurring tasks and reminders are worked out on the server (supabase/functions/tick); the
+//! app shows the reminders it receives while running (src/components/features/DesktopNotifications.tsx).
 
 mod logging;
+mod tray;
+mod window;
+
+/// Passed by the autostart plugin when Windows starts the app.
+const AUTOSTART_ARG: &str = "--autostart";
 
 #[cfg(target_os = "windows")]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            Some(vec!["--autostart"])
+            Some(vec![AUTOSTART_ARG]),
         ))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             use tauri::Manager;
 
-            let log_guard = logging::init(app.handle())
-                .expect("Failed to initialize logging");
-
+            let log_guard = logging::init(app.handle()).expect("Failed to initialize logging");
             app.manage(log_guard);
-            window::setup_window(app)?;
-            db::init_db(app).expect("failed to initialize database");
-            db::seed_reference_data(app.handle().clone())
-                .expect("failed to seed reference data");
-            scheduler::start(app.handle().clone());
+
+            let started_with_windows = std::env::args().any(|arg| arg == AUTOSTART_ARG);
+            window::setup_window(app, started_with_windows)?;
             tray::create_tray(app)?;
-            notification::setup_notification_handlers(app);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            categories::get_all_categories,
-            categories::create_category,
-            categories::update_category,
-            categories::delete_category,
-            genres::get_all_genres,
-            genres::create_genre,
-            genres::update_genre,
-            genres::delete_genre,
-            tasks::get_tasks,
-            tasks::create_task,
-            tasks::delete_task,
-            tasks::update_task,
-            tasks::complete_task,
-            recurrences::get_upcoming_tasks,
-            images::get_available_icons,
-            images::get_image_path,
-            db::seed_reference_data
-        ])
-        .plugin(tauri_plugin_opener::init())
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
