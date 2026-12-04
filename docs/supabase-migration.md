@@ -51,7 +51,37 @@ occurrence of recurring tasks and sends due-soon reminders (24 h, 12 h, then eve
 The app saves your timezone (from the device) on every start; the job uses it for recurrence
 rules and for the times in reminders.
 
-## 3. Notifications on a device
+## 3. Hosting (Cloudflare)
+
+The web app is a set of static files (`dist/`), served by Cloudflare Workers for free on an
+HTTPS address such as `https://calendar-app.<your-subdomain>.workers.dev`. A phone needs that
+address to install the app and receive notifications. The setup is in the repo:
+
+- `wrangler.jsonc`: publishes `dist/`; any path that isn't a file gets the app (`index.html`).
+- `public/_headers`: `index.html`, `sw.js` and the manifest are checked on every load, so
+  installed apps update right after a deploy; built files in `assets/` are cached for a year.
+- `.node-version`: the Node version Cloudflare builds with.
+
+**Automatic deploys from GitLab (recommended):**
+
+1. Push the repo to GitLab.
+2. Cloudflare dashboard → **Workers & Pages → Create → Import a repository** → connect GitLab and
+   pick `calendar-app`. Keep the name `calendar-app` (it must match `name` in `wrangler.jsonc`).
+3. Build settings:
+   - Build command: `npm run build`
+   - Deploy command: `npx wrangler deploy`
+   - Under **Build variables**, add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and
+     `VITE_VAPID_PUBLIC_KEY` with the same values as in `.env`. They are built into the app, so
+     they must be build variables, not runtime ones.
+4. Deploy. Every push to `main` deploys again.
+
+**Or deploy from this PC:** `npx wrangler login` once, then `npm run deploy` (builds with your
+`.env` and uploads `dist/`).
+
+After the first deploy, in Supabase **Authentication → URL Configuration**, set **Site URL** to
+the app's address (used in emails such as password resets).
+
+## 4. Notifications on a device
 
 The app is an installable web app: its service worker (`src/sw.ts`) shows the job's push
 notifications, also while the app is closed or the phone is locked.
@@ -67,12 +97,12 @@ Where it works:
 - **iPhone / iPad (iOS 16.4+):** only in the installed app. Open the site in Safari, tap
   **Share → Add to Home Screen**, then open it from the Home Screen and tap **Reminders**. In
   Safari itself the button explains this instead. This needs the app on an HTTPS address
-  (hosting, Phase 6); `localhost` on the computer can't be reached from the phone.
+  (section 3); `localhost` on the computer can't be reached from the phone.
 - **Desktop Chrome / Edge:** in the browser or installed (address bar → Install). `npm run dev`
   on `localhost` works for trying it out.
 - **The Tauri desktop app:** no web push; the button is hidden.
 
-## 4. Try the app
+## 5. Try the app
 
 ```
 npm run dev
@@ -81,7 +111,7 @@ npm run dev
 Open http://localhost:1420 and sign in. On the first sign-in the app creates the default
 categories and genres. Everything you do here is stored in Supabase.
 
-## 5. Import the desktop app's data
+## 6. Import the desktop app's data
 
 Do this when you switch over: anything you add in the desktop app after the import stays in its
 local database.
@@ -125,7 +155,7 @@ To import again into an account that already has tasks, clear it first in the da
   reminders and the startup summary in `src-tauri` read SQLite, not Supabase; the `tick` function
   now does that work on the server. Building the desktop app from this code would run both, so
   don't, until the Rust jobs are removed (or the desktop app is retired for the installed web app).
-- **Notifications reach a device once it is registered** with the **Reminders** button (step 3).
+- **Notifications reach a device once it is registered** with the **Reminders** button (section 4).
   Before any device is, the job still runs and records reminders, but has nowhere to send them
   (`pushed: 0`).
 - **`npm run dev:mock`** no longer has any effect on data: the app talks to Supabase, not the
