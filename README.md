@@ -1,5 +1,8 @@
 # Calendar App
 
+[![Cloudflare build](https://gitlab.com/Reavir/calendar-app/badges/main/pipeline.svg?ignore_skipped=true)](https://gitlab.com/Reavir/calendar-app/-/pipelines)
+[![Live app](https://img.shields.io/badge/live-calendar--app.babiczpiotr02.workers.dev-f38020)](https://calendar-app.babiczpiotr02.workers.dev)
+
 A task calendar for work, hobbies and everyday things. Tasks have categories, activities (genres),
 due dates, recurring schedules and background images, and can be shown as a grid or a monthly
 calendar. Data lives in Supabase, so the same tasks are on every device:
