@@ -45,7 +45,7 @@ export function TasksModal({
   return (
     <div className="fixed inset-0 bg-black/95 flex justify-center z-50">
       {/* Content */}
-      <div className="mt-16 bg-gray-900 rounded-lg border border-gray-800 w-180 h-fit max-h-175 overflow-hidden flex flex-col items-center">
+      <div className="mt-16 mx-2 md:mx-0 bg-gray-900 rounded-lg border border-gray-800 w-full max-w-180 h-fit max-h-[min(43.75rem,calc(100dvh-5rem))] overflow-hidden flex flex-col items-center">
         {/* Fixed Header */}
         <div className="px-4 py-3 border-b border-gray-800">
           <span className="font-semibold text-2xl font-mono">
@@ -65,7 +65,7 @@ export function TasksModal({
       {/* Close Button */}
       <button
         onClick={hideModal}
-        className="absolute top-12 right-4 text-gray-400 hover:text-white"
+        className="absolute top-10 right-4 md:top-12 text-gray-400 hover:text-white"
       >
         <FaXmark className="w-5 h-5" />
       </button>

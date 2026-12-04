@@ -51,7 +51,28 @@ occurrence of recurring tasks and sends due-soon reminders (24 h, 12 h, then eve
 The app saves your timezone (from the device) on every start; the job uses it for recurrence
 rules and for the times in reminders.
 
-## 3. Try the app
+## 3. Notifications on a device
+
+The app is an installable web app: its service worker (`src/sw.ts`) shows the job's push
+notifications, also while the app is closed or the phone is locked.
+
+1. Make sure `.env` has `VITE_VAPID_PUBLIC_KEY` (printed by `npm run secrets:tick`).
+2. Open the app, expand the header, and tap **Reminders**. Allow notifications when asked; the
+   button turns into **Reminders on**. Tap it again to turn reminders off for that device.
+3. To test: create a task due in about 50 minutes. Within a minute the job sends
+   "⏰ … Due in 50 min".
+
+Where it works:
+
+- **iPhone / iPad (iOS 16.4+):** only in the installed app. Open the site in Safari, tap
+  **Share → Add to Home Screen**, then open it from the Home Screen and tap **Reminders**. In
+  Safari itself the button explains this instead. This needs the app on an HTTPS address
+  (hosting, Phase 6); `localhost` on the computer can't be reached from the phone.
+- **Desktop Chrome / Edge:** in the browser or installed (address bar → Install). `npm run dev`
+  on `localhost` works for trying it out.
+- **The Tauri desktop app:** no web push; the button is hidden.
+
+## 4. Try the app
 
 ```
 npm run dev
@@ -60,7 +81,7 @@ npm run dev
 Open http://localhost:1420 and sign in. On the first sign-in the app creates the default
 categories and genres. Everything you do here is stored in Supabase.
 
-## 4. Import the desktop app's data
+## 5. Import the desktop app's data
 
 Do this when you switch over: anything you add in the desktop app after the import stays in its
 local database.
@@ -104,8 +125,8 @@ To import again into an account that already has tasks, clear it first in the da
   reminders and the startup summary in `src-tauri` read SQLite, not Supabase; the `tick` function
   now does that work on the server. Building the desktop app from this code would run both, so
   don't, until the Rust jobs are removed (or the desktop app is retired for the installed web app).
-- **Notifications reach devices only after Phase 5**, which adds the "Enable notifications"
-  button that registers a device. Until then the job runs and records reminders, but has nowhere
-  to send them (`pushed: 0`).
+- **Notifications reach a device once it is registered** with the **Reminders** button (step 3).
+  Before any device is, the job still runs and records reminders, but has nowhere to send them
+  (`pushed: 0`).
 - **`npm run dev:mock`** no longer has any effect on data: the app talks to Supabase, not the
   Tauri commands the mock replaces.

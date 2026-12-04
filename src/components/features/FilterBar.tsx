@@ -69,7 +69,7 @@ export function FilterBar() {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="grid grid-cols-4 gap-2 w-full">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
         <CustomSelect<number>
           value={filters.category_ids}
           onChange={(val) => updateField("category_ids", val)}

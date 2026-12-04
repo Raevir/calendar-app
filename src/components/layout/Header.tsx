@@ -1,5 +1,6 @@
 import { Button } from "../ui/Button";
 import { FilterBar } from "../features/FilterBar";
+import { NotificationsButton } from "../features/NotificationsButton";
 import {
   FaCirclePlus,
   FaIcons,
@@ -71,12 +72,12 @@ export function Header({
       <div
         className={`
           overflow-hidden transition-all duration-500 ease-in-out
-          ${isHeaderExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}
+          ${isHeaderExpanded ? 'max-h-[85dvh] overflow-y-auto opacity-100' : 'max-h-0 opacity-0'}
         `}
       >
         <div className="px-6 py-4">
           {/* Upper Bar */}
-          <div className="flex gap-3 justify-end items-center mb-3">
+          <div className="flex flex-wrap gap-2 sm:gap-3 justify-end items-center mb-3">
             <Button
               color='info'
               onClick={() => {
@@ -147,12 +148,14 @@ export function Header({
               </div>
             </Button>
 
+            <NotificationsButton onDone={() => setIsHeaderExpanded(false)} />
+
             <Button
               color='info'
               onClick={signOut}
               title={`Signed in as ${session.user.email}`}
             >
-              <div className='flex items-center gap-2'>
+              <div className='flex items-center gap-2 whitespace-nowrap'>
                 <FaRightFromBracket />
                 Sign out
               </div>

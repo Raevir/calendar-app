@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, ChangeEvent } from 'react';
 import { FaXmark } from "react-icons/fa6";
+import { isTauri } from "../../lib/platform";
 import { Task } from '../../types/taskTypes';
 import { Button } from '../ui/Button';
 import { useToast } from "../../contexts/ToastContext";
@@ -49,35 +50,48 @@ export function ImageCropperModal({
     };
   }, []);
 
-  const loadImageFromClipboard = async () => {
+  const loadImageFromBlob = (blob: Blob) => {
+    const img = new Image();
+    const imageUrl = URL.createObjectURL(blob);
+
+    img.onload = () => {
+      setOriginalImage(imageUrl);
+      setOriginalImageSize({ width: img.width, height: img.height });
+    };
+
+    img.src = imageUrl;
+  };
+
+  /** `quiet`: when opening the picker, an empty or unreadable clipboard isn't worth an error. */
+  const loadImageFromClipboard = async (quiet = false) => {
     try {
       const clipboardItems = await navigator.clipboard.read();
-      
+
       for (const item of clipboardItems) {
-        if (item.types.includes('image/png') || item.types.includes('image/jpeg')) {
-          const blob = await item.getType(item.types.find(type => type.startsWith('image/'))!);
-          
-          const img = new Image();
-          const imageUrl = URL.createObjectURL(blob);
-          
-          img.onload = () => {
-            setOriginalImage(imageUrl);
-            setOriginalImageSize({ width: img.width, height: img.height });
-          };
-          
-          img.src = imageUrl;
+        const type = item.types.find(t => t.startsWith('image/'));
+        if (type) {
+          loadImageFromBlob(await item.getType(type));
           return;
         }
       }
-      
-      showToast('No image found in clipboard', { type: 'error' });
-      
+
+      if (!quiet) showToast('No image found in clipboard', { type: 'error' });
+
     } catch (error) {
-      showToast('Failed to read clipboard', { type: 'error' });
+      if (!quiet) showToast('Failed to read clipboard', { type: 'error' });
     }
   };
 
-  const handleMouseMove = (event: React.MouseEvent) => {
+  // A picked file: on a phone this opens the photo library or the camera.
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = ''; // allow picking the same file again
+    if (file) loadImageFromBlob(file);
+  };
+
+  // Mouse: the box follows the pointer. Touch: a tap moves the box there (pointerdown, before
+  // the click that crops).
+  const handleMouseMove = (event: React.PointerEvent) => {
     if (!modalContainerRef.current || !modalImageRef.current) return;
 
     const imageRect = modalImageRef.current.getBoundingClientRect();
@@ -184,9 +198,10 @@ const handleImageClick = () => {
     setZoomLevel(100);
   };
 
-  // Initial image input
+  // Initial image input. Only the desktop app may read the clipboard unasked; browsers allow it
+  // only from a user action (the Paste button or Ctrl+V).
   useEffect(() => {
-    loadImageFromClipboard();
+    if (isTauri()) loadImageFromClipboard(true);
   }, []);
 
   // Keyboard input handler
@@ -214,14 +229,21 @@ const handleImageClick = () => {
 
   return (
     <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-[300]">
-      {/* Main Container with two columns */}
-      <div className="flex gap-6 max-w-7xl w-full mx-4 h-[90vh]">
-        
+      {/* Main Container: two columns, stacked (and scrolling) on narrow screens */}
+      <div className="flex flex-col md:flex-row gap-3 md:gap-6 max-w-7xl w-full mx-2 md:mx-4 h-[90dvh] overflow-y-auto md:overflow-visible">
+
         {/* Cropper Section - Left Column */}
-        <div className="flex-1 bg-gray-900 rounded-lg border border-gray-800 overflow-hidden flex flex-col">
+        <div className="md:flex-1 min-h-[65dvh] md:min-h-0 bg-gray-900 rounded-lg border border-gray-800 overflow-hidden flex flex-col">
           {/* Header */}
-          <div className="p-4 border-b border-gray-800">
-            <h2 className="text-lg font-semibold text-white">Crop Image</h2>
+          <div className="p-4 pr-12 md:pr-4 border-b border-gray-800 flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold text-white mr-auto">Crop Image</h2>
+            <label className="text-sm px-3 py-1.5 rounded-lg border border-white/20 text-white hover:bg-white/10 cursor-pointer">
+              Choose image…
+              <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+            </label>
+            <Button onClick={() => loadImageFromClipboard()} color='info' size='sm'>
+              Paste
+            </Button>
           </div>
   
           {/* Zoom Control */}
@@ -297,7 +319,8 @@ const handleImageClick = () => {
                     cursor: 'crosshair',
                     objectFit: 'contain',
                   }}
-                  onMouseMove={handleMouseMove}
+                  onPointerMove={handleMouseMove}
+                  onPointerDown={handleMouseMove}
                   onClick={handleImageClick}
                   className="select-none"
                   draggable={false}
@@ -345,11 +368,11 @@ const handleImageClick = () => {
             <div className="flex items-center gap-4 text-sm">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                <span className="text-gray-300">Move mouse to position crop box</span>
+                <span className="text-gray-300">Point to position the crop box</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                <span className="text-gray-300">Click to save crop</span>
+                <span className="text-gray-300">Click or tap to crop</span>
               </div>
             </div>
             {/* Scroll hint - shows when image is larger than container */}
@@ -363,7 +386,7 @@ const handleImageClick = () => {
         </div>
   
         {/* Preview Section - Right Column */}
-        <div className="w-96 bg-gray-900 rounded-lg border border-gray-800 overflow-hidden flex flex-col">
+        <div className="w-full md:w-96 shrink-0 bg-gray-900 rounded-lg border border-gray-800 overflow-hidden flex flex-col">
           {/* Header */}
           <div className="p-4 border-b border-gray-800">
             <h2 className="text-lg font-semibold text-white">Preview</h2>
@@ -422,7 +445,11 @@ const handleImageClick = () => {
               <div className="h-full flex items-center justify-center">
                 <div className="text-center text-gray-500">
                   <p className="mb-2">No crop selected yet</p>
-                  <p className="text-sm">Click on the image to create your first crop</p>
+                  <p className="text-sm">
+                    {originalImage
+                      ? 'Click or tap the image to create your first crop'
+                      : 'Choose or paste an image to start'}
+                  </p>
                 </div>
               </div>
             )}
@@ -432,7 +459,7 @@ const handleImageClick = () => {
         {/* Close Button */}
         <button
           onClick={() => closeModal(false)}
-          className="absolute top-12 right-4 text-gray-400 hover:text-white transition-colors"
+          className="absolute top-[calc(5dvh+1.25rem)] right-5 md:top-12 md:right-4 z-10 text-gray-400 hover:text-white transition-colors"
           aria-label="Close modal"
         >
           <FaXmark className="w-6 h-6" />
