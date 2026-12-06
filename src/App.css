@@ -5,6 +5,11 @@
   to { transform: rotate(360deg); }
 }
 
+/* Rotating gradient borders stand still for people who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .gradient-rotate { animation: none !important; }
+}
+
 input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   filter: invert(1);
 }

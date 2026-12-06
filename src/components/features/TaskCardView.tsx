@@ -15,7 +15,7 @@ import {
 import { Task } from "../../types/taskTypes";
 import { parseUtc, formatDisplay, getRelativeTime } from "../../lib/time";
 import { describeRecurrence, nextOccurrence, formatShortDate } from "../../lib/recurrence";
-import { parseColors, DEFAULT_COLOR_GRADIENT } from "../../lib/colors";
+import { parseColors, DEFAULT_COLOR_GRADIENT, RAINBOW_COLOR_GRADIENT } from "../../lib/colors";
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { GlassBackground } from "../ui/GlassBackground";
 import { Button } from "../ui/Button";
@@ -98,11 +98,14 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
 
   const recurrenceText = describeRecurrence(task);
   const next = nextOccurrence(task, now);
-  const colors = task.genre ? parseColors(task.genre.colors) : DEFAULT_COLOR_GRADIENT;
+  // Overdue, due soon or missing info: a rotating rainbow border, as on the original card.
+  const needsAttention = missing.length > 0 || pastDue || soonDue;
+  const colors = needsAttention ? RAINBOW_COLOR_GRADIENT
+    : task.genre ? parseColors(task.genre.colors) : DEFAULT_COLOR_GRADIENT;
   const hasImage = !!imageUrl;
 
   return (
-    <GradientBorderWrapper padding="p-[6px]" variant="linear" colors={colors}>
+    <GradientBorderWrapper padding="p-[6px]" variant={needsAttention ? 'rotate' : 'linear'} colors={colors}>
       <div
         className="flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-75 h-75 overflow-hidden"
         style={{
@@ -112,18 +115,26 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
         }}
       >
         {/* Header: icon and title (full width) */}
-        <div className="flex items-start gap-3 px-4 pt-4">
+        <div className="relative flex items-start gap-3 px-4 pt-4">
+          {/* On a background image, a dark fade behind the title keeps it readable over busy
+              pictures or text in the image; it runs a little past the header and fades out. */}
+          {hasImage && (
+            <div
+              aria-hidden
+              className="absolute inset-x-0 top-0 -bottom-6 pointer-events-none bg-linear-to-b from-black/85 via-black/60 to-transparent"
+            />
+          )}
           {task.genre?.icon && (
             <img
               src={iconUrl(task.genre.icon)}
               alt={task.genre.name}
               title={task.genre.name}
-              className="w-10 h-10 shrink-0 border-2 border-black rounded object-contain"
+              className="relative w-10 h-10 shrink-0 border-2 border-black rounded object-contain"
             />
           )}
           <div
             title={task.title}
-            className={`flex-1 min-w-0 line-clamp-4 text-lg font-bold leading-tight ${textShadow}
+            className={`relative flex-1 min-w-0 line-clamp-4 text-lg font-bold leading-tight ${textShadow}
               ${completed ? 'line-through decoration-2 text-gray-300' : ''}`}
           >
             {task.title || <span className="italic text-gray-400">Untitled</span>}
@@ -132,7 +143,7 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
         </div>
 
         {/* Body */}
-        <div className={`flex-1 min-h-0 flex flex-col gap-2 px-4 pt-2 overflow-hidden ${completed ? 'opacity-50' : ''}`}>
+        <div className={`relative flex-1 min-h-0 flex flex-col gap-2 px-4 pt-2 overflow-hidden ${completed ? 'opacity-50' : ''}`}>
           {task.description && (
             <div
               title={task.description}
@@ -185,7 +196,7 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
           <button
             onClick={() => setRelative(r => !r)}
             title={statusTooltip}
-            className={`flex items-center gap-1.5 min-w-0 h-7 text-xs font-medium px-2 rounded-md border cursor-pointer ${STATUS_STYLES[status.tone]}`}
+            className={`flex items-center gap-1.5 min-w-0 h-7 text-xs font-medium px-2 rounded-md border cursor-pointer ${STATUS_STYLES[status.tone]} ${(pastDue || soonDue) ? 'motion-safe:animate-[bounce_1.5s_ease-in-out_infinite]' : ''}`}
           >
             <span className="shrink-0">{status.icon}</span>
             <span className="truncate">{status.label}</span>

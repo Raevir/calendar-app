@@ -107,8 +107,8 @@ export const GradientBorderWrapperRotate: React.FC<GradientBorderWrapperProps> =
       ref={containerRef}
       className={`relative border border-black overflow-hidden ${padding} ${rounding} ${className}`}
     >
-      <div 
-        className="absolute"
+      <div
+        className="absolute gradient-rotate"
         style={{
           background: createGradient(),
           animation: 'rotate 2s linear infinite',

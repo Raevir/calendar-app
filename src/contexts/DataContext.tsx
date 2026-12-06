@@ -227,14 +227,26 @@ export const DataProvider = ({
       if (showUpcomingRef.current) fetchUpcomingTasks(filtersRef.current);
     };
 
+    const refetchAll = debounced('all', () => { fetchCategories(); fetchGenres(); refetchTasks(); });
+
     const unsubscribe = subscribeToChanges({
       tasks: debounced('tasks', refetchTasks),
       // Tasks show their category and genre, so they are refetched too.
       categories: debounced('categories', () => { fetchCategories(); refetchTasks(); }),
       genres: debounced('genres', () => { fetchGenres(); refetchTasks(); }),
     });
+
+    // Changes made while the page was hidden or offline never arrive: phones (iOS above all) freeze
+    // background web apps and drop the Realtime connection. Opening the app again, e.g. from a
+    // reminder, only brings the existing page to the front, so catch up then.
+    const onVisibilityChange = () => { if (document.visibilityState === 'visible') refetchAll(); };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', refetchAll);
+
     return () => {
       unsubscribe();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', refetchAll);
       timers.forEach(clearTimeout);
     };
   }, []);
