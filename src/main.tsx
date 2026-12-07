@@ -6,10 +6,14 @@ import { ToastProvider } from "./contexts/ToastContext";
 import { DataProvider } from "./contexts/DataContext";
 import { AuthGate } from "./contexts/AuthContext";
 import { isTauri } from "./lib/platform";
+import { onResume, retryBrokenImages } from "./lib/resume";
 
 // The service worker (src/sw.ts) makes the web app installable and shows push notifications.
 // The desktop app doesn't need it.
 if (!isTauri()) registerSW({ immediate: true });
+
+// Images cut off when the app was put away are never asked for again by the browser.
+onResume(retryBrokenImages);
 
 if (import.meta.env.DEV) import("./lib/devSafeArea").then(m => m.applyDevSafeArea());
 

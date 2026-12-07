@@ -5,6 +5,7 @@ import { useData } from "../../contexts/DataContext";
 import { useToast } from "../../contexts/ToastContext";
 import { toApi, formatDisplay } from "../../lib/time";
 import { isTouch } from "../../lib/useIsPhone";
+import { useResumeCount } from "../../lib/resume";
 import { Task } from "../../types/taskTypes";
 import { FilterState } from "../../types/filterTypes";
 import { ImageCropperModal } from "../input/ImageCropperModal";
@@ -21,6 +22,18 @@ interface TaskCardProps {
 const LEAVE_MS = 300;
 /** On touch screens, how long a card that no longer matches the filter stays before leaving. */
 const TOUCH_LEAVE_DELAY_MS = 2000;
+/** Signed background URLs last a day (api/images.ts); a new one is asked for well before. */
+const BACKGROUND_RENEW_MS = 12 * 60 * 60 * 1000;
+
+/** Resolves once the image has downloaded, so a failed load can be told apart and retried. */
+function preloadImage(url: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(url);
+    img.onerror = () => reject(new Error('Failed to load image'));
+    img.src = url;
+  });
+}
 
 /** Whether a task still belongs in the list under the current completion filter. */
 function matchesCompletionFilter(task: Task, filters: FilterState) {
@@ -50,6 +63,12 @@ export function TaskCard({
 
   const { categories, genres, setTasks, now, filters, removeFromView } = useData();
   const { showToast } = useToast();
+  const resumeCount = useResumeCount();
+  /** The background image that loaded, and when its URL was signed. */
+  const loadedBackground = useRef<{ path: string; at: number } | null>(null);
+
+  // Take in the list's newer copy, e.g. refetched after a change on another device.
+  useEffect(() => { setTask(initialTask); }, [initialTask]);
 
   useEffect(() => () => { if (leaveTimer.current) clearTimeout(leaveTimer.current); }, []);
 
@@ -152,17 +171,32 @@ export function TaskCard({
     if (isQuickImageChange && applied && image) saveQuickImage(image);
   };
 
-  // Load the background image (a signed URL, since the bucket is private) when it changes
+  // Load the background image (a signed URL, since the bucket is private) when it changes, and
+  // again when the app comes back if it hadn't loaded (cut off when the app was put away) or its
+  // URL is about to expire. The image shown stays until the new one has fully loaded.
   useEffect(() => {
-    if (!task.background_image) return;
-    let cancelled = false;
+    const path = task.background_image;
+    if (!path) return;
+    const loaded = loadedBackground.current;
+    if (loaded?.path === path && Date.now() - loaded.at < BACKGROUND_RENEW_MS) return;
 
-    backgroundUrl(task.background_image)
-      .then(url => { if (!cancelled) setBackgroundImage(url); })
-      .catch(error => showToast(`${error}`, { type: 'error' }));
+    let cancelled = false;
+    backgroundUrl(path)
+      .then(preloadImage)
+      .then(url => {
+        if (cancelled) return;
+        loadedBackground.current = { path, at: Date.now() };
+        setBackgroundImage(url);
+      })
+      .catch(error => {
+        // Failing while hidden or offline is expected: it is retried on coming back.
+        if (!cancelled && document.visibilityState === 'visible' && navigator.onLine) {
+          showToast(`${error}`, { type: 'error' });
+        }
+      });
 
     return () => { cancelled = true; };
-  }, [task.background_image]);
+  }, [task.background_image, resumeCount]);
 
   const currentImage = task.background_image ? backgroundImage : null;
 
