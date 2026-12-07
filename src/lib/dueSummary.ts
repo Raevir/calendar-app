@@ -1,10 +1,18 @@
-// The summary the desktop app shows when it starts ("⚠️ 2 Overdue, 1 Due"), ported from
-// `check_and_notify_due_tasks` in the former src-tauri/src/notification.rs. Days are counted in
-// local time: "due today" means today on the user's calendar.
+// The summary the desktop app shows when it starts, worded like the server's notifications
+// (supabase/functions/_shared/notificationText.ts):
+//
+//   📋 3 tasks need attention
+//   ⚫ Submit report · overdue 2 h
+//   🟠 Pay rent · in 45 min
+//   🟡 Dentist · tomorrow 10:00
+//
+// It lists open tasks that are overdue or due within the next 7 calendar days (local time).
 import { Task } from "../types/taskTypes";
+import { countTasks, listBody, listLine, SUMMARY } from "../../supabase/functions/_shared/notificationText";
 
-const MAX_LISTED = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Due within this many calendar days counts. */
+const DAYS_AHEAD = 7;
 
 /** Whole calendar days from `now`'s local date to `date`'s local date. */
 function calendarDaysBetween(now: Date, date: Date): number {
@@ -13,35 +21,20 @@ function calendarDaysBetween(now: Date, date: Date): number {
 }
 
 /** Null when no open task is overdue or due within the next 7 days. */
-export function dueSummary(tasks: Task[], now: Date): { title: string; body: string } | null {
+export function dueSummary(
+  tasks: Task[],
+  now: Date,
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+): { title: string; body: string } | null {
   const due = tasks
     .filter(t => t.due_datetime && !t.completed_datetime)
-    .map(t => ({ title: t.title.trim() || "Untitled", days: calendarDaysBetween(now, new Date(t.due_datetime!)) }))
-    .filter(t => t.days <= 7);
+    .map(t => ({ title: t.title, due: new Date(t.due_datetime!) }))
+    .filter(t => calendarDaysBetween(now, t.due) <= DAYS_AHEAD)
+    .sort((a, b) => a.due.getTime() - b.due.getTime());
   if (due.length === 0) return null;
 
-  const overdue = due.filter(t => t.days < 0).length;
-  const today = due.filter(t => t.days === 0).length;
-  const upcoming = due.filter(t => t.days > 0).length;
-
-  const title = overdue > 0
-    ? `⚠️ ${overdue} Overdue, ${today} Due`
-    : today > 0
-      ? `📅 ${today} Tasks Due Today`
-      : `📅 ${upcoming} Upcoming Tasks`;
-
-  const lines = [...due]
-    .sort((a, b) => a.days - b.days)
-    .slice(0, MAX_LISTED)
-    .map(t => {
-      const emoji = t.days < 0 ? "⚠️" : t.days === 0 ? "🔴" : "📌";
-      const when = t.days < 0 ? `${-t.days} days overdue`
-        : t.days === 0 ? "today"
-        : t.days === 1 ? "tomorrow"
-        : `in ${t.days} days`;
-      return `${emoji} ${t.title} (${when})`;
-    });
-  if (due.length > MAX_LISTED) lines.push(`... and ${due.length - MAX_LISTED} more`);
-
-  return { title, body: lines.join("\n") };
+  return {
+    title: `${SUMMARY} ${countTasks(due.length)} ${due.length === 1 ? "needs" : "need"} attention`,
+    body: listBody(due.map(t => listLine(t.title, t.due, now, timeZone))),
+  };
 }

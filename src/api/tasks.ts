@@ -12,7 +12,7 @@ import { uploadBackground } from "./images";
 
 const TASK_SELECT = `
   id, title, description, due_datetime, completed_datetime, recurrence_type, recurrence_value,
-  background_image, created_at,
+  background_image, background_thumbhash, created_at,
   category:task_categories(id, name, color),
   genre:task_genres(id, name, icon, colors)
 `;
@@ -26,6 +26,7 @@ interface TaskRow {
   recurrence_type: string | null;
   recurrence_value: number | null;
   background_image: string | null;
+  background_thumbhash: string | null;
   created_at: string;
   category: TaskCategory | null;
   genre: { id: number; name: string; icon: string | null; colors: string[] } | null;
@@ -44,6 +45,7 @@ function toTask(row: TaskRow): Task {
     recurrence_type: row.recurrence_type ?? undefined,
     recurrence_value: row.recurrence_value ?? undefined,
     background_image: row.background_image ?? undefined,
+    background_thumbhash: row.background_thumbhash ?? undefined,
     created_at: iso(row.created_at)!,
     category: row.category ?? undefined,
     genre: row.genre ? toGenre(row.genre) : undefined,
@@ -169,7 +171,9 @@ export async function updateTask(id: number, changes: TaskChanges): Promise<Task
   }
 
   if (changes.background_image) {
-    patch.background_image = await uploadBackground(id, changes.background_image);
+    const { path, thumbhash } = await uploadBackground(id, changes.background_image);
+    patch.background_image = path;
+    patch.background_thumbhash = thumbhash;
   }
 
   if (Object.keys(patch).length === 0) return fetchTask(id);

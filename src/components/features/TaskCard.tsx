@@ -7,6 +7,8 @@ import { toApi } from "../../lib/time";
 import { describeError } from "../../api/errors";
 import { isTouch } from "../../lib/useIsPhone";
 import { useResumeCount } from "../../lib/resume";
+import { thumbHashUrl } from "../../lib/thumbhash";
+import { useNearViewport } from "../../lib/useNearViewport";
 import { Task } from "../../types/taskTypes";
 import { FilterState } from "../../types/filterTypes";
 import { ImageCropperModal } from "../input/ImageCropperModal";
@@ -70,6 +72,9 @@ export function TaskCard({
   const resumeCount = useResumeCount();
   /** The background image that loaded, and when its URL was signed. */
   const loadedBackground = useRef<{ path: string; at: number } | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  // Backgrounds load once their card is near the screen, so the ones in view come first.
+  const isNearViewport = useNearViewport(cardRef);
 
   // Take in the list's newer copy, e.g. refetched after a change on another device.
   // An undone completion (from the toast) arrives this way too: the card then stays.
@@ -187,7 +192,7 @@ export function TaskCard({
   // URL is about to expire. The image shown stays until the new one has fully loaded.
   useEffect(() => {
     const path = task.background_image;
-    if (!path) return;
+    if (!path || !isNearViewport) return;
     const loaded = loadedBackground.current;
     if (loaded?.path === path && Date.now() - loaded.at < BACKGROUND_RENEW_MS) return;
 
@@ -207,12 +212,15 @@ export function TaskCard({
       });
 
     return () => { cancelled = true; };
-  }, [task.background_image, resumeCount]);
+  }, [task.background_image, resumeCount, isNearViewport]);
 
   const currentImage = task.background_image ? backgroundImage : null;
+  // Until it has loaded, the background's blurred preview; none for a picked image, already at hand.
+  const placeholderUrl = task.background_image && !savedCroppedImage ? thumbHashUrl(task.background_thumbhash) : null;
 
   return (
     <div
+      ref={cardRef}
       onMouseLeave={handlePointerLeave}
       className="transition-all ease-out"
       style={{
@@ -225,6 +233,7 @@ export function TaskCard({
         task={task}
         now={now}
         imageUrl={savedCroppedImage ?? currentImage}
+        placeholderUrl={placeholderUrl}
         badge={readOnly ? 'Upcoming' : undefined}
         actions={readOnly ? undefined : {
           onEdit: () => setIsEditing(true),

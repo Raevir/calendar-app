@@ -16,6 +16,8 @@ export interface Task {
   title: string;
   created_at: string;
   background_image?: string;
+  /** Blurred preview of the background, shown while it loads (see src/lib/thumbhash.ts). */
+  background_thumbhash?: string;
   description?: string;
   due_datetime?: string;
   recurrence_type?: string;

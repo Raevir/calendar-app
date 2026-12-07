@@ -125,7 +125,7 @@ async function createRecurringTasks(now: Date) {
     // null: the task changed or another run created it; the next run looks again.
     if (newId !== null) {
       console.log(`Created next occurrence of task ${plan.taskId} (${timeZoneOf(plan.userId, timeZones)}): ${newId}`);
-      messages.push(successorMessage(plan, newId as number));
+      messages.push(successorMessage(plan, newId as number, now));
     }
   }
   return { created: messages.length, messages };

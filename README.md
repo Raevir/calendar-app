@@ -150,11 +150,16 @@ Without Git: `npx wrangler login` once, then `npm run deploy` (builds with your 
 
 - **iPhone / iPad** (iOS 16.4+; notifications only work in the installed app): open the address
   in Safari → **Share → Add to Home Screen** → open the app from the Home Screen → sign in →
-  open the header → **Reminders** → **Allow**.
+  tap **More** (bottom bar) → **Reminders** → **Allow**.
 - **Android, desktop Chrome / Edge**: open the address (optionally install it from the address
   bar) → **Reminders** → **Allow**.
 
-To test, create a task due in about 50 minutes; "⏰ … Due in 50 min" arrives within a minute.
+To test, create a task due in about 50 minutes; "🟠 …" with "Due in 50 min · today …" arrives
+within a minute.
+
+Notifications are worded alike everywhere (`supabase/functions/_shared/notificationText.ts`): a
+coloured dot for how urgent the task is (🟡 later, 🟠 within the hour, 🔴 now, ⚫ overdue), 🔁 for
+a new occurrence of a recurring task and 📋 for the desktop app's start-up summary.
 
 ### 8. Windows desktop app
 

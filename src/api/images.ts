@@ -10,6 +10,7 @@
 // service worker (src/sw.ts) keeps backgrounds and icons on the device.
 import { currentUserId, supabase } from "../lib/supabase";
 import { encodeIcon } from "../lib/imageEncode";
+import { thumbHashOf } from "../lib/thumbhash";
 import { check } from "./errors";
 
 const ICON_EXTENSIONS = [".png", ".svg", ".ico", ".webp"];
@@ -24,8 +25,11 @@ const SIGNED_URL_MIN_LEFT_MS = 6 * 60 * 60 * 1000;
 /** Kept between visits, so an app start reuses yesterday's URLs instead of asking again. */
 const SIGNED_URLS_STORAGE_KEY = "signed-background-urls";
 
-/** Uploads a background picked in the cropper (a data URL) and returns its path for the task. */
-export async function uploadBackground(taskId: number, dataUrl: string): Promise<string> {
+/**
+ * Uploads a background picked in the cropper (a data URL). Returns its path for the task, and its
+ * ThumbHash, the blurred preview cards show while it loads (null if it couldn't be made).
+ */
+export async function uploadBackground(taskId: number, dataUrl: string): Promise<{ path: string; thumbhash: string | null }> {
   const blob = await (await fetch(dataUrl)).blob();
   const extension = blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "png";
   const path = `images/${taskId}_${Date.now()}_${crypto.randomUUID()}.${extension}`;
@@ -37,7 +41,9 @@ export async function uploadBackground(taskId: number, dataUrl: string): Promise
       cacheControl: CACHE_SECONDS,
     });
   check(error, "Failed to upload image");
-  return path;
+
+  const thumbhash = await thumbHashOf(blob).catch(() => null);
+  return { path, thumbhash };
 }
 
 // ---- Signed URLs ---------------------------------------------------------------------------------

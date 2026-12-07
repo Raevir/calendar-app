@@ -32,6 +32,8 @@ interface TaskCardViewProps {
   now: number;
   /** Background image URL, if any. */
   imageUrl?: string | null;
+  /** A blurred stand-in for the background, shown until `imageUrl` is there. */
+  placeholderUrl?: string | null;
   /** Buttons for editing and completing; without them the card is display-only. */
   actions?: TaskCardActions;
   /** Shown in place of the Done button when there are no actions (e.g. "Upcoming"). */
@@ -104,7 +106,7 @@ function IconButton({ title, onClick, layout, children }: {
   );
 }
 
-export function TaskCardView({ task, now, imageUrl = null, actions, badge, layout = 'auto' }: TaskCardViewProps) {
+export function TaskCardView({ task, now, imageUrl = null, placeholderUrl = null, actions, badge, layout = 'auto' }: TaskCardViewProps) {
   const completed = !!task.completed_datetime;
   const dueMs = task.due_datetime ? parseUtc(task.due_datetime).getTime() : null;
   const pastDue = !completed && dueMs !== null && dueMs < now;
@@ -144,19 +146,27 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge, layou
   const needsAttention = missing.length > 0 || pastDue || soonDue;
   const colors = needsAttention ? RAINBOW_COLOR_GRADIENT
     : task.genre ? parseColors(task.genre.colors) : DEFAULT_COLOR_GRADIENT;
-  const hasImage = !!imageUrl;
+  const hasImage = !!(imageUrl || placeholderUrl);
 
   return (
     <GradientBorderWrapper padding="p-[6px]" variant={needsAttention ? 'rotate' : 'linear'} colors={colors} className={LAYOUT_CLASSES.wrapper[layout]}>
       <div
         className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg overflow-hidden
           ${LAYOUT_CLASSES.card[layout]} ${hasImage ? LAYOUT_CLASSES.cardWithImage[layout] : ''}`}
-        style={{
-          backgroundImage: imageUrl ? `url("${imageUrl}")` : undefined,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
       >
+        {/* Background: the blurred preview at once, then the image fading in over it once loaded. */}
+        {placeholderUrl && (
+          <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${placeholderUrl}")` }} />
+        )}
+        {imageUrl && (
+          <div
+            key={imageUrl}
+            aria-hidden
+            className={`absolute inset-0 bg-cover bg-center ${placeholderUrl ? 'motion-safe:animate-[fade-in_400ms_ease-out]' : ''}`}
+            style={{ backgroundImage: `url("${imageUrl}")` }}
+          />
+        )}
+
         {/* Header: icon and title (full width) */}
         <div className="relative flex items-start gap-3 px-4 pt-4">
           {/* On a background image, a dark fade behind the title keeps it readable over busy
@@ -172,6 +182,8 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge, layou
               src={iconUrl(task.genre.icon)}
               alt={task.genre.name}
               title={task.genre.name}
+              loading="lazy"
+              decoding="async"
               className="relative w-10 h-10 shrink-0 border-2 border-black rounded object-contain"
             />
           )}
@@ -235,7 +247,7 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge, layou
         </div>
 
         {/* Footer: status, then image / edit / done */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-white/10 bg-black/50">
+        <div className="relative flex items-center justify-between gap-2 px-3 py-2 border-t border-white/10 bg-black/50">
           <button
             onClick={() => setRelative(r => !r)}
             title={statusTooltip}

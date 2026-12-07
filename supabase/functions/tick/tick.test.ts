@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { planSuccessors, RecurringTaskRow } from "./recurrences.ts";
-import { formatDue, formatRemaining, reminderMessages, ReminderRow, successorMessage } from "./messages.ts";
+import { reminderMessages, ReminderRow, successorMessage } from "./messages.ts";
 
 const WARSAW = "Europe/Warsaw";
 const USER = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
@@ -62,35 +62,25 @@ describe("planSuccessors", () => {
 });
 
 describe("successorMessage", () => {
-  it("names the genre and the local due time", () => {
-    const [plan] = planSuccessors([recurring()], new Map([[USER, WARSAW]]), new Date("2026-12-08T17:00:00Z"));
-    expect(successorMessage(plan, 42)).toMatchObject({
-      title: "Task created for HSR",
-      body: "Weekly boss | Due: 2026-12-10 22:00",
+  it("names the task, the local due time and the genre", () => {
+    const now = new Date("2026-12-08T17:00:00Z"); // Tuesday, 18:00 in Warsaw
+    const [plan] = planSuccessors([recurring()], new Map([[USER, WARSAW]]), now);
+    expect(successorMessage(plan, 42, now)).toMatchObject({
+      title: "🔁 Weekly boss",
+      body: "New occurrence · due Thu 22:00 · HSR",
       tag: "task-created-42",
     });
   });
-});
 
-describe("formatting", () => {
-  it("rounds the remaining time up to the minute", () => {
-    expect(formatRemaining(6 * 3600_000)).toBe("6 h");
-    expect(formatRemaining(6 * 3600_000 - 20_000)).toBe("6 h");
-    expect(formatRemaining(90 * 60_000)).toBe("1 h 30 min");
-    expect(formatRemaining(45 * 60_000)).toBe("45 min");
-    expect(formatRemaining(10_000)).toBe("1 min");
-  });
-
-  it("shows the weekday when the due time isn't today (local)", () => {
-    const now = new Date("2026-12-10T12:00:00Z"); // Thursday
-    expect(formatDue(new Date("2026-12-10T17:30:00Z"), now, WARSAW)).toBe("18:30");
-    // 23:30 UTC is already Friday in Warsaw
-    expect(formatDue(new Date("2026-12-10T23:30:00Z"), now, WARSAW)).toBe("Fri 00:30");
+  it("leaves out what the task doesn't have", () => {
+    const now = new Date("2026-12-08T17:00:00Z");
+    const [plan] = planSuccessors([recurring({ genre: null, due_datetime: null, title: " " })], new Map([[USER, WARSAW]]), now);
+    expect(successorMessage(plan, 42, now)).toMatchObject({ title: "🔁 Untitled", body: "New occurrence" });
   });
 });
 
 describe("reminderMessages", () => {
-  const now = new Date("2026-12-10T12:00:00Z");
+  const now = new Date("2026-12-10T12:00:00Z"); // 13:00 in Warsaw
   const row = (overrides: Partial<ReminderRow>): ReminderRow => ({
     task_id: 1,
     user_id: USER,
@@ -105,8 +95,8 @@ describe("reminderMessages", () => {
   it("sends one task as its own reminder", () => {
     expect(reminderMessages([row({})], now)).toEqual([{
       userId: USER,
-      title: "⏰ [GI] Daily",
-      body: "Due in 6 h (19:00)",
+      title: "🟡 Daily",
+      body: "Due in 6 h · today 19:00 · GI",
       tag: "reminder-1",
       topic: "reminder-1",
       url: "/",
@@ -114,7 +104,15 @@ describe("reminderMessages", () => {
     }]);
   });
 
-  it("combines a user's tasks and lists at most three", () => {
+  it("sends two tasks due together as two reminders", () => {
+    const messages = reminderMessages([row({}), row({ task_id: 2, title: "Weekly", genre_name: null })], now);
+    expect(messages.map(m => [m.title, m.body, m.tag])).toEqual([
+      ["🟡 Daily", "Due in 6 h · today 19:00 · GI", "reminder-1"],
+      ["🟡 Weekly", "Due in 6 h · today 19:00", "reminder-2"],
+    ]);
+  });
+
+  it("combines three or more into one list of at most three, soonest first", () => {
     // Due 13:00-16:00 UTC (14:00-17:00 in Warsaw), given out of order.
     const rows = [3, 1, 4, 2].map(i => row({
       task_id: i,
@@ -122,13 +120,14 @@ describe("reminderMessages", () => {
       genre_name: null,
       due_datetime: `2026-12-10T${12 + i}:00:00+00:00`,
     }));
-    const [message] = reminderMessages(rows, now);
-    expect(message.title).toBe("⏰ 4 tasks due soon");
+    const [message, ...rest] = reminderMessages(rows, now);
+    expect(rest).toEqual([]);
+    expect(message.title).toBe("🟠 4 tasks due soon");
     expect(message.body.split("\n")).toEqual([
-      "Task 1: in 1 h (14:00)",
-      "Task 2: in 2 h (15:00)",
-      "Task 3: in 3 h (16:00)",
-      "... and 1 more",
+      "🟠 Task 1 · in 1 h",
+      "🟡 Task 2 · in 2 h",
+      "🟡 Task 3 · in 3 h",
+      "… and 1 more",
     ]);
     expect(message.tag).toBe("reminders");
     expect(message.topic).toBeUndefined();
@@ -137,15 +136,21 @@ describe("reminderMessages", () => {
 
   it("names an untitled task", () => {
     const [message] = reminderMessages([row({ title: "  ", genre_name: null })], now);
-    expect(message.title).toBe("⏰ Untitled");
+    expect(message.title).toBe("🟡 Untitled");
   });
 
-  it("sends each user their own reminder", () => {
+  it("colours a reminder by how soon the task is due", () => {
+    const [message] = reminderMessages([row({ due_datetime: "2026-12-10T12:45:00+00:00" })], now);
+    expect(message.title).toBe("🟠 Daily");
+    expect(message.body).toBe("Due in 45 min · today 13:45 · GI");
+  });
+
+  it("sends each user their own reminder, in their timezone", () => {
     const other = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     const messages = reminderMessages([row({}), row({ task_id: 2, user_id: other, timezone: "UTC" })], now);
     expect(messages.map(m => [m.userId, m.body])).toEqual([
-      [USER, "Due in 6 h (19:00)"],
-      [other, "Due in 6 h (18:00)"],
+      [USER, "Due in 6 h · today 19:00 · GI"],
+      [other, "Due in 6 h · today 18:00 · GI"],
     ]);
   });
 });
