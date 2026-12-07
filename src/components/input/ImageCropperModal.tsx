@@ -6,6 +6,9 @@ import { Button } from '../ui/Button';
 import { useToast } from "../../contexts/ToastContext";
 import { useData } from "../../contexts/DataContext";
 import { TaskCardView } from '../features/TaskCardView';
+import { encodeBackground, blobToDataUrl, dataUrlBytes, formatBytes } from "../../lib/imageEncode";
+import { useIsPhone } from "../../lib/useIsPhone";
+import { describeError } from "../../api/errors";
 
 interface ImageCropperModalProps {
   /** Called when the picker closes; `applied` is false when it was cancelled. */
@@ -41,6 +44,25 @@ export function ImageCropperModal({
 
   // The image when the picker opened; Cancel and Esc go back to it.
   const [initialImage] = useState(savedCroppedImage);
+
+  // The preview shows the card of this screen's layout first; the other is a tap away.
+  const isPhone = useIsPhone();
+  const [previewLayout, setPreviewLayout] = useState<'phone' | 'desktop'>(isPhone ? 'phone' : 'desktop');
+
+  // Size and format of the crop as it will be uploaded.
+  const [savedImageInfo, setSavedImageInfo] = useState<{ width: number; height: number; format: string; size: string } | null>(null);
+  useEffect(() => {
+    setSavedImageInfo(null);
+    if (!savedCroppedImage?.startsWith('data:')) return; // the task's current, already saved image
+    const img = new Image();
+    img.onload = () => setSavedImageInfo({
+      width: img.naturalWidth,
+      height: img.naturalHeight,
+      format: (savedCroppedImage.match(/^data:image\/(\w+)/)?.[1] ?? 'image').toUpperCase().replace('JPEG', 'JPG'),
+      size: formatBytes(dataUrlBytes(savedCroppedImage)),
+    });
+    img.src = savedCroppedImage;
+  }, [savedCroppedImage]);
 
   // Remove scroll from main view
   useEffect(() => {
@@ -133,31 +155,21 @@ const handleImageClick = () => {
   const cropWidth = Math.round(boxDimension * scaleX);
   const cropHeight = Math.round(boxDimension * scaleY);
 
-  const canvas = document.createElement('canvas');
-
-  canvas.width = cropWidth;
-  canvas.height = cropHeight;
-
-  const ctx = canvas.getContext('2d');
-
   const img = new Image();
   img.crossOrigin = "anonymous";
   img.src = originalImage;
 
-  img.onload = () => {
-    if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
-
-    ctx.drawImage(
-      img,
-      cropX, cropY, cropWidth, cropHeight,
-      0, 0, cropWidth, cropHeight
-    );
-
-    const croppedDataUrl = canvas.toDataURL('image/png');
-
-    setSavedCroppedImage(croppedDataUrl);
-    setCroppedImages(prev => [croppedDataUrl, ...prev].slice(0, 5));
+  // Scaled down to what a card can show and compressed (WebP, or JPEG where the browser can't
+  // make WebP): a crop of a phone photo would otherwise be a PNG of several MB.
+  img.onload = async () => {
+    try {
+      const blob = await encodeBackground(img, { x: cropX, y: cropY, width: cropWidth, height: cropHeight });
+      const croppedDataUrl = await blobToDataUrl(blob);
+      setSavedCroppedImage(croppedDataUrl);
+      setCroppedImages(prev => [croppedDataUrl, ...prev].slice(0, 5));
+    } catch (error) {
+      showToast(describeError(error), { type: 'error' });
+    }
   };
 };
 
@@ -386,7 +398,7 @@ const handleImageClick = () => {
         </div>
   
         {/* Preview Section - Right Column */}
-        <div className="w-full md:w-96 shrink-0 bg-gray-900 rounded-lg border border-gray-800 overflow-hidden flex flex-col">
+        <div className="w-full md:w-[26rem] shrink-0 bg-gray-900 rounded-lg border border-gray-800 overflow-hidden flex flex-col">
           {/* Header */}
           <div className="p-4 border-b border-gray-800">
             <h2 className="text-lg font-semibold text-white">Preview</h2>
@@ -411,12 +423,34 @@ const handleImageClick = () => {
                   </button>
                 </div>
 
-                {/* Current Crop Preview */}
+                {/* Current Crop Preview: the file that will be saved, on the card of either layout */}
                 <div>
-                  <p className="text-sm text-gray-400 mb-3">Current Selection:</p>
-                  <div className="flex flex-wrap justify-center my-4 gap-4">
-                    <TaskCardView task={task} now={now} imageUrl={savedCroppedImage} />
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <p className="text-sm text-gray-400">Current Selection:</p>
+                    <div role="group" aria-label="Preview layout" className="flex rounded-lg border border-white/15 overflow-hidden text-xs">
+                      {(['phone', 'desktop'] as const).map(layout => (
+                        <button
+                          key={layout}
+                          onClick={() => setPreviewLayout(layout)}
+                          aria-pressed={previewLayout === layout}
+                          className={`px-3 h-8 capitalize cursor-pointer ${previewLayout === layout ? 'bg-sky-600 text-white' : 'text-gray-300 hover:bg-white/10'}`}
+                        >
+                          {layout}
+                        </button>
+                      ))}
+                    </div>
                   </div>
+                  <div className="flex justify-center my-4">
+                    {/* The phone's card is the screen's width less the list's margins (393 - 24 px). */}
+                    <div className={previewLayout === 'phone' ? 'w-[369px] max-w-full' : ''}>
+                      <TaskCardView task={task} now={now} imageUrl={savedCroppedImage} layout={previewLayout} />
+                    </div>
+                  </div>
+                  {savedImageInfo && (
+                    <p className="text-xs text-gray-500 text-center">
+                      Saved as {savedImageInfo.width} × {savedImageInfo.height} px · {savedImageInfo.format} · {savedImageInfo.size}
+                    </p>
+                  )}
                 </div>
   
                 {/* Crop History */}

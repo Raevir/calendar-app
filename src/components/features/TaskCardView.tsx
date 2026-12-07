@@ -36,7 +36,44 @@ interface TaskCardViewProps {
   actions?: TaskCardActions;
   /** Shown in place of the Done button when there are no actions (e.g. "Upcoming"). */
   badge?: string;
+  /**
+   * Which layout to draw: the one for the screen it's on (default), or always the phone's or the
+   * desktop's, e.g. to preview a background in both.
+   */
+  layout?: CardLayout;
 }
+
+export type CardLayout = 'auto' | 'phone' | 'desktop';
+
+/**
+ * Classes that differ between the layouts: on the screen's own layout (`auto`, switching below
+ * Tailwind's sm breakpoint), or fixed to one of them. Written out in full for Tailwind to find.
+ */
+const LAYOUT_CLASSES = {
+  wrapper: { auto: 'max-sm:w-full', phone: 'w-full', desktop: '' },
+  card: {
+    auto: 'w-75 h-75 max-sm:w-full max-sm:h-auto',
+    phone: 'w-full h-auto',
+    desktop: 'w-75 h-75',
+  },
+  cardWithImage: { auto: 'max-sm:min-h-56', phone: 'min-h-56', desktop: '' },
+  iconButton: {
+    auto: 'w-7 h-7 rounded-md max-sm:w-11 max-sm:h-11 max-sm:rounded-lg',
+    phone: 'w-11 h-11 rounded-lg',
+    desktop: 'w-7 h-7 rounded-md',
+  },
+  status: {
+    auto: 'h-7 text-xs rounded-md max-sm:h-11 max-sm:text-sm max-sm:rounded-lg',
+    phone: 'h-11 text-sm rounded-lg',
+    desktop: 'h-7 text-xs rounded-md',
+  },
+  actions: { auto: 'gap-1 max-sm:gap-1.5', phone: 'gap-1.5', desktop: 'gap-1' },
+  doneButton: {
+    auto: 'h-7 rounded-md max-sm:h-11 max-sm:rounded-lg max-sm:px-3',
+    phone: 'h-11 rounded-lg px-3',
+    desktop: 'h-7 rounded-md',
+  },
+} satisfies Record<string, Record<CardLayout, string>>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -49,20 +86,25 @@ const STATUS_STYLES: Record<string, string> = {
 
 const textShadow = '[text-shadow:0px_0px_4px_rgba(0,0,0,0.9),1px_1px_2px_rgba(0,0,0,0.9)]';
 
-function IconButton({ title, onClick, children }: { title: string; onClick: () => void; children: ReactNode }) {
+function IconButton({ title, onClick, layout, children }: {
+  title: string;
+  onClick: () => void;
+  layout: CardLayout;
+  children: ReactNode;
+}) {
   return (
     <button
       onClick={onClick}
       title={title}
       aria-label={title}
-      className="w-7 h-7 max-sm:w-11 max-sm:h-11 max-sm:rounded-lg flex items-center justify-center rounded-md bg-black/50 border border-white/20 hover:border-white/60 hover:bg-black/70 cursor-pointer"
+      className={`${LAYOUT_CLASSES.iconButton[layout]} flex items-center justify-center bg-black/50 border border-white/20 hover:border-white/60 hover:bg-black/70 cursor-pointer`}
     >
       {children}
     </button>
   );
 }
 
-export function TaskCardView({ task, now, imageUrl = null, actions, badge }: TaskCardViewProps) {
+export function TaskCardView({ task, now, imageUrl = null, actions, badge, layout = 'auto' }: TaskCardViewProps) {
   const completed = !!task.completed_datetime;
   const dueMs = task.due_datetime ? parseUtc(task.due_datetime).getTime() : null;
   const pastDue = !completed && dueMs !== null && dueMs < now;
@@ -105,10 +147,10 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
   const hasImage = !!imageUrl;
 
   return (
-    <GradientBorderWrapper padding="p-[6px]" variant={needsAttention ? 'rotate' : 'linear'} colors={colors} className="max-sm:w-full">
+    <GradientBorderWrapper padding="p-[6px]" variant={needsAttention ? 'rotate' : 'linear'} colors={colors} className={LAYOUT_CLASSES.wrapper[layout]}>
       <div
-        className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-75 h-75 overflow-hidden
-          max-sm:w-full max-sm:h-auto ${hasImage ? 'max-sm:min-h-56' : ''}`}
+        className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg overflow-hidden
+          ${LAYOUT_CLASSES.card[layout]} ${hasImage ? LAYOUT_CLASSES.cardWithImage[layout] : ''}`}
         style={{
           backgroundImage: imageUrl ? `url("${imageUrl}")` : undefined,
           backgroundSize: 'cover',
@@ -197,18 +239,18 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
           <button
             onClick={() => setRelative(r => !r)}
             title={statusTooltip}
-            className={`flex items-center gap-1.5 min-w-0 h-7 max-sm:h-11 max-sm:text-sm max-sm:rounded-lg text-xs font-medium px-2 rounded-md border cursor-pointer ${STATUS_STYLES[status.tone]} ${(pastDue || soonDue) ? 'motion-safe:animate-[bounce_1.5s_ease-in-out_infinite]' : ''}`}
+            className={`flex items-center gap-1.5 min-w-0 ${LAYOUT_CLASSES.status[layout]} font-medium px-2 border cursor-pointer ${STATUS_STYLES[status.tone]} ${(pastDue || soonDue) ? 'motion-safe:animate-[bounce_1.5s_ease-in-out_infinite]' : ''}`}
           >
             <span className="shrink-0">{status.icon}</span>
             <span className="truncate">{status.label}</span>
           </button>
 
           {actions ? (
-            <div className="flex items-center gap-1 max-sm:gap-1.5 shrink-0">
-              <IconButton title={hasImage ? 'Change image' : 'Add image'} onClick={actions.onChangeImage}>
+            <div className={`flex items-center ${LAYOUT_CLASSES.actions[layout]} shrink-0`}>
+              <IconButton title={hasImage ? 'Change image' : 'Add image'} onClick={actions.onChangeImage} layout={layout}>
                 <FaImage className="w-3.5 h-3.5" />
               </IconButton>
-              <IconButton title="Edit" onClick={actions.onEdit}>
+              <IconButton title="Edit" onClick={actions.onEdit} layout={layout}>
                 <FaPenToSquare className="w-3.5 h-3.5" />
               </IconButton>
               <Button
@@ -217,7 +259,7 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
                 glass
                 size="xs"
                 title={completed ? 'Mark as not done' : 'Mark as done'}
-                className="shrink-0 rounded-md h-7 max-sm:h-11 max-sm:rounded-lg max-sm:px-3"
+                className={`shrink-0 ${LAYOUT_CLASSES.doneButton[layout]}`}
               >
                 <span className="flex items-center gap-1.5">
                   {completed ? <><FaArrowRotateLeft /> Undo</> : <><FaCheck /> Done</>}

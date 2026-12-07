@@ -18,6 +18,49 @@ precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html")));
 
+// ---- Images ---------------------------------------------------------------------------------------
+// Task backgrounds and genre icons are kept on the device once downloaded, so they show at once
+// (also offline, and after iOS has thawed the app). Stored files never change, as every upload
+// gets a new name, so a kept copy is never out of date. Backgrounds come through signed URLs, a
+// new token now and then; the copy is found by the file's path, whatever the token.
+
+/** Also used by the app, which empties it on signing out (src/contexts/AuthContext.tsx). */
+const IMAGE_CACHE = "images-v1";
+/** Oldest copies go beyond this many. */
+const MAX_IMAGES = 150;
+
+const IMAGE_PATH = /^\/storage\/v1\/object\/(sign\/backgrounds|public\/genre-icons)\//;
+
+/** The URL without its query: the signed URL's token, or a retry's cache buster. */
+const cacheKey = (url: URL) => `${url.origin}${url.pathname}`;
+
+async function trimImageCache(cache: Cache) {
+  const keys = await cache.keys();
+  // Keys come back oldest first.
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_IMAGES)).map(key => cache.delete(key)));
+}
+
+async function cachedImage(request: Request, url: URL): Promise<Response> {
+  const cache = await caches.open(IMAGE_CACHE);
+  const key = cacheKey(url);
+  const kept = await cache.match(key);
+  if (kept) return kept;
+
+  // Fetched with CORS (Storage allows it), so the response can be checked and kept; an image
+  // request's own no-cors response couldn't be.
+  const response = await fetch(request.url, { mode: "cors", credentials: "omit" });
+  if (response.ok) {
+    await cache.put(key, response.clone());
+    trimImageCache(cache);
+  }
+  return response;
+}
+
+registerRoute(
+  ({ url, request }) => request.method === "GET" && IMAGE_PATH.test(url.pathname),
+  ({ request, url }) => cachedImage(request, url).catch(() => fetch(request)),
+);
+
 /** What the server sends (see sendPush in supabase/functions/tick/index.ts). */
 interface PushPayload {
   title: string;

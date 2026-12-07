@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
+import { clearSignedUrls } from "../api/images";
 import { SignInScreen } from "../components/layout/SignInScreen";
 
 interface AuthContextType {
@@ -26,6 +27,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    // Images kept on the device (src/sw.ts) and their links belong to the account signed out.
+    clearSignedUrls();
+    await globalThis.caches?.delete("images-v1").catch(() => {});
   };
 
   return (
