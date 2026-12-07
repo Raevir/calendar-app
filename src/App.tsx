@@ -7,6 +7,7 @@ import TaskDisplay from "./components/layout/TaskDisplay";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
 import { GenresModal } from "./components/layout/GenresModal";
 import { useToast } from "./contexts/ToastContext";
+import { describeError } from "./api/errors";
 
 import "./App.css";
 
@@ -34,9 +35,9 @@ function App() {
         e.stopPropagation();
         try {
           await (await autostart()).enable();
-          showToast('Autostart enabled successfully', { type: 'success' });
+          showToast('Autostart on', { type: 'success' });
         } catch (error) {
-          showToast(`Failed to enable autostart: ${error}`, { type: 'error' });
+          showToast(`Couldn't turn on autostart: ${describeError(error)}`, { type: 'error' });
         }
       }
 
@@ -45,9 +46,9 @@ function App() {
         e.stopPropagation();
         try {
           const enabled = await (await autostart()).isEnabled();
-          showToast(`Autostart status: ${enabled ? 'Enabled': 'Disabled'}`);
+          showToast(`Autostart is ${enabled ? 'on' : 'off'}`);
         } catch (error) {
-          showToast(`Failed to check autostart status: ${error}`, { type: 'error' });
+          showToast(`Couldn't check autostart: ${describeError(error)}`, { type: 'error' });
         }
       }
 
@@ -56,9 +57,9 @@ function App() {
         e.stopPropagation();
         try {
           await (await autostart()).disable();
-          showToast('Autostart disabled successfully', { type: 'success' });
+          showToast('Autostart off', { type: 'success' });
         } catch (error) {
-          showToast(`Failed to disable autostart ${error}`, { type: 'error' });
+          showToast(`Couldn't turn off autostart: ${describeError(error)}`, { type: 'error' });
         }
       }
       

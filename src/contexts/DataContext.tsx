@@ -9,6 +9,7 @@ import { getCategories } from "../api/categories";
 import { getGenres, seedReferenceData } from "../api/genres";
 import { subscribeToChanges } from "../api/realtime";
 import { saveTimezone } from "../api/settings";
+import { describeError } from "../api/errors";
 
 /** Inserts a task where the backend would list it: by due date (no due date last), then newest first. */
 function insertInListOrder(tasks: Task[], task: Task): Task[] {
@@ -57,14 +58,27 @@ export const DataProvider = ({
     try {
       setTasks(await tasksApi.getTasks(dto));
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
     }
   };
 
+  // Only this version of the task: if it changed meanwhile (e.g. completion undone), it stays.
   const removeFromView = (task: Task) => {
     removedTasksRef.current.push(task);
-    setTasks(all => all.filter(t => t.id !== task.id));
-    showToast(`"${task.title || 'Untitled'}" removed from view · Ctrl+Z to bring it back`, { type: 'info' });
+    setTasks(all => all.filter(t => !(t.id === task.id && t.completed_datetime === task.completed_datetime)));
+  };
+
+  /** Marks a just-completed task as not done and brings its card back, wherever it went. */
+  const undoComplete = async (task: Task) => {
+    try {
+      const restored = await tasksApi.completeTask(task.id, null);
+      removedTasksRef.current = removedTasksRef.current.filter(t => t.id !== task.id);
+      setTasks(all => all.some(t => t.id === restored.id)
+        ? all.map(t => (t.id === restored.id ? restored : t))
+        : insertInListOrder(all, restored));
+    } catch (error) {
+      showToast(describeError(error), { type: 'error' });
+    }
   };
 
   const restoreLastRemoved = () => {
@@ -90,7 +104,7 @@ export const DataProvider = ({
     try {
       setUpcomingTasks(await tasksApi.getUpcomingTasks(dto));
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
     }
   };
 
@@ -111,9 +125,9 @@ export const DataProvider = ({
       const createdTask = await tasksApi.createTask(newTask);
 
       setTasks(prevTasks => [createdTask, ...prevTasks]);
-      showToast('Task created successfully', { type: 'success' });
+      showToast('Task created', { type: 'success' });
     } catch (error) {
-      showToast(`${error}`, { type: 'error' });
+      showToast(describeError(error), { type: 'error' });
     }
   };
 
@@ -121,7 +135,7 @@ export const DataProvider = ({
     try {
       setCategories(await getCategories());
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
     }
   };
 
@@ -129,7 +143,7 @@ export const DataProvider = ({
     try {
       setGenres(await getGenres());
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
     }
   };
 
@@ -200,10 +214,11 @@ export const DataProvider = ({
 
   // Initial fetch, after making sure a new account has the default categories and genres
   useEffect(() => {
+    // Failures here are logged, not shown: nothing to do about them, and loading reports its own.
     seedReferenceData()
-      .catch(error => showToast(`${error}`, { type: 'error' }))
+      .catch(error => console.error(error))
       .finally(refreshData);
-    saveTimezone().catch(error => showToast(`${error}`, { type: 'error' }));
+    saveTimezone().catch(error => console.error(error));
   }, []);
 
   // Refetch when data changes elsewhere: on another device, or new occurrences of recurring tasks
@@ -291,6 +306,7 @@ export const DataProvider = ({
       setShowUpcoming,
       upcomingTasks,
       removeFromView,
+      undoComplete,
     }}>
       {children}
     </DataContext.Provider>

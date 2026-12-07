@@ -3,7 +3,8 @@ import * as tasksApi from "../../api/tasks";
 import { backgroundUrl } from "../../api/images";
 import { useData } from "../../contexts/DataContext";
 import { useToast } from "../../contexts/ToastContext";
-import { toApi, formatDisplay } from "../../lib/time";
+import { toApi } from "../../lib/time";
+import { describeError } from "../../api/errors";
 import { isTouch } from "../../lib/useIsPhone";
 import { useResumeCount } from "../../lib/resume";
 import { Task } from "../../types/taskTypes";
@@ -24,6 +25,9 @@ const LEAVE_MS = 300;
 const TOUCH_LEAVE_DELAY_MS = 2000;
 /** Signed background URLs last a day (api/images.ts); a new one is asked for well before. */
 const BACKGROUND_RENEW_MS = 12 * 60 * 60 * 1000;
+
+/** Long titles cut short, so a toast stays on one or two lines. */
+const shorten = (text: string, max = 40) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
 /** Resolves once the image has downloaded, so a failed load can be told apart and retried. */
 function preloadImage(url: string): Promise<string> {
@@ -61,14 +65,18 @@ export function TaskCard({
   const [isLeaving, setIsLeaving] = useState(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { categories, genres, setTasks, now, filters, removeFromView } = useData();
+  const { categories, genres, setTasks, now, filters, removeFromView, undoComplete } = useData();
   const { showToast } = useToast();
   const resumeCount = useResumeCount();
   /** The background image that loaded, and when its URL was signed. */
   const loadedBackground = useRef<{ path: string; at: number } | null>(null);
 
   // Take in the list's newer copy, e.g. refetched after a change on another device.
-  useEffect(() => { setTask(initialTask); }, [initialTask]);
+  // An undone completion (from the toast) arrives this way too: the card then stays.
+  useEffect(() => {
+    setTask(initialTask);
+    if (matchesCompletionFilter(initialTask, filters)) setLeaveOnPointerExit(false);
+  }, [initialTask]);
 
   useEffect(() => () => { if (leaveTimer.current) clearTimeout(leaveTimer.current); }, []);
 
@@ -86,12 +94,10 @@ export function TaskCard({
       });
 
       updateLocalTask(updatedTask);
-
-      showToast('Task updated successfully', { type: 'success' });
       setIsEditing(false);
       return true;
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
       return false;
     }
   };
@@ -106,10 +112,10 @@ export function TaskCard({
 
       setTasks(all => all.filter(t => t.id !== task.id));
 
-      showToast('Task deleted successfully', { type: 'success' });
+      showToast('Task deleted', { type: 'success' });
       setIsEditing(false);
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
     }
   };
 
@@ -125,9 +131,15 @@ export function TaskCard({
       updateLocalTask(updatedTask);
       setLeaveOnPointerExit(!matchesCompletionFilter(updatedTask, filters));
 
-      showToast(!newCompletedValue ? 'Task marked as not done' : `Task completed at ${formatDisplay(newCompletedValue)}`, { type: 'success' });
+      // Undoing shows on the card itself; completing may take the card away, so it can be undone here.
+      if (newCompletedValue) {
+        showToast(`Completed “${shorten(updatedTask.title.trim() || 'Untitled')}”`, {
+          type: 'success',
+          action: { label: 'Undo', onClick: () => undoComplete(updatedTask) },
+        });
+      }
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
     }
   };
 
@@ -151,9 +163,8 @@ export function TaskCard({
     try {
       const updatedTask = await tasksApi.updateTask(task.id, { background_image: image });
       updateLocalTask(updatedTask);
-      showToast('Image updated', { type: 'success' });
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
     } finally {
       setSavedCroppedImage(null);
     }
@@ -191,7 +202,7 @@ export function TaskCard({
       .catch(error => {
         // Failing while hidden or offline is expected: it is retried on coming back.
         if (!cancelled && document.visibilityState === 'visible' && navigator.onLine) {
-          showToast(`${error}`, { type: 'error' });
+          showToast(describeError(error), { type: 'error' });
         }
       });
 

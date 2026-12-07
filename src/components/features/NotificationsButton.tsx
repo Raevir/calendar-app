@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FaBell, FaBellSlash } from "react-icons/fa6";
 import { Button } from "../ui/Button";
 import { useToast } from "../../contexts/ToastContext";
+import { describeError } from "../../api/errors";
 import { disablePush, enablePush, getPushState, PushState, refreshPushSubscription } from "../../api/push";
 
 /**
@@ -27,13 +28,13 @@ export function NotificationsButton({ onDone, variant = "button" }: {
   const handleClick = async () => {
     if (state === "needs-install") {
       showToast(
-        "To get reminders on this device: tap Share, then “Add to Home Screen”, and open the app from the Home Screen.",
+        "For reminders, add the app to your Home Screen (Share → Add to Home Screen) and open it from there.",
         { type: "info", persistent: true },
       );
       return;
     }
     if (state === "denied") {
-      showToast("Notifications are blocked. Allow them for this app in the system or browser settings.", { type: "error", persistent: true });
+      showToast("Notifications are blocked. Allow them in Settings → Notifications.", { type: "error", persistent: true });
       return;
     }
 
@@ -42,15 +43,15 @@ export function NotificationsButton({ onDone, variant = "button" }: {
       if (state === "enabled") {
         if (!confirm("Stop reminders on this device?")) return;
         await disablePush();
-        showToast("Reminders turned off on this device", { type: "success" });
+        showToast("Reminders off", { type: "success" });
       } else {
         // No await before this: iOS only asks for permission straight from a tap.
         await enablePush();
-        showToast("Reminders turned on for this device", { type: "success" });
+        showToast("Reminders on", { type: "success" });
         onDone?.();
       }
     } catch (error) {
-      showToast(`${error instanceof Error ? error.message : error}`, { type: "error", persistent: true });
+      showToast(describeError(error), { type: "error" });
     } finally {
       setIsBusy(false);
       setState(await getPushState().catch(() => state));

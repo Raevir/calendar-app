@@ -17,9 +17,16 @@ export type ToastPosition =
   "mr" | "mm" | "ml" |
   "br" | "bm" | "bl";
 
+/** A button in the toast, e.g. Undo. Pressing it also closes the toast. */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface ToastMessage {
   id: string;
   message: string;
+  action?: ToastAction;
   type: ToastType;
   position: ToastPosition;
   durationMs?: number;
@@ -33,7 +40,24 @@ interface ToastOptions {
   position?: ToastPosition;
   durationMs?: number;
   persistent?: boolean;
+  action?: ToastAction;
 }
+
+/** How long toasts stay, by type: errors take longer to read; an action needs time to reach. */
+const DURATION_MS: Record<ToastType, number> = {
+  success: 2500,
+  info: 3500,
+  warning: 5000,
+  error: 6000,
+  loading: 6000,
+};
+const ACTION_DURATION_MS = 5000;
+/** More than this many at once and the oldest goes. */
+const MAX_TOASTS = 3;
+
+/** Phones: at the bottom, above the navigation bar, within thumb reach and off the screen title. */
+const defaultPosition = (): ToastPosition =>
+  typeof window !== "undefined" && window.matchMedia("(width < 40rem)").matches ? "bm" : "tm";
 
 interface ToastContextType {
   showToast: (message: string, options?: ToastOptions) => string;
@@ -60,7 +84,7 @@ export class ToastProvider extends React.Component<Props, State> {
   static defaultProps = {
     defaultDuration: 3000,
     animationDuration: 300,
-    toastGap: 16,
+    toastGap: 8,
   };
 
   state: State = {
@@ -79,25 +103,32 @@ export class ToastProvider extends React.Component<Props, State> {
   ): string => {
     const {
       type = "info",
-      position = "tm",
+      position = defaultPosition(),
       durationMs,
-      persistent = false
+      persistent = false,
+      action,
     } = options || {};
 
+    // The same message already on screen (e.g. one error from several failed requests).
+    const shown = this.state.toastsByPosition[position].find(t => t.message === message && !t.exiting);
+    if (shown) return shown.id;
+
+    // Too many at once: the oldest makes room.
+    const active = this.state.toastsByPosition[position].filter(t => !t.exiting);
+    active.slice(0, Math.max(0, active.length - MAX_TOASTS + 1)).forEach(t => this.startExit(t.id, position));
 
     const id = crypto.randomUUID();
     const toast: ToastMessage = {
       id,
       type,
       message,
+      action,
       position,
       visible: false,
       exiting: false,
       durationMs,
       persistent
     };
-
-    console.log('Showing toast', toast);
 
     this.setState(
       (prev) => ({
@@ -119,7 +150,7 @@ export class ToastProvider extends React.Component<Props, State> {
         });
 
         if (!persistent) {
-          const duration = durationMs ?? this.props.defaultDuration ?? 3000;
+          const duration = durationMs ?? (action ? ACTION_DURATION_MS : DURATION_MS[type]);
           const timer = window.setTimeout(() => this.startExit(id, position), duration);
           this.timers.set(id, timer);
         }
@@ -208,9 +239,9 @@ export class ToastProvider extends React.Component<Props, State> {
   }
 
   render() {
-    const toastGap = this.props.toastGap ?? 16;
+    const toastGap = this.props.toastGap ?? 8;
 
-    const getToastIcon = (type: ToastType, className: string = "w-5 h-5") => {
+    const getToastIcon = (type: ToastType, className: string = "w-4 h-4") => {
       switch (type) {
         case 'success':
           return <FaCircleCheck className={className} />;
@@ -257,18 +288,20 @@ export class ToastProvider extends React.Component<Props, State> {
               className={`fixed ${posY} ${posX} z-9999 ${padding} flex ${flexDirection} items-center`}
               style={{
                 gap: `${toastGap}px`,
-                maxWidth: 'calc(100vw - 2rem)',
+                maxWidth: 'min(28rem, calc(100vw - 1.5rem))',
               }}
             >
               {toasts.map((toast, index) => {
                 const base = `transform transition-all duration-300 ease-out`;
-                const enter = toast.visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2";
-                const exit = toast.exiting ? "opacity-0 -translate-y-2" : "";
-                const color =
-                  toast.type === 'success' ? "bg-emerald-600" :
-                    toast.type === 'error' ? "bg-rose-600" :
-                      toast.type === 'warning' ? "bg-amber-600" :
-                        "bg-sky-600";
+                // Slides in from the edge it sits at.
+                const offset = position[0] === 'b' ? "translate-y-2" : "-translate-y-2";
+                const enter = toast.visible ? "opacity-100 translate-y-0" : `opacity-0 ${offset}`;
+                const exit = toast.exiting ? `opacity-0 ${offset}` : "";
+                const iconColor =
+                  toast.type === 'success' ? "text-emerald-400" :
+                    toast.type === 'error' ? "text-rose-400" :
+                      toast.type === 'warning' ? "text-amber-400" :
+                        "text-sky-400";
 
                 return (
                   <div
@@ -279,18 +312,28 @@ export class ToastProvider extends React.Component<Props, State> {
                     }}
                   >
                     <div
+                      role={toast.type === 'error' ? 'alert' : 'status'}
                       onMouseEnter={() => this.onMouseEnter(toast.id)}
                       onMouseLeave={() => this.onMouseLeave(toast.id)}
-                      className={`px-4 py-3 border-2 border-black/90 rounded-lg shadow-md flex items-center gap-3 text-white ${color}`}
+                      className="min-h-11 pl-3.5 pr-1 py-1 rounded-xl border border-white/10 bg-gray-900/95 backdrop-blur-md
+                        shadow-lg shadow-black/40 flex items-center gap-2.5 text-sm text-gray-100"
                     >
-                      {getToastIcon(toast.type)}
-                      <div className="flex-1 wrap-break-words">{toast.message}</div>
+                      <span className={`shrink-0 ${iconColor}`}>{getToastIcon(toast.type)}</span>
+                      <div className="flex-1 min-w-0 py-1.5 wrap-break-word">{toast.message}</div>
+                      {toast.action && (
+                        <button
+                          onClick={() => { toast.action!.onClick(); this.dismissToast(toast.id); }}
+                          className="shrink-0 h-9 px-3 rounded-lg font-semibold text-sky-300 hover:bg-white/10 active:bg-white/10 cursor-pointer"
+                        >
+                          {toast.action.label}
+                        </button>
+                      )}
                       <button
-                        aria-label="Close toast"
+                        aria-label="Dismiss"
                         onClick={() => this.dismissToast(toast.id)}
-                        className="ml-3 text-white/90 hover:text-white shrink-0 self-center cursor-pointer"
+                        className="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
                       >
-                        <FaXmark className="w-4 h-4" />
+                        <FaXmark className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -307,7 +350,7 @@ export class ToastProvider extends React.Component<Props, State> {
 export const useToast = () => {
   const context = React.useContext(ToastContext);
   if (!context) {
-    throw new Error('useFilters must be used within a FilterProvider');
+    throw new Error('useToast must be used within a ToastProvider');
   }
   return context;
 }

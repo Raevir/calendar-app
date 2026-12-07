@@ -28,4 +28,6 @@ export interface DataContextType {
   upcomingTasks: Task[];
   /** Takes a card out of the list without deleting the task; Ctrl+Z restores the latest one. */
   removeFromView: (task: Task) => void;
+  /** Marks a completed task as not done again and brings its card back. */
+  undoComplete: (task: Task) => Promise<void>;
 }

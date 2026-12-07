@@ -1,4 +1,5 @@
 import { createCategory, deleteCategory, updateCategory } from "../../api/categories";
+import { describeError } from "../../api/errors";
 import { useData } from "../../contexts/DataContext";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/Button";
@@ -84,7 +85,7 @@ export function CategoriesModal({
       setIsAdding(false);
       fetchCategories();
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
     }
   };
 
@@ -109,7 +110,7 @@ export function CategoriesModal({
       resetForm();
       fetchCategories();
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true })
+      showToast(describeError(error), { type: 'error' })
     }
   };
 
@@ -120,7 +121,7 @@ export function CategoriesModal({
       await deleteCategory(id);
       fetchCategories();
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
     }
   }
 

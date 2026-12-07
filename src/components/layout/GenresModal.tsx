@@ -1,4 +1,5 @@
 import { createGenre, deleteGenre, updateGenre } from "../../api/genres";
+import { describeError } from "../../api/errors";
 import { iconUrl, listIcons, uploadIcon } from "../../api/images";
 import { useData } from "../../contexts/DataContext";
 import { ChangeEvent, useEffect, useState } from "react";
@@ -90,7 +91,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
       setAvailableIcons(icons);
       if (icons.length > 0) setFormIcon(icons[0]);
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true })
+      showToast(describeError(error), { type: 'error' })
     }
   };
 
@@ -104,7 +105,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
       setAvailableIcons(icons => icons.includes(name) ? icons : [...icons, name].sort());
       setFormIcon(name);
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true });
+      showToast(describeError(error), { type: 'error' });
     }
   };
 
@@ -136,7 +137,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
       resetForm();
       fetchGenres();
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true })
+      showToast(describeError(error), { type: 'error' })
     }
   };
 
@@ -165,7 +166,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
       resetForm();
       fetchGenres();
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true })
+      showToast(describeError(error), { type: 'error' })
     }
   };
 
@@ -176,7 +177,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
       await deleteGenre(id);
       fetchGenres();
     } catch (error) {
-      showToast(`${error}`, { type: 'error', persistent: true })
+      showToast(describeError(error), { type: 'error' })
     }
   };
 
