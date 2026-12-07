@@ -7,6 +7,7 @@ import { toApi } from "../../lib/time";
 import { describeError } from "../../api/errors";
 import { isTouch } from "../../lib/useIsPhone";
 import { useResumeCount } from "../../lib/resume";
+import { track } from "../../lib/activity";
 import { thumbHashUrl } from "../../lib/thumbhash";
 import { useNearViewport } from "../../lib/useNearViewport";
 import { Task } from "../../types/taskTypes";
@@ -31,14 +32,21 @@ const BACKGROUND_RENEW_MS = 12 * 60 * 60 * 1000;
 /** Long titles cut short, so a toast stays on one or two lines. */
 const shorten = (text: string, max = 40) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
+/**
+ * Backgrounds that have finished loading, by path, with when their URL was signed. Shared by all
+ * cards: a card made again (switching to Upcoming and back, a refetch) shows its image at once
+ * instead of loading and fading it in again.
+ */
+const loadedBackgrounds = new Map<string, { url: string; at: number }>();
+
 /** Resolves once the image has downloaded, so a failed load can be told apart and retried. */
 function preloadImage(url: string): Promise<string> {
-  return new Promise((resolve, reject) => {
+  return track(new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(url);
     img.onerror = () => reject(new Error('Failed to load image'));
     img.src = url;
-  });
+  }));
 }
 
 /** Whether a task still belongs in the list under the current completion filter. */
@@ -54,7 +62,9 @@ export function TaskCard({
 }: TaskCardProps) {
   const [task, setTask] = useState(initialTask);
   const [isEditing, setIsEditing] = useState(false);
-  const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
+  const [backgroundImage, setBackgroundImage] = useState<string | null>(
+    () => (initialTask.background_image && loadedBackgrounds.get(initialTask.background_image)?.url) || null,
+  );
   // An image picked in the edit dialog, saved together with the task
   const [savedCroppedImage, setSavedCroppedImage] = useState<string | null>(null);
   const savedCroppedImageRef = useRef(savedCroppedImage);
@@ -65,13 +75,13 @@ export function TaskCard({
   // Set when the task stops matching the filter (e.g. completed); the card leaves when the pointer does
   const [leaveOnPointerExit, setLeaveOnPointerExit] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  const [isCompleting, setIsCompleting] = useState(false);
+  const [isSavingImage, setIsSavingImage] = useState(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { categories, genres, setTasks, now, filters, removeFromView, undoComplete } = useData();
   const { showToast } = useToast();
   const resumeCount = useResumeCount();
-  /** The background image that loaded, and when its URL was signed. */
-  const loadedBackground = useRef<{ path: string; at: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   // Backgrounds load once their card is near the screen, so the ones in view come first.
   const isNearViewport = useNearViewport(cardRef);
@@ -130,6 +140,8 @@ export function TaskCard({
   };
 
   const handleComplete = async () => {
+    if (isCompleting) return;
+    setIsCompleting(true);
     try {
       const newCompletedValue = task.completed_datetime ? null : toApi(new Date());
       const updatedTask = await tasksApi.completeTask(task.id, newCompletedValue);
@@ -145,6 +157,8 @@ export function TaskCard({
       }
     } catch (error) {
       showToast(describeError(error), { type: 'error' });
+    } finally {
+      setIsCompleting(false);
     }
   };
 
@@ -165,6 +179,7 @@ export function TaskCard({
 
   // Image picked from the card's image button: saved straight away.
   const saveQuickImage = async (image: string) => {
+    setIsSavingImage(true);
     try {
       const updatedTask = await tasksApi.updateTask(task.id, { background_image: image });
       updateLocalTask(updatedTask);
@@ -172,6 +187,7 @@ export function TaskCard({
       showToast(describeError(error), { type: 'error' });
     } finally {
       setSavedCroppedImage(null);
+      setIsSavingImage(false);
     }
   };
 
@@ -193,15 +209,18 @@ export function TaskCard({
   useEffect(() => {
     const path = task.background_image;
     if (!path || !isNearViewport) return;
-    const loaded = loadedBackground.current;
-    if (loaded?.path === path && Date.now() - loaded.at < BACKGROUND_RENEW_MS) return;
+    const loaded = loadedBackgrounds.get(path);
+    if (loaded && Date.now() - loaded.at < BACKGROUND_RENEW_MS) {
+      setBackgroundImage(loaded.url);
+      return;
+    }
 
     let cancelled = false;
     backgroundUrl(path)
       .then(preloadImage)
       .then(url => {
         if (cancelled) return;
-        loadedBackground.current = { path, at: Date.now() };
+        loadedBackgrounds.set(path, { url, at: Date.now() });
         setBackgroundImage(url);
       })
       .catch(error => {
@@ -239,6 +258,8 @@ export function TaskCard({
           onEdit: () => setIsEditing(true),
           onChangeImage: () => openImagePicker(true),
           onToggleComplete: handleComplete,
+          completing: isCompleting,
+          savingImage: isSavingImage,
         }}
       />
 

@@ -38,9 +38,21 @@
   to { opacity: 1; }
 }
 
-/* Rotating gradient borders stand still for people who ask for less motion. */
+/* The activity bar's line sweeping across the top of the screen (ActivityBar.tsx). */
+@keyframes activity-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+.activity-bar { animation: activity-slide 1.1s ease-in-out infinite; }
+
+/* Rotating gradient borders stand still for people who ask for less motion; the activity bar
+   pulses in place instead of sweeping. */
 @media (prefers-reduced-motion: reduce) {
   .gradient-rotate { animation: none !important; }
+  .activity-bar { animation: activity-pulse 1.2s ease-in-out infinite; width: 100%; }
+}
+@keyframes activity-pulse {
+  50% { opacity: 0.35; }
 }
 
 input[type="datetime-local"]::-webkit-calendar-picker-indicator {

@@ -227,6 +227,8 @@ If you used the desktop app before it moved to Supabase, import its local data o
 - Background images are not deleted when replaced: recurring tasks share them with the next
   occurrence.
 
+Planned work is listed in [TODO.md](TODO.md).
+
 ## Built with
 
 React, TypeScript, Vite, Tailwind CSS, Supabase (Postgres, Auth, Storage, Realtime, Edge

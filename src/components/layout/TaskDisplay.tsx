@@ -12,6 +12,7 @@ import { TasksGrid } from "./TasksGrid";
 import { iconUrl } from "../../api/images";
 import { useIsPhone } from "../../lib/useIsPhone";
 import { MobileCalendar } from "./MobileCalendar";
+import { ListRefreshing } from "../ui/Spinner";
 
 interface TaskDisplayProps {
   displayMode: 'grid' | 'calendar'
@@ -143,7 +144,8 @@ export default function TaskDisplay({
           <>
             <div className="flex items-baseline justify-between px-4 pt-4">
               <h2 className="text-xl font-bold">{showUpcoming ? "Upcoming" : "Tasks"}</h2>
-              <span className="text-sm text-gray-400">
+              <span className="flex items-center gap-2 text-sm text-gray-400">
+                <ListRefreshing />
                 {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
               </span>
             </div>

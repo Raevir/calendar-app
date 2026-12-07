@@ -2,6 +2,7 @@ import { useData } from "../../contexts/DataContext";
 import { FilterState } from "../../types/filterTypes";
 import { Button } from "../ui/Button";
 import CustomSelect, { SelectOption } from "../input/CustomSelect";
+import { ListRefreshing } from "../ui/Spinner";
 
 export function FilterBar() {
   const { tasks, categories, genres, filters, setFilters } = useData();
@@ -120,7 +121,8 @@ export function FilterBar() {
         Reset
       </Button>
 
-      <span className="text-sm text-gray-200 ml-auto">
+      <span className="flex items-center gap-2 text-sm text-gray-200 ml-auto">
+        <ListRefreshing />
         {tasksCount} {tasksCount == 1 ? 'task' : 'tasks'}
       </span>
     </div>

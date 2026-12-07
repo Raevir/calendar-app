@@ -14,6 +14,8 @@ import { TbCalendarRepeat } from "react-icons/tb";
 import { useState, useEffect } from "react";
 import { useData } from "../../contexts/DataContext";
 import { useAuth } from "../../contexts/AuthContext";
+import { Spinner } from "../ui/Spinner";
+import { useShownWhile } from "../../lib/activity";
 
 interface HeaderProps {
   showGenresModal: () => void;
@@ -30,7 +32,8 @@ export function Header({
 }: HeaderProps) {
   const [isHeaderExpanded, setIsHeaderExpanded] = useState<boolean>(false);
 
-  const { createTask, showUpcoming, setShowUpcoming } = useData();
+  const { createTask, showUpcoming, setShowUpcoming, isCreating } = useData();
+  const showCreating = useShownWhile(isCreating);
   const { session, signOut } = useAuth();
 
   // Keyboard input handler
@@ -111,13 +114,15 @@ export function Header({
 
             <Button
               color='success'
+              disabled={isCreating}
+              className='disabled:opacity-100 disabled:cursor-wait'
               onClick={() => {
                 createTask();
                 setIsHeaderExpanded(false);
               }}
             >
               <div className='flex items-center gap-2'>
-                <FaCirclePlus />
+                {showCreating ? <Spinner label="Creating task" /> : <FaCirclePlus />}
                 Create
               </div>
             </Button>

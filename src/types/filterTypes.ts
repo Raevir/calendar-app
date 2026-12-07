@@ -30,4 +30,8 @@ export interface DataContextType {
   removeFromView: (task: Task) => void;
   /** Marks a completed task as not done again and brings its card back. */
   undoComplete: (task: Task) => Promise<void>;
+  /** The task list (or the upcoming preview) is being fetched. */
+  isRefreshing: boolean;
+  /** A new task is being created. */
+  isCreating: boolean;
 }

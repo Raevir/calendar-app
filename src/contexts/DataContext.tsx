@@ -46,6 +46,19 @@ export const DataProvider = ({
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
   const [showUpcoming, setShowUpcoming] = useState(false);
   const [upcomingTasks, setUpcomingTasks] = useState<Task[]>([]);
+  // Task list fetches in progress, and whether a new task is being created; shown on screen.
+  const [listFetches, setListFetches] = useState(0);
+  const [isCreating, setIsCreating] = useState(false);
+
+  /** Runs a list fetch, counted in `listFetches`. */
+  const countFetch = async (fetch: () => Promise<void>) => {
+    setListFetches(n => n + 1);
+    try {
+      await fetch();
+    } finally {
+      setListFetches(n => n - 1);
+    }
+  };
 
   const { showToast } = useToast();
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -54,13 +67,13 @@ export const DataProvider = ({
   // Cards taken out of view (e.g. after being completed), newest last; Ctrl+Z brings them back.
   const removedTasksRef = useRef<Task[]>([]);
 
-  const fetchTasks = async (dto: FilterState) => {
+  const fetchTasks = (dto: FilterState) => countFetch(async () => {
     try {
       setTasks(await tasksApi.getTasks(dto));
     } catch (error) {
       showToast(describeError(error), { type: 'error' });
     }
-  };
+  });
 
   // Only this version of the task: if it changed meanwhile (e.g. completion undone), it stays.
   const removeFromView = (task: Task) => {
@@ -100,13 +113,14 @@ export const DataProvider = ({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const fetchUpcomingTasks = async (dto: FilterState) => {
+  // Kept up to date with the task list, not only while shown, so switching to Upcoming is instant.
+  const fetchUpcomingTasks = (dto: FilterState) => countFetch(async () => {
     try {
       setUpcomingTasks(await tasksApi.getUpcomingTasks(dto));
     } catch (error) {
       showToast(describeError(error), { type: 'error' });
     }
-  };
+  });
 
   const createTask = async () => {
     // Start of the selected day in local time, or a week from now; sent to the backend as UTC.
@@ -121,6 +135,7 @@ export const DataProvider = ({
       genre_id: filters.genre_ids?.[0] ?? null,
     };
   
+    setIsCreating(true);
     try {
       const createdTask = await tasksApi.createTask(newTask);
 
@@ -128,6 +143,8 @@ export const DataProvider = ({
       showToast('Task created', { type: 'success' });
     } catch (error) {
       showToast(describeError(error), { type: 'error' });
+    } finally {
+      setIsCreating(false);
     }
   };
 
@@ -151,6 +168,7 @@ export const DataProvider = ({
     setIsLoading(true);
     try {
       await Promise.all([fetchTasks(filters), fetchCategories(), fetchGenres()]);
+      fetchUpcomingTasks(filters);
     } finally {
       setIsLoading(false);
     }
@@ -225,8 +243,6 @@ export const DataProvider = ({
   // created by the server
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
-  const showUpcomingRef = useRef(showUpcoming);
-  showUpcomingRef.current = showUpcoming;
 
   useEffect(() => {
     // Several changes often arrive together (e.g. a new occurrence and its predecessor), so wait
@@ -239,7 +255,7 @@ export const DataProvider = ({
 
     const refetchTasks = () => {
       fetchTasks(filtersRef.current);
-      if (showUpcomingRef.current) fetchUpcomingTasks(filtersRef.current);
+      fetchUpcomingTasks(filtersRef.current);
     };
 
     const refetchAll = debounced('all', () => { fetchCategories(); fetchGenres(); refetchTasks(); });
@@ -275,16 +291,17 @@ export const DataProvider = ({
 
     // A fresh list makes earlier removals meaningless to undo
     removedTasksRef.current = [];
-    inputTimeoutRef.current = setTimeout(() => fetchTasks(filters), 200);
+    inputTimeoutRef.current = setTimeout(() => {
+      fetchTasks(filters);
+      fetchUpcomingTasks(filters);
+    }, 200);
   }, [filters]);
 
-  // Fetch upcoming tasks when the preview is shown and whenever filters change while it is shown
+  // The preview is fetched with the list, so it's there at once; opening it refreshes it quietly
+  // (next occurrences move on with time).
   useEffect(() => {
-    if (!showUpcoming) return;
-
-    const timeout = setTimeout(() => fetchUpcomingTasks(filters), 200);
-    return () => clearTimeout(timeout);
-  }, [showUpcoming, filters]);
+    if (showUpcoming) fetchUpcomingTasks(filtersRef.current);
+  }, [showUpcoming]);
 
   return (
     <DataContext.Provider value={{
@@ -307,6 +324,8 @@ export const DataProvider = ({
       upcomingTasks,
       removeFromView,
       undoComplete,
+      isRefreshing: listFetches > 0,
+      isCreating,
     }}>
       {children}
     </DataContext.Provider>

@@ -3,6 +3,7 @@ import { FaBell, FaBellSlash } from "react-icons/fa6";
 import { Button } from "../ui/Button";
 import { useToast } from "../../contexts/ToastContext";
 import { describeError } from "../../api/errors";
+import { Spinner } from "../ui/Spinner";
 import { disablePush, enablePush, getPushState, PushState, refreshPushSubscription } from "../../api/push";
 
 /**
@@ -68,7 +69,7 @@ export function NotificationsButton({ onDone, variant = "button" }: {
         className="w-full h-14 flex items-center gap-4 px-2 rounded-lg text-left text-base active:bg-white/10 disabled:opacity-50"
       >
         <span className={`w-6 text-lg flex justify-center ${enabled ? "text-green-400" : "text-gray-300"}`}>
-          {enabled ? <FaBell /> : <FaBellSlash />}
+          {isBusy ? <Spinner className="w-4 h-4" /> : enabled ? <FaBell /> : <FaBellSlash />}
         </span>
         <span className="flex-1">Reminders</span>
         <span className={`text-sm ${enabled ? "text-green-400" : "text-gray-500"}`}>{enabled ? "On" : "Off"}</span>
@@ -84,7 +85,7 @@ export function NotificationsButton({ onDone, variant = "button" }: {
       title={enabled ? "Reminders are on for this device" : "Get due-soon reminders on this device"}
     >
       <div className="flex items-center gap-2 whitespace-nowrap">
-        {enabled ? <FaBell /> : <FaBellSlash />}
+        {isBusy ? <Spinner /> : enabled ? <FaBell /> : <FaBellSlash />}
         {enabled ? "Reminders on" : "Reminders"}
       </div>
     </Button>

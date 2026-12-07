@@ -6,6 +6,7 @@ import { useData } from "../../contexts/DataContext";
 import { Task } from "../../types/taskTypes";
 import { dateKey, parseUtc } from "../../lib/time";
 import { TasksGrid } from "./TasksGrid";
+import { ListRefreshing } from "../ui/Spinner";
 
 interface MobileCalendarProps {
   monthMatrix: (Date | null)[][];
@@ -139,7 +140,8 @@ export function MobileCalendar({
           <h3 className="text-base font-semibold">
             {day.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
           </h3>
-          <span className="text-sm text-gray-400">
+          <span className="flex items-center gap-2 text-sm text-gray-400">
+            <ListRefreshing />
             {dayTasks.length} {dayTasks.length === 1 ? "task" : "tasks"}
           </span>
         </div>

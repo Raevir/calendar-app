@@ -18,6 +18,8 @@ import { FilterState } from "../../types/filterTypes";
 import { FilterBar } from "../features/FilterBar";
 import { NotificationsButton } from "../features/NotificationsButton";
 import { BottomSheet } from "./BottomSheet";
+import { Spinner } from "../ui/Spinner";
+import { useShownWhile } from "../../lib/activity";
 
 interface MobileNavProps {
   taskDisplayMode: 'grid' | 'calendar';
@@ -81,7 +83,8 @@ export function MobileNav({
   showCategoriesModal,
 }: MobileNavProps) {
   const [sheet, setSheet] = useState<'filters' | 'more' | null>(null);
-  const { createTask, showUpcoming, setShowUpcoming, filters } = useData();
+  const { createTask, showUpcoming, setShowUpcoming, filters, isCreating } = useData();
+  const showCreating = useShownWhile(isCreating);
   const { session, signOut } = useAuth();
   const closeSheet = () => setSheet(null);
   const filterCount = activeFilterCount(filters);
@@ -107,11 +110,12 @@ export function MobileNav({
           <div className="flex-1 flex items-center justify-center">
             <button
               onClick={() => createTask()}
-              aria-label="Create task"
+              disabled={isCreating}
+              aria-label={isCreating ? "Creating task" : "Create task"}
               className="w-14 h-14 -mt-5 rounded-full flex items-center justify-center text-white text-2xl
                 bg-linear-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-900/50 border-4 border-[#020618] active:scale-95 transition-transform"
             >
-              <FaCirclePlus />
+              {showCreating ? <Spinner className="w-6 h-6" label="Creating task" /> : <FaCirclePlus />}
             </button>
           </div>
 

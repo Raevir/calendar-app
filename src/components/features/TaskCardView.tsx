@@ -1,6 +1,6 @@
 // The card's look, shared by the task grid, the "upcoming" preview and the image cropper's preview.
 // It only displays a task; every action is optional and comes from the caller.
-import { ReactNode, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
 import { TbCalendarRepeat } from "react-icons/tb";
 import {
   FaArrowRotateLeft,
@@ -20,11 +20,17 @@ import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { GlassBackground } from "../ui/GlassBackground";
 import { Button } from "../ui/Button";
 import { iconUrl } from "../../api/images";
+import { useShownWhile } from "../../lib/activity";
+import { Spinner } from "../ui/Spinner";
 
 export interface TaskCardActions {
   onEdit: () => void;
   onChangeImage: () => void;
   onToggleComplete: () => void;
+  /** Marking done or not done is being saved. */
+  completing?: boolean;
+  /** A new background picked from the card is being saved. */
+  savingImage?: boolean;
 }
 
 interface TaskCardViewProps {
@@ -88,18 +94,20 @@ const STATUS_STYLES: Record<string, string> = {
 
 const textShadow = '[text-shadow:0px_0px_4px_rgba(0,0,0,0.9),1px_1px_2px_rgba(0,0,0,0.9)]';
 
-function IconButton({ title, onClick, layout, children }: {
+function IconButton({ title, onClick, layout, disabled = false, children }: {
   title: string;
   onClick: () => void;
   layout: CardLayout;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   return (
     <button
       onClick={onClick}
+      disabled={disabled}
       title={title}
       aria-label={title}
-      className={`${LAYOUT_CLASSES.iconButton[layout]} flex items-center justify-center bg-black/50 border border-white/20 hover:border-white/60 hover:bg-black/70 cursor-pointer`}
+      className={`${LAYOUT_CLASSES.iconButton[layout]} flex items-center justify-center bg-black/50 border border-white/20 hover:border-white/60 hover:bg-black/70 cursor-pointer disabled:cursor-wait`}
     >
       {children}
     </button>
@@ -147,6 +155,12 @@ export function TaskCardView({ task, now, imageUrl = null, placeholderUrl = null
   const colors = needsAttention ? RAINBOW_COLOR_GRADIENT
     : task.genre ? parseColors(task.genre.colors) : DEFAULT_COLOR_GRADIENT;
   const hasImage = !!(imageUrl || placeholderUrl);
+  // Fade in only an image that arrives after the card appeared; one it starts with (already
+  // loaded before) is simply there.
+  const initialImageUrl = useRef(imageUrl);
+  const fadeImageIn = !!placeholderUrl && imageUrl !== initialImageUrl.current;
+  const showCompleting = useShownWhile(!!actions?.completing);
+  const showSavingImage = useShownWhile(!!actions?.savingImage);
 
   return (
     <GradientBorderWrapper padding="p-[6px]" variant={needsAttention ? 'rotate' : 'linear'} colors={colors} className={LAYOUT_CLASSES.wrapper[layout]}>
@@ -162,7 +176,7 @@ export function TaskCardView({ task, now, imageUrl = null, placeholderUrl = null
           <div
             key={imageUrl}
             aria-hidden
-            className={`absolute inset-0 bg-cover bg-center ${placeholderUrl ? 'motion-safe:animate-[fade-in_400ms_ease-out]' : ''}`}
+            className={`absolute inset-0 bg-cover bg-center ${fadeImageIn ? 'motion-safe:animate-[fade-in_400ms_ease-out]' : ''}`}
             style={{ backgroundImage: `url("${imageUrl}")` }}
           />
         )}
@@ -259,22 +273,30 @@ export function TaskCardView({ task, now, imageUrl = null, placeholderUrl = null
 
           {actions ? (
             <div className={`flex items-center ${LAYOUT_CLASSES.actions[layout]} shrink-0`}>
-              <IconButton title={hasImage ? 'Change image' : 'Add image'} onClick={actions.onChangeImage} layout={layout}>
-                <FaImage className="w-3.5 h-3.5" />
+              <IconButton
+                title={showSavingImage ? 'Saving image…' : hasImage ? 'Change image' : 'Add image'}
+                onClick={actions.onChangeImage}
+                layout={layout}
+                disabled={actions.savingImage}
+              >
+                {showSavingImage ? <Spinner label="Saving image" /> : <FaImage className="w-3.5 h-3.5" />}
               </IconButton>
               <IconButton title="Edit" onClick={actions.onEdit} layout={layout}>
                 <FaPenToSquare className="w-3.5 h-3.5" />
               </IconButton>
               <Button
                 onClick={actions.onToggleComplete}
+                disabled={actions.completing}
                 color="transparent"
                 glass
                 size="xs"
                 title={completed ? 'Mark as not done' : 'Mark as done'}
-                className={`shrink-0 ${LAYOUT_CLASSES.doneButton[layout]}`}
+                className={`shrink-0 ${LAYOUT_CLASSES.doneButton[layout]} disabled:opacity-100 disabled:cursor-wait`}
               >
                 <span className="flex items-center gap-1.5">
-                  {completed ? <><FaArrowRotateLeft /> Undo</> : <><FaCheck /> Done</>}
+                  {showCompleting
+                    ? <><Spinner label="Saving" /> {completed ? 'Undo' : 'Done'}</>
+                    : completed ? <><FaArrowRotateLeft /> Undo</> : <><FaCheck /> Done</>}
                 </span>
               </Button>
             </div>
