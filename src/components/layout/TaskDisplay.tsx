@@ -10,6 +10,8 @@ import {
 import { TasksModal } from "./TasksModal";
 import { TasksGrid } from "./TasksGrid";
 import { iconUrl } from "../../api/images";
+import { useIsPhone } from "../../lib/useIsPhone";
+import { MobileCalendar } from "./MobileCalendar";
 
 interface TaskDisplayProps {
   displayMode: 'grid' | 'calendar'
@@ -57,6 +59,7 @@ export default function TaskDisplay({
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [dayModalOpen, setDayModalOpen] = useState(false);
+  const isPhone = useIsPhone();
 
   const { tasks: currentTasks, upcomingTasks, showUpcoming, selectedDay, setSelectedDay } = useData();
   const tasks = showUpcoming ? upcomingTasks : currentTasks;
@@ -119,6 +122,39 @@ export default function TaskDisplay({
   function goToday() {
     setCurrentYear(today.getFullYear());
     setCurrentMonth(today.getMonth());
+  }
+
+  if (isPhone) {
+    return (
+      <div className="text-gray-200">
+        {displayMode === "calendar" ? (
+          <MobileCalendar
+            monthMatrix={monthMatrix}
+            currentYear={currentYear}
+            currentMonth={currentMonth}
+            tasksByDate={tasksByDate}
+            listKey={listKey}
+            readOnly={showUpcoming}
+            prevMonth={prevMonth}
+            nextMonth={nextMonth}
+            goToday={goToday}
+          />
+        ) : (
+          <>
+            <div className="flex items-baseline justify-between px-4 pt-4">
+              <h2 className="text-xl font-bold">{showUpcoming ? "Upcoming" : "Tasks"}</h2>
+              <span className="text-sm text-gray-400">
+                {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
+              </span>
+            </div>
+            {showUpcoming && (
+              <p className="px-4 pt-1 text-xs text-gray-400">The next copies your recurring tasks will create.</p>
+            )}
+            <TasksGrid key={listKey} tasks={tasks} readOnly={showUpcoming} />
+          </>
+        )}
+      </div>
+    );
   }
 
   return (

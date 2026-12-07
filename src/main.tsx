@@ -11,6 +11,8 @@ import { isTauri } from "./lib/platform";
 // The desktop app doesn't need it.
 if (!isTauri()) registerSW({ immediate: true });
 
+if (import.meta.env.DEV) import("./lib/devSafeArea").then(m => m.applyDevSafeArea());
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <ToastProvider>

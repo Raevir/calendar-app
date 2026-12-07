@@ -4,6 +4,7 @@ import { backgroundUrl } from "../../api/images";
 import { useData } from "../../contexts/DataContext";
 import { useToast } from "../../contexts/ToastContext";
 import { toApi, formatDisplay } from "../../lib/time";
+import { isTouch } from "../../lib/useIsPhone";
 import { Task } from "../../types/taskTypes";
 import { FilterState } from "../../types/filterTypes";
 import { ImageCropperModal } from "../input/ImageCropperModal";
@@ -18,6 +19,8 @@ interface TaskCardProps {
 
 /** How long a card takes to fade out after it is completed. */
 const LEAVE_MS = 300;
+/** On touch screens, how long a card that no longer matches the filter stays before leaving. */
+const TOUCH_LEAVE_DELAY_MS = 2000;
 
 /** Whether a task still belongs in the list under the current completion filter. */
 function matchesCompletionFilter(task: Task, filters: FilterState) {
@@ -115,6 +118,14 @@ export function TaskCard({
     setIsLeaving(true);
     leaveTimer.current = setTimeout(() => removeFromView(task), LEAVE_MS);
   };
+
+  // Touch screens have no pointer to move away, so the card leaves after a moment instead,
+  // leaving time to tap Undo.
+  useEffect(() => {
+    if (!leaveOnPointerExit || !isTouch()) return;
+    const timer = setTimeout(handlePointerLeave, TOUCH_LEAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [leaveOnPointerExit]);
 
   // Image picked from the card's image button: saved straight away.
   const saveQuickImage = async (image: string) => {

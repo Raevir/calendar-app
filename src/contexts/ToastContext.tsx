@@ -243,11 +243,13 @@ export class ToastProvider extends React.Component<Props, State> {
           const posX =
             position[1] == 'r' ? "right-0" :
               position[1] == 'l' ? "left-0" :
-                "left-1/2 -translate-x-1/2";
+                // Centred with margins rather than left-1/2, which would cap toasts at half the screen width.
+                "inset-x-0 mx-auto w-fit";
 
           const flexDirection = position[0] === 'm' ? 'flex-col' : 'flex-col-reverse';
-          const padding = position[0] === 't' ? 'pt-4' :
-            position[0] === 'b' ? 'pb-4' : 'py-0';
+          // Clear of the status bar, and of the home indicator and the phone's navigation bar.
+          const padding = position[0] === 't' ? 'pt-[calc(var(--safe-top)+1rem)]' :
+            position[0] === 'b' ? 'pb-[calc(var(--safe-bottom)+var(--bottom-nav-h)+1rem)]' : 'py-0';
 
           return (
             <div

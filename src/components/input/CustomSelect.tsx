@@ -2,6 +2,7 @@ import { useMemo, useState, useRef, useCallback, KeyboardEvent, useEffect, useLa
 import { FaChevronDown, FaXmark, FaCheck, FaSquare } from "react-icons/fa6";
 import usePortalComponent from "../layout/PortalComponent";
 import { iconUrl } from "../../api/images";
+import { isTouch } from "../../lib/useIsPhone";
 
 export interface SelectOption<T = string> {
   key: T;
@@ -44,13 +45,14 @@ export default function CustomSelect<T = string>({
 
   const { openPortal, closePortal, PortalComponent, updatePortalPosition, isPortalOpen } = usePortalComponent({
     wrapperRef,
-    className: "absolute z-10 max-h-96 w-full overflow-auto rounded-lg bg-gray-800 py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none sm:text-sm",
+    className: "absolute z-10 max-h-[min(24rem,var(--portal-room,24rem))] w-full overflow-auto rounded-lg bg-gray-800 py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none sm:text-sm",
   });
 
   const shouldMaintainFocusRef = useRef(false);
 
+  // Not on touch screens: focusing the search box brings up the keyboard over the options.
   useEffect(() => {
-    if (isPortalOpen && portalInputRef.current) {
+    if (isPortalOpen && portalInputRef.current && !isTouch()) {
       setTimeout(() => {
         portalInputRef.current?.focus();
       }, 0);

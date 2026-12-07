@@ -8,7 +8,11 @@ import { disablePush, enablePush, getPushState, PushState, refreshPushSubscripti
  * Turns due-soon reminders on or off for this device. Hidden where web push can't work (the
  * desktop app, which shows its own notifications).
  */
-export function NotificationsButton({ onDone }: { onDone?: () => void }) {
+export function NotificationsButton({ onDone, variant = "button" }: {
+  onDone?: () => void;
+  /** "row": a full-width list row, for the phone's More sheet. */
+  variant?: "button" | "row";
+}) {
   const [state, setState] = useState<PushState | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const { showToast } = useToast();
@@ -54,6 +58,23 @@ export function NotificationsButton({ onDone }: { onDone?: () => void }) {
   };
 
   const enabled = state === "enabled";
+
+  if (variant === "row") {
+    return (
+      <button
+        onClick={handleClick}
+        disabled={isBusy}
+        className="w-full h-14 flex items-center gap-4 px-2 rounded-lg text-left text-base active:bg-white/10 disabled:opacity-50"
+      >
+        <span className={`w-6 text-lg flex justify-center ${enabled ? "text-green-400" : "text-gray-300"}`}>
+          {enabled ? <FaBell /> : <FaBellSlash />}
+        </span>
+        <span className="flex-1">Reminders</span>
+        <span className={`text-sm ${enabled ? "text-green-400" : "text-gray-500"}`}>{enabled ? "On" : "Off"}</span>
+      </button>
+    );
+  }
+
   return (
     <Button
       color={enabled ? "success" : "info"}

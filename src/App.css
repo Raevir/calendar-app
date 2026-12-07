@@ -1,5 +1,32 @@
 @import "tailwindcss";
 
+/* Phones: the app runs full screen from the Home Screen, under the status bar and above the home
+   indicator. These hold how much room those take. Desktop browsers report 0 for env(); in
+   `npm run dev`, open the app with ?iphone to fake an iPhone 14 Pro's (see src/lib/devSafeArea.ts). */
+:root {
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--debug-safe-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--debug-safe-bottom, 0px));
+  /* Height of the phone's bottom navigation bar, without the safe area under it. */
+  --bottom-nav-h: 0px;
+}
+
+/* Matches Tailwind's `max-sm` (below 640px), where the phone layout is used. */
+@media (width < 40rem) {
+  :root { --bottom-nav-h: 4rem; }
+
+  /* iOS zooms into any field with text under 16px when it gets focus. */
+  input, select, textarea { font-size: 16px !important; }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    /* No double-tap zoom, so taps respond at once. */
+    touch-action: manipulation;
+  }
+
+  /* No rubber-band reveal of an empty page behind the fixed bars. */
+  body { overscroll-behavior-y: none; }
+}
+
 @keyframes rotate {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }

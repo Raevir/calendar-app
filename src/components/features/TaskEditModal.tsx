@@ -149,14 +149,14 @@ export function TaskEditModal({
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4 max-sm:p-2 max-sm:pt-[calc(var(--safe-top)+0.5rem)] max-sm:pb-[calc(var(--safe-bottom)+0.5rem)]"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}
     >
       <GradientBorderWrapper padding="p-[6px]" colors={colors} className="w-full max-w-md">
         <form
           role="dialog"
           aria-label="Edit task"
-          className="flex flex-col max-h-[calc(100vh-4rem)] rounded-lg border border-black bg-gray-950 text-white"
+          className="flex flex-col max-h-[calc(100vh-4rem)] max-sm:max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-1rem-14px)] rounded-lg border border-black bg-gray-950 text-white"
           onSubmit={(e) => { e.preventDefault(); save(); }}
         >
           {/* Header */}
@@ -166,7 +166,7 @@ export function TaskEditModal({
             )}
             <h2 className="flex-1 text-lg font-bold">Edit task</h2>
             <button type="button" onClick={onCancel} title="Close (Esc)"
-              className="w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 cursor-pointer">
+              className="w-7 h-7 max-sm:w-11 max-sm:h-11 max-sm:-mr-2 flex items-center justify-center rounded hover:bg-white/10 cursor-pointer">
               <FaXmark />
             </button>
           </div>

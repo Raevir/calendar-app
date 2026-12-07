@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { isTauri } from "./lib/platform";
 import { DesktopNotifications } from "./components/features/DesktopNotifications";
 import { Header } from "./components/layout/Header";
+import { MobileNav } from "./components/layout/MobileNav";
 import TaskDisplay from "./components/layout/TaskDisplay";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
 import { GenresModal } from "./components/layout/GenresModal";
@@ -86,7 +87,15 @@ function App() {
         toggleTaskDisplayMode={() => setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid')}
       />
 
-      <main className="mt-8">
+      <MobileNav
+        showGenresModal={() => setIsGenresModalOpen(true)}
+        showCategoriesModal={() => setIsCategoriesModalOpen(true)}
+        taskDisplayMode={taskDisplayMode}
+        toggleTaskDisplayMode={() => setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid')}
+      />
+
+      {/* On phones: clear of the status bar above and the navigation bar below. */}
+      <main className="mt-8 max-sm:mt-0 max-sm:pt-(--safe-top) max-sm:pb-[calc(var(--bottom-nav-h)+var(--safe-bottom)+1rem)]">
 
         <TaskDisplay
           displayMode={taskDisplayMode}

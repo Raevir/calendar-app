@@ -15,6 +15,11 @@ interface UsePortalComponentOptions {
   initialOpen?: boolean;
 }
 
+/** Space kept between the portal and the edge of the screen. */
+const VIEWPORT_MARGIN = 8;
+/** Below this much room under the trigger, the portal opens above it if there is more room there. */
+const MIN_HEIGHT_BELOW = 240;
+
 export default function usePortalComponent({
   wrapperRef,
   container = document.body,
@@ -24,23 +29,34 @@ export default function usePortalComponent({
   initialOpen = false
 }: UsePortalComponentOptions) {
   const [isPortalOpen, setIsPortalOpen] = useState(initialOpen);
-  const [portalStyle, setPortalStyle] = useState<{ top: number; left: number; width?: number; }>({
+  const [portalStyle, setPortalStyle] = useState<{
+    top?: number; bottom?: number; left: number; width?: number; maxHeight?: number;
+  }>({
     top: 0,
     left: 0,
   });
 
   const portalRef = useRef<HTMLDivElement | null>(null);
 
+  // Fixed to the viewport, under the trigger, or above it when there is more room there (e.g. in
+  // a sheet at the bottom of a phone screen); never taller than the room it has.
   const updatePortalPosition = useCallback(() => {
     if (!wrapperRef) return;
     const wr = wrapperRef.current;
     if (!wr) return;
 
     const rect = wr.getBoundingClientRect();
+    // The visible height: on phones, what the on-screen keyboard leaves.
+    const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+    const below = viewportHeight - rect.bottom - VIEWPORT_MARGIN;
+    const above = rect.top - VIEWPORT_MARGIN;
+    const openAbove = below < MIN_HEIGHT_BELOW && above > below;
+
     setPortalStyle({
-      top: rect.bottom + window.scrollY,
-      left: rect.left + window.scrollX,
-      width: rect.width
+      ...(openAbove ? { bottom: window.innerHeight - rect.top } : { top: rect.bottom }),
+      left: rect.left,
+      width: rect.width,
+      maxHeight: Math.max(0, openAbove ? above : below),
     });
   }, [wrapperRef]);
 
@@ -58,12 +74,15 @@ export default function usePortalComponent({
     const handleResize = () => updatePortalPosition();
     const handleScroll = () => updatePortalPosition();
 
+    // Capture, so scrolling inside a container (a modal, a sheet) moves it too.
     window.addEventListener('resize', handleResize);
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, true);
+    window.visualViewport?.addEventListener('resize', handleResize);
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.visualViewport?.removeEventListener('resize', handleResize);
     };
   }, [isPortalOpen, updatePortalPosition]);
 
@@ -109,11 +128,16 @@ export default function usePortalComponent({
           ref={portalRef}
           className={className}
           style={{
-            position: 'absolute',
-            ...portalStyle,
+            position: 'fixed',
+            top: portalStyle.top,
+            bottom: portalStyle.bottom,
+            left: portalStyle.left,
+            width: portalStyle.width,
+            // The room it has; className can cap the height with max-h-[min(...,var(--portal-room))].
+            '--portal-room': portalStyle.maxHeight !== undefined ? `${portalStyle.maxHeight}px` : undefined,
             ...style,
             zIndex
-          }}
+          } as React.CSSProperties}
         >
           {children}
         </div>

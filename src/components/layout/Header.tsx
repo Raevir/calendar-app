@@ -51,7 +51,7 @@ export function Header({
   }, [isHeaderExpanded]);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-100 flex flex-col bg-black/50 backdrop-blur-sm border-b border-gray-800">
+    <header className="max-sm:hidden fixed top-0 left-0 right-0 z-100 flex flex-col bg-black/50 backdrop-blur-sm border-b border-gray-800">
       {/* Chevron Button */}
       <div className="relative h-8 flex justify-center">
         <button

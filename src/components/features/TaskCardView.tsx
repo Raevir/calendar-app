@@ -55,7 +55,7 @@ function IconButton({ title, onClick, children }: { title: string; onClick: () =
       onClick={onClick}
       title={title}
       aria-label={title}
-      className="w-7 h-7 flex items-center justify-center rounded-md bg-black/50 border border-white/20 hover:border-white/60 hover:bg-black/70 cursor-pointer"
+      className="w-7 h-7 max-sm:w-11 max-sm:h-11 max-sm:rounded-lg flex items-center justify-center rounded-md bg-black/50 border border-white/20 hover:border-white/60 hover:bg-black/70 cursor-pointer"
     >
       {children}
     </button>
@@ -105,9 +105,10 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
   const hasImage = !!imageUrl;
 
   return (
-    <GradientBorderWrapper padding="p-[6px]" variant={needsAttention ? 'rotate' : 'linear'} colors={colors}>
+    <GradientBorderWrapper padding="p-[6px]" variant={needsAttention ? 'rotate' : 'linear'} colors={colors} className="max-sm:w-full">
       <div
-        className="flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-75 h-75 overflow-hidden"
+        className={`flex flex-col relative text-white border border-black bg-gray-950 rounded-lg w-75 h-75 overflow-hidden
+          max-sm:w-full max-sm:h-auto ${hasImage ? 'max-sm:min-h-56' : ''}`}
         style={{
           backgroundImage: imageUrl ? `url("${imageUrl}")` : undefined,
           backgroundSize: 'cover',
@@ -196,14 +197,14 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
           <button
             onClick={() => setRelative(r => !r)}
             title={statusTooltip}
-            className={`flex items-center gap-1.5 min-w-0 h-7 text-xs font-medium px-2 rounded-md border cursor-pointer ${STATUS_STYLES[status.tone]} ${(pastDue || soonDue) ? 'motion-safe:animate-[bounce_1.5s_ease-in-out_infinite]' : ''}`}
+            className={`flex items-center gap-1.5 min-w-0 h-7 max-sm:h-11 max-sm:text-sm max-sm:rounded-lg text-xs font-medium px-2 rounded-md border cursor-pointer ${STATUS_STYLES[status.tone]} ${(pastDue || soonDue) ? 'motion-safe:animate-[bounce_1.5s_ease-in-out_infinite]' : ''}`}
           >
             <span className="shrink-0">{status.icon}</span>
             <span className="truncate">{status.label}</span>
           </button>
 
           {actions ? (
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1 max-sm:gap-1.5 shrink-0">
               <IconButton title={hasImage ? 'Change image' : 'Add image'} onClick={actions.onChangeImage}>
                 <FaImage className="w-3.5 h-3.5" />
               </IconButton>
@@ -216,7 +217,7 @@ export function TaskCardView({ task, now, imageUrl = null, actions, badge }: Tas
                 glass
                 size="xs"
                 title={completed ? 'Mark as not done' : 'Mark as done'}
-                className="shrink-0 rounded-md h-7"
+                className="shrink-0 rounded-md h-7 max-sm:h-11 max-sm:rounded-lg max-sm:px-3"
               >
                 <span className="flex items-center gap-1.5">
                   {completed ? <><FaArrowRotateLeft /> Undo</> : <><FaCheck /> Done</>}

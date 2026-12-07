@@ -228,9 +228,9 @@ const handleImageClick = () => {
   }, []);
 
   return (
-    <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-[300]">
+    <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-[300] max-sm:pt-(--safe-top) max-sm:pb-(--safe-bottom)">
       {/* Main Container: two columns, stacked (and scrolling) on narrow screens */}
-      <div className="flex flex-col md:flex-row gap-3 md:gap-6 max-w-7xl w-full mx-2 md:mx-4 h-[90dvh] overflow-y-auto md:overflow-visible">
+      <div className="flex flex-col md:flex-row gap-3 md:gap-6 max-w-7xl w-full mx-2 md:mx-4 h-[90dvh] max-sm:h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-1rem)] overflow-y-auto md:overflow-visible">
 
         {/* Cropper Section - Left Column */}
         <div className="md:flex-1 min-h-[65dvh] md:min-h-0 bg-gray-900 rounded-lg border border-gray-800 overflow-hidden flex flex-col">
@@ -459,7 +459,7 @@ const handleImageClick = () => {
         {/* Close Button */}
         <button
           onClick={() => closeModal(false)}
-          className="absolute top-[calc(5dvh+1.25rem)] right-5 md:top-12 md:right-4 z-10 text-gray-400 hover:text-white transition-colors"
+          className="absolute top-[calc(5dvh+1.25rem)] right-5 max-sm:top-[calc(var(--safe-top)+1.75rem)] md:top-12 md:right-4 z-10 text-gray-400 hover:text-white transition-colors"
           aria-label="Close modal"
         >
           <FaXmark className="w-6 h-6" />
