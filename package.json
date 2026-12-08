@@ -15,8 +15,7 @@
     "tauri": "tauri",
     "import:sqlite": "node --env-file=.env scripts/import-sqlite.mjs",
     "test": "vitest run",
-    "secrets:tick": "node scripts/create-tick-secrets.mjs",
-    "deploy": "npm run build && wrangler deploy"
+    "secrets:tick": "node scripts/create-tick-secrets.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -43,7 +42,6 @@
     "vitest": "^5.1.2",
     "workbox-core": "^7.4.1",
     "workbox-precaching": "^7.4.1",
-    "workbox-routing": "^7.4.1",
-    "wrangler": "^4.171.0"
+    "workbox-routing": "^7.4.1"
   }
 }

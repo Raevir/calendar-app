@@ -1,7 +1,8 @@
 # Calendar App
 
-[![Cloudflare build](https://gitlab.com/Reavir/calendar-app/badges/main/pipeline.svg?ignore_skipped=true)](https://gitlab.com/Reavir/calendar-app/-/pipelines)
-[![Live app](https://img.shields.io/badge/live-calendar--app.babiczpiotr02.workers.dev-f38020)](https://calendar-app.babiczpiotr02.workers.dev)
+> **Part of [Rae Hub](https://gitlab.com/Reavir/rae-hub).** The calendar is deployed and installed
+> as a module of the hub (its `modules/calendar` submodule); it's no longer hosted on its own. On
+> its own it runs only locally (`npm run dev`), for testing it in isolation.
 
 A task calendar for work, hobbies and everyday things. Tasks have categories, activities (genres),
 due dates, recurring schedules and background images, and can be shown as a grid or a monthly
@@ -37,13 +38,13 @@ start-with-Windows on / show its status / turn it off.
 | Database and files | `supabase/migrations/` | Postgres tables, Row Level Security (each user sees only their own data), Storage buckets for images and icons. |
 | Server job | `supabase/functions/tick/` | Runs every minute (`pg_cron`): creates recurring tasks, sends reminders as Web Push and to the desktop app. |
 | Desktop app | `src-tauri/` (Tauri 2, Rust) | A window around the web app, plus autostart, tray and Windows notifications. |
-| Hosting | `wrangler.jsonc`, `public/_headers` | The built web app on Cloudflare Workers. |
+| Module entry | `src/module/` | What Rae Hub imports: the manifest (`manifest.ts`) and the screen (`index.tsx`). |
 
 Recurrence rules shared by the app and the server job are in `supabase/functions/_shared/`.
 
 ## Setup from scratch
 
-Everything below uses free tiers: Supabase, Cloudflare and GitLab (or GitHub). Commands are run
+Everything below uses free tiers: Supabase and GitLab (or GitHub). Commands are run
 in the project folder.
 
 ### 1. Prerequisites
@@ -128,31 +129,22 @@ npm run dev
 Open http://localhost:1420 and sign in. On the first sign-in the app creates default categories
 and activities.
 
-### 6. Hosting (Cloudflare)
+### 6. Hosting
 
-A phone needs an HTTPS address to install the app and receive notifications.
-
-1. Push the repo to GitLab or GitHub.
-2. Cloudflare dashboard → **Workers & Pages → Create → Import a repository**, connect the Git
-   provider and pick the repo. Keep the name `calendar-app` (it must match `name` in
-   `wrangler.jsonc`).
-3. Build settings: build command `npm run build`, deploy command `npx wrangler deploy`.
-4. **Settings → Build → Variables and secrets**: add the three `VITE_` variables from `.env`.
-   They must be *build* variables (the app is static, there are no runtime variables). After
-   changing them, start a new build (**Retry build** or push a commit).
-5. The app is at `https://calendar-app.<your subdomain>.workers.dev`. Every push to `main`
-   deploys again.
-6. In Supabase, **Authentication → URL Configuration → Site URL**: set it to that address.
-
-Without Git: `npx wrangler login` once, then `npm run deploy` (builds with your `.env`).
+The calendar isn't hosted on its own any more: it's deployed as part of Rae Hub (Cloudflare),
+see the hub's README, "Hosting (Cloudflare)". Supabase's Site URL and Redirect URLs point at the
+hub's address.
 
 ### 7. Phone and browser reminders
 
-- **iPhone / iPad** (iOS 16.4+; notifications only work in the installed app): open the address
-  in Safari → **Share → Add to Home Screen** → open the app from the Home Screen → sign in →
-  tap **More** (bottom bar) → **Reminders** → **Allow**.
-- **Android, desktop Chrome / Edge**: open the address (optionally install it from the address
-  bar) → **Reminders** → **Allow**.
+Reminders reach phones and browsers through **Rae Hub**, which is the installed app and has the
+service worker (see the hub's README, "Home Screen app"):
+
+- **iPhone / iPad** (iOS 16.4+; notifications only work in the installed app): open the hub's
+  address in Safari → **Share → Add to Home Screen** → open it from the Home Screen → sign in →
+  **Calendar** → **More** (bottom bar) → **Reminders** → **Allow**.
+- **Android, desktop Chrome / Edge**: open the hub's address (optionally install it from the
+  address bar) → **Calendar** → **Reminders** → **Allow**.
 
 To test, create a task due in about 50 minutes; "🟠 …" with "Due in 50 min · today …" arrives
 within a minute.
@@ -186,7 +178,7 @@ If you used the desktop app before it moved to Supabase, import its local data o
 
 | Change | What to do |
 |---|---|
-| App code (`src/`) | Push; Cloudflare deploys. Rebuild the desktop app (`npm run tauri build`) to update it too. Installed web apps update on their next start. |
+| App code (`src/`) | Push, then update the submodule in Rae Hub (`git submodule update --remote modules/calendar`, commit); the hub's deploy carries it. Installed apps update on their next start. |
 | New migration (`supabase/migrations/`) | `npx supabase db push --remote` |
 | Server job (`supabase/functions/`) | `npx supabase functions deploy tick --use-api --no-verify-jwt` |
 | Desktop shell (`src-tauri/`) | `npm run tauri build` and reinstall |
@@ -198,7 +190,6 @@ If you used the desktop app before it moved to Supabase, import its local data o
 | `npm run dev` | Web app on http://localhost:1420 |
 | `npm run build` | Type check and production build into `dist/` |
 | `npm test` | Unit tests (Vitest): recurrence rules, timezones, search, notification texts |
-| `npm run deploy` | Build and upload to Cloudflare from this PC |
 | `npm run tauri dev` / `npm run tauri build` | Desktop app: development / installer |
 | `npm run secrets:tick` | Generate the server job's secrets (once) |
 | `npm run import:sqlite` | One-time import from the old desktop app |
@@ -206,8 +197,8 @@ If you used the desktop app before it moved to Supabase, import its local data o
 ## Troubleshooting
 
 - **"Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY"** in the browser console: the build
-  didn't have the variables. Locally, check `.env`; on Cloudflare, check the *build* variables
-  and start a new build.
+  didn't have the variables. Locally, check `.env`; for the deployed app, check Rae Hub's
+  Cloudflare *build* variables and start a new build.
 - **No reminders arrive**: run the `net._http_response` query from step 3.5. `403` means the
   Vault `tick_secret` and `TICK_SECRET` differ; `404` means the job isn't deployed; `500` shows
   the error in `content`. If it is `200` but `pushed` stays 0, no device has turned reminders
@@ -232,4 +223,4 @@ Planned work is listed in [TODO.md](TODO.md).
 ## Built with
 
 React, TypeScript, Vite, Tailwind CSS, Supabase (Postgres, Auth, Storage, Realtime, Edge
-Functions), Workbox, Cloudflare Workers, and Tauri 2.
+Functions), Workbox, and Tauri 2. Deployed as part of Rae Hub.

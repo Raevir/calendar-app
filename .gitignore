@@ -27,6 +27,3 @@ dist-ssr
 .env
 .env.*
 !.env.example
-
-# Local Cloudflare (wrangler) state
-.wrangler
