@@ -1,8 +1,13 @@
 {
-  "name": "calendar-app",
+  "name": "@reavir/calendar",
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "description": "The calendar: a Rae Hub module (src/module), and on its own for local testing (src/main.tsx).",
+  "exports": {
+    "./manifest": "./src/module/manifest.ts",
+    ".": "./src/module/index.tsx"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

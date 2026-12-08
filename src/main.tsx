@@ -7,6 +7,8 @@ import { DataProvider } from "./contexts/DataContext";
 import { AuthGate } from "./contexts/AuthContext";
 import { isTauri } from "./lib/platform";
 import { onResume, retryBrokenImages } from "./lib/resume";
+// Page-wide styles: only the standalone app sets them; as a module, the hub does.
+import "./App.css";
 
 // The service worker (src/sw.ts) makes the web app installable and shows push notifications.
 // The desktop app doesn't need it.

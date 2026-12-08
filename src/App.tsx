@@ -10,8 +10,6 @@ import { GenresModal } from "./components/layout/GenresModal";
 import { useToast } from "./contexts/ToastContext";
 import { describeError } from "./api/errors";
 
-import "./App.css";
-
 function App() {
   const [taskDisplayMode, setTaskDisplayMode] = useState<'grid' | 'calendar'>('grid');
   const [isGenresModalOpen, setIsGenresModalOpen] = useState<boolean>(false);
