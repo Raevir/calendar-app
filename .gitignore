@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Converted images and report of scripts/shrink-images.mjs
+.images-shrink

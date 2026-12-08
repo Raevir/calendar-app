@@ -7,23 +7,30 @@ Images uploaded since the image changes are already small and have a blurred pre
 
 - [ ] Write a one-time script, `npm run images:shrink`, in the style of `scripts/import-sqlite.mjs`:
   it signs in as you (email and password), so it can only touch your own files.
-- [ ] For each background image that tasks use (in Supabase Storage):
-  - download and save new ones it;
-  - keep the storage folder structure in it, or write a list file next to the images, so each local file can be traced back to its remote path and the tasks that use it.
-- [ ] For each image in the local folder:
+- [ ] No download needed: the originals are already on disk, in the old desktop app's data folder
+  `%APPDATA%/local.calendar.app` (`images/`: 233 backgrounds, `icons/`: 8 genre icons). The SQLite
+  import uploaded them under the same paths, so a local file maps straight to its remote one:
+  `images/<name>` → `backgrounds/<user id>/images/<name>` (= `tasks.background_image`), and
+  `icons/<name>` → `genre-icons/<user id>/<name>` (= `task_genres.icon`). The script takes the
+  folder as an argument (default: that path) and only reads it.
+- [ ] Work from the database, not the folder: for each distinct `background_image` that tasks use,
+  take the local file with that path. Paths with no local file (uploaded from the app since the
+  import, already WebP) only get a ThumbHash if they lack one, by downloading that one file. Local
+  files no task uses are reported, not uploaded.
+- [ ] For each of those images:
   - scale it to at most 1200 px and save it as WebP at about 80% quality (the same rules as
     `src/lib/imageEncode.ts`), using `sharp`;
   - compute its ThumbHash (the same way as `src/lib/thumbhash.ts`);
   - upload it under a new name with the one-year cache setting;
-  - point every task that uses the old file at the new one, with its ThumbHash, in one update;
+  - point every task that uses the old file at the new one, with its ThumbHash, in one update
+    (`where background_image = <old path>`, so recurring copies made meanwhile are included);
   - delete the old file in the remote only once that update has succeeded.
-- [ ] Keep the local folder until the app has been checked with the new images: once the remote
-  originals are deleted, it is the only backup.
-- [ ] Do the same for genre icons, including the download to the local folder first: at most
+- [ ] Keep `%APPDATA%/local.calendar.app` until the app has been checked with the new images: once
+  the remote originals are deleted, it is the only backup.
+- [ ] Do the same for genre icons, from the local `icons/` folder: at most
   128 px, WebP with transparency; SVG and ICO stay as they are; update `task_genres.icon`.
 - [ ] `--dry-run`: convert and report (files, size before and after, problems) without writing
-  anything to Supabase. Downloading to the local folder is fine; the real run reuses those files.
-  Run it first.
+  anything to Supabase. Run it first.
 - [ ] Skip files that are already small enough, so the script can be run again safely. One failing
   file is reported and the rest carry on.
 - [ ] Delete old files and files no task uses any more (`--delete-unused`) at once.
