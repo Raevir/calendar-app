@@ -5,7 +5,7 @@
   "type": "module",
   "description": "The calendar: a Rae Hub module (src/module), and on its own for local testing (src/main.tsx).",
   "exports": {
-    "./manifest": "./src/module/manifest.ts",
+    "./manifest": "./src/module/manifest.tsx",
     ".": "./src/module/index.tsx"
   },
   "scripts": {

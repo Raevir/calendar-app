@@ -7,11 +7,14 @@ import type { ComponentType } from "react";
 /** The contract version this module was made for. */
 export const CONTRACT_VERSION = 1;
 
+/** An outline SVG component on a 24 x 24 grid in currentColor, or a short text. */
+export type ModuleIcon = ComponentType<{ className?: string }> | string;
+
 export interface ModuleManifest {
   id: string;
   name: string;
   description?: string;
-  icon?: string;
+  icon?: ModuleIcon;
   accent?: string;
   contractVersion: number;
 }

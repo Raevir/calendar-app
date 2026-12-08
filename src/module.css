@@ -12,6 +12,23 @@
   :root { --bottom-nav-h: 4rem; }
 }
 
+/* Where the calendar's fixed layers (overlays, sheets, the activity bar, toasts) may start:
+   --cal-frame-top: below whatever frame is drawn above the calendar (none on its own);
+   --cal-safe-top: the status bar that the calendar itself still has to keep clear of.
+   Their sum is the top of the room the calendar has. */
+:root {
+  --cal-frame-top: 0px;
+  --cal-safe-top: var(--safe-top, 0px);
+}
+
+/* In Rae Hub (set by src/module/index.tsx): the hub's bar is above, and already clears the status
+   bar (--hub-top includes it); no bottom bar. */
+:root[data-calendar-mode="module"] {
+  --cal-frame-top: var(--hub-top, 0px);
+  --cal-safe-top: 0px;
+  --bottom-nav-h: 0px;
+}
+
 @keyframes rotate {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }

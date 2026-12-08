@@ -24,7 +24,7 @@ export function SignInScreen() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="min-h-[calc(100dvh-var(--cal-frame-top))] flex items-center justify-center p-4">
       <form
         onSubmit={signIn}
         className="w-full max-w-sm flex flex-col gap-4 p-6 rounded-xl bg-gray-900/90 border border-white/10 shadow-xl"

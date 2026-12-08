@@ -33,7 +33,7 @@ export function BottomSheet({ title, onClose, children }: BottomSheetProps) {
   }, [onClose]);
 
   return ReactDOM.createPortal(
-    <div className="fixed inset-0 z-150 flex flex-col justify-end">
+    <div className="fixed inset-x-0 bottom-0 top-(--cal-frame-top) z-150 flex flex-col justify-end">
       <div
         className={`absolute inset-0 bg-black/60 transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}
         onClick={onClose}
@@ -41,7 +41,7 @@ export function BottomSheet({ title, onClose, children }: BottomSheetProps) {
       <div
         role="dialog"
         aria-label={title}
-        className={`relative flex flex-col max-h-[calc(100dvh-var(--safe-top)-1rem)] rounded-t-2xl border-t border-white/10 bg-gray-900 text-gray-100
+        className={`relative flex flex-col max-h-[calc(100dvh-var(--cal-frame-top)-var(--cal-safe-top)-1rem)] rounded-t-2xl border-t border-white/10 bg-gray-900 text-gray-100
           pb-(--safe-bottom) transition-transform duration-200 ease-out ${shown ? "translate-y-0" : "translate-y-full"}`}
       >
         <div className="flex justify-center pt-2">

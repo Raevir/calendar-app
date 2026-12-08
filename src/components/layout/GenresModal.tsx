@@ -186,9 +186,9 @@ export function GenresModal({ hideModal } : GenresModalProps) {
   const saveAction = isEditing ? handleUpdateGenre : handleAddGenre;
 
   return (
-    <div className="fixed inset-0 bg-black/95 flex justify-center z-50">
+    <div className="fixed inset-x-0 bottom-0 top-(--cal-frame-top) bg-black/95 flex justify-center z-50">
       {/* Content */}
-      <div className="mt-16 mx-2 md:mx-0 bg-gray-900 rounded-lg border border-gray-800 w-full max-w-125 h-fit max-h-[min(43.75rem,calc(100dvh-5rem))] max-sm:mt-[calc(var(--safe-top)+3.5rem)] max-sm:max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-4.5rem)] overflow-hidden flex flex-col">
+      <div className="mt-16 mx-2 md:mx-0 bg-gray-900 rounded-lg border border-gray-800 w-full max-w-125 h-fit max-h-[min(43.75rem,calc(100dvh-var(--cal-frame-top)-5rem))] max-sm:mt-[calc(var(--cal-safe-top)+3.5rem)] max-sm:max-h-[calc(100dvh-var(--cal-frame-top)-var(--cal-safe-top)-var(--safe-bottom)-4.5rem)] overflow-hidden flex flex-col">
         {/* Fixed Header */}
         <div className="shrink-0 px-4 py-3 border-b border-gray-800">
           <div className="flex justify-between items-center">
@@ -442,7 +442,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
       <button
         onClick={hideModal}
         aria-label="Close"
-        className="absolute top-10 right-4 md:top-16 md:right-8 max-sm:top-[calc(var(--safe-top)+0.25rem)] max-sm:right-1 max-sm:p-3 text-gray-400 hover:text-white"
+        className="absolute top-10 right-4 md:top-16 md:right-8 max-sm:top-[calc(var(--cal-safe-top)+0.25rem)] max-sm:right-1 max-sm:p-3 text-gray-400 hover:text-white"
       >
         <FaXmark className="w-5 h-5" />
       </button>

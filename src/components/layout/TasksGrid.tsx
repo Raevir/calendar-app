@@ -15,7 +15,7 @@ export function TasksGrid({
   const { isLoading } = useData();
 
   return (
-    <div className="flex flex-wrap justify-center my-4 gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:my-3 max-sm:px-3">
+    <div className="flex flex-wrap justify-center my-4 gap-4 max-sm:flex-col max-sm:flex-nowrap max-sm:items-stretch max-sm:gap-3 max-sm:my-3 max-sm:px-3">
       {isLoading ? (
         <FaSpinner className='w-8 h-8 text-white animate-spin' />
       ) : (

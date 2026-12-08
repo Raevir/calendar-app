@@ -29,7 +29,7 @@ interface MobileNavProps {
 }
 
 /** How many filters differ from the defaults the Reset button restores. */
-function activeFilterCount(filters: FilterState) {
+export function activeFilterCount(filters: FilterState) {
   return [
     filters.category_ids?.length,
     filters.genre_ids?.length,
@@ -64,7 +64,7 @@ function NavButton({ label, active = false, badge, onClick, children }: {
   );
 }
 
-function SheetRow({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+export function SheetRow({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
@@ -85,7 +85,6 @@ export function MobileNav({
   const [sheet, setSheet] = useState<'filters' | 'more' | null>(null);
   const { createTask, showUpcoming, setShowUpcoming, filters, isCreating } = useData();
   const showCreating = useShownWhile(isCreating);
-  const { session, signOut } = useAuth();
   const closeSheet = () => setSheet(null);
   const filterCount = activeFilterCount(filters);
 
@@ -137,17 +136,30 @@ export function MobileNav({
 
       {sheet === 'more' && (
         <BottomSheet title="More" onClose={closeSheet}>
-          <div className="flex flex-col">
-            <SheetRow icon={<FaIcons />} label="Categories" onClick={() => { closeSheet(); showCategoriesModal(); }} />
-            <SheetRow icon={<FaGamepad />} label="Genres" onClick={() => { closeSheet(); showGenresModal(); }} />
-            <NotificationsButton variant="row" onDone={closeSheet} />
-            <div className="border-t border-white/10 mt-2 pt-2">
-              <SheetRow icon={<FaRightFromBracket />} label="Sign out" onClick={signOut} />
-              <p className="px-2 pt-1 text-xs text-gray-500 truncate">Signed in as {session.user.email}</p>
-            </div>
-          </div>
+          <MoreMenu onClose={closeSheet} showCategoriesModal={showCategoriesModal} showGenresModal={showGenresModal} />
         </BottomSheet>
       )}
     </>
+  );
+}
+
+/** The less used actions: in the phone's More sheet, and in the hub's toolbar (ModuleToolbar). */
+export function MoreMenu({ onClose, showCategoriesModal, showGenresModal }: {
+  onClose: () => void;
+  showCategoriesModal: () => void;
+  showGenresModal: () => void;
+}) {
+  const { session, signOut } = useAuth();
+
+  return (
+    <div className="flex flex-col">
+      <SheetRow icon={<FaIcons />} label="Categories" onClick={() => { onClose(); showCategoriesModal(); }} />
+      <SheetRow icon={<FaGamepad />} label="Genres" onClick={() => { onClose(); showGenresModal(); }} />
+      <NotificationsButton variant="row" onDone={onClose} />
+      <div className="border-t border-white/10 mt-2 pt-2">
+        <SheetRow icon={<FaRightFromBracket />} label="Sign out" onClick={signOut} />
+        <p className="px-2 pt-1 text-xs text-gray-500 truncate">Signed in as {session.user.email}</p>
+      </div>
+    </div>
   );
 }

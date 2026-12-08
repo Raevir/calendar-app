@@ -7,19 +7,53 @@ import { ActivityBar } from "./components/layout/ActivityBar";
 import TaskDisplay from "./components/layout/TaskDisplay";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
 import { GenresModal } from "./components/layout/GenresModal";
+import { ModuleToolbar } from "./components/layout/ModuleToolbar";
 import { useToast } from "./contexts/ToastContext";
+import { useData } from "./contexts/DataContext";
 import { describeError } from "./api/errors";
+import { useHub } from "./module/HubContext";
+import { parseView, viewPath } from "./module/views";
+
+type DisplayMode = 'grid' | 'calendar';
 
 function App() {
-  const [taskDisplayMode, setTaskDisplayMode] = useState<'grid' | 'calendar'>('grid');
+  const [localDisplayMode, setLocalDisplayMode] = useState<DisplayMode>('grid');
   const [isGenresModalOpen, setIsGenresModalOpen] = useState<boolean>(false);
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState<boolean>(false);
 
   const { showToast } = useToast();
+  const { showUpcoming, setShowUpcoming } = useData();
+
+  // In Rae Hub the view is the address (src/module/views.ts), so Back and reloading keep it; on its
+  // own the calendar keeps it in state, as before.
+  const hub = useHub();
+  const view = hub ? parseView(hub.path) : null;
+  const taskDisplayMode = view ? view.mode : localDisplayMode;
+  const setTaskDisplayMode = (mode: DisplayMode) => {
+    if (hub) hub.host.navigate(viewPath({ mode, upcoming: showUpcoming }));
+    else setLocalDisplayMode(mode);
+  };
+  const toggleTaskDisplayMode = () => setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid');
+
+  // The address decides whether Upcoming is shown; DataContext fetches what it shows.
+  useEffect(() => {
+    if (view && view.upcoming !== showUpcoming) setShowUpcoming(view.upcoming);
+  }, [view?.upcoming]);
 
   // Keyboard input handler
   useEffect(() => {
     const handleKeyDown = async (e: KeyboardEvent) => {
+      // F1: the other view.
+      if (e.key === 'F1') {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleTaskDisplayMode();
+        return;
+      }
+
+      // Ctrl+1/2/3 (autostart) are the hub's in Rae Hub; only the calendar on its own handles them.
+      if (hub) return;
+
       // Ctrl+1/2/3: autostart, which only the desktop app has
       if (e.ctrlKey && ['1', '2', '3'].includes(e.key) && !isTauri()) {
         e.preventDefault();
@@ -61,12 +95,6 @@ function App() {
           showToast(`Couldn't turn off autostart: ${describeError(error)}`, { type: 'error' });
         }
       }
-      
-      else if (e.key === 'F1') {
-        e.preventDefault();
-        e.stopPropagation();
-        setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid');
-      }
     };
 
     document.addEventListener('keydown', handleKeyDown, true);
@@ -74,30 +102,50 @@ function App() {
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [taskDisplayMode]);
+  }, [taskDisplayMode, hub, showUpcoming]);
+
+  const showGenresModal = () => setIsGenresModalOpen(true);
+  const showCategoriesModal = () => setIsCategoriesModalOpen(true);
 
   return (
-    <div className='min-h-screen'>
+    // In Rae Hub: the room the hub's bar leaves (the hub's page is a column); on its own: the screen.
+    <div className={hub ? 'flex-1' : 'min-h-screen'}>
       {isTauri() && <DesktopNotifications />}
 
       <ActivityBar />
 
-      <Header
-        showGenresModal={() => setIsGenresModalOpen(true)}
-        showCategoriesModal={() => setIsCategoriesModalOpen(true)}
-        taskDisplayMode={taskDisplayMode}
-        toggleTaskDisplayMode={() => setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid')}
-      />
+      {hub ? (
+        <ModuleToolbar
+          taskDisplayMode={taskDisplayMode}
+          setTaskDisplayMode={setTaskDisplayMode}
+          showUpcoming={showUpcoming}
+          toggleUpcoming={() => hub.host.navigate(viewPath({ mode: taskDisplayMode, upcoming: !showUpcoming }))}
+          showGenresModal={showGenresModal}
+          showCategoriesModal={showCategoriesModal}
+        />
+      ) : (
+        <>
+          <Header
+            showGenresModal={showGenresModal}
+            showCategoriesModal={showCategoriesModal}
+            taskDisplayMode={taskDisplayMode}
+            toggleTaskDisplayMode={toggleTaskDisplayMode}
+          />
 
-      <MobileNav
-        showGenresModal={() => setIsGenresModalOpen(true)}
-        showCategoriesModal={() => setIsCategoriesModalOpen(true)}
-        taskDisplayMode={taskDisplayMode}
-        toggleTaskDisplayMode={() => setTaskDisplayMode(taskDisplayMode === 'grid' ? 'calendar' : 'grid')}
-      />
+          <MobileNav
+            showGenresModal={showGenresModal}
+            showCategoriesModal={showCategoriesModal}
+            taskDisplayMode={taskDisplayMode}
+            toggleTaskDisplayMode={toggleTaskDisplayMode}
+          />
+        </>
+      )}
 
-      {/* On phones: clear of the status bar above and the navigation bar below. */}
-      <main className="mt-8 max-sm:mt-0 max-sm:pt-(--safe-top) max-sm:pb-[calc(var(--bottom-nav-h)+var(--safe-bottom)+1rem)]">
+      {/* On its own: below the collapsed header; on phones clear of the status bar above and the
+          navigation bar below. In Rae Hub the toolbar is in the flow, and there's no bottom bar. */}
+      <main className={hub
+        ? "pt-4 pb-[calc(var(--safe-bottom)+1rem)]"
+        : "mt-8 max-sm:mt-0 max-sm:pt-(--safe-top) max-sm:pb-[calc(var(--bottom-nav-h)+var(--safe-bottom)+1rem)]"}>
 
         <TaskDisplay
           displayMode={taskDisplayMode}

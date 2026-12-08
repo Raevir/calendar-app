@@ -278,8 +278,8 @@ export class ToastProvider extends React.Component<Props, State> {
                 "inset-x-0 mx-auto w-fit";
 
           const flexDirection = position[0] === 'm' ? 'flex-col' : 'flex-col-reverse';
-          // Clear of the status bar, and of the home indicator and the phone's navigation bar.
-          const padding = position[0] === 't' ? 'pt-[calc(var(--safe-top)+1rem)]' :
+          // Clear of the status bar (and the hub's bar in Rae Hub), and of the home indicator and the phone's navigation bar.
+          const padding = position[0] === 't' ? 'pt-[calc(var(--cal-frame-top)+var(--cal-safe-top)+1rem)]' :
             position[0] === 'b' ? 'pb-[calc(var(--safe-bottom)+var(--bottom-nav-h)+1rem)]' : 'py-0';
 
           return (
