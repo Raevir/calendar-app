@@ -28,7 +28,7 @@ interface HeaderProps {
 
 /**
  * Desktop: a thin strip with a chevron that pulls down every control (F2 does the same). On its
- * own it is at the top of the screen; in Rae Hub, right below the hub's bar (--cal-frame-top).
+ * own it is at the top of the screen; in Rae Hub, at the top beside the hub's rail (--cal-frame-left).
  */
 export function Header({
   showGenresModal,
@@ -62,7 +62,7 @@ export function Header({
   }, [isHeaderExpanded]);
 
   return (
-    <header className="max-sm:hidden fixed top-(--cal-frame-top) left-0 right-0 z-100 flex flex-col bg-black/50 backdrop-blur-sm border-b border-gray-800">
+    <header className="max-sm:hidden fixed top-(--cal-frame-top) left-(--cal-frame-left) right-0 z-100 flex flex-col bg-black/50 backdrop-blur-sm border-b border-gray-800">
       {/* Chevron Button */}
       <div className="relative h-8 flex justify-center">
         <button
@@ -88,7 +88,7 @@ export function Header({
       >
         <div className="px-6 py-4">
           {/* Upper Bar */}
-          <div className="flex flex-wrap gap-2 sm:gap-3 justify-end items-center mb-3">
+          <div className="flex flex-wrap gap-2 sm:gap-3 justify-end items-center mt-2 mb-3">
             <Button
               color='info'
               onClick={() => {

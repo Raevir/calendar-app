@@ -12,7 +12,6 @@ import { TasksGrid } from "./TasksGrid";
 import { iconUrl } from "../../api/images";
 import { useIsPhone } from "../../lib/useIsPhone";
 import { MobileCalendar } from "./MobileCalendar";
-import { ListRefreshing } from "../ui/Spinner";
 
 interface TaskDisplayProps {
   displayMode: 'grid' | 'calendar'
@@ -142,16 +141,7 @@ export default function TaskDisplay({
           />
         ) : (
           <>
-            <div className="flex items-baseline justify-between px-4 pt-4">
-              <h2 className="text-xl font-bold">{showUpcoming ? "Upcoming" : "Tasks"}</h2>
-              <span className="flex items-center gap-2 text-sm text-gray-400">
-                <ListRefreshing />
-                {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
-              </span>
-            </div>
-            {showUpcoming && (
-              <p className="px-4 pt-1 text-xs text-gray-400">The next copies your recurring tasks will create.</p>
-            )}
+            {/* No heading: the bottom bar shows which list this is, and Upcoming's cards say so. */}
             <TasksGrid key={listKey} tasks={tasks} readOnly={showUpcoming} />
           </>
         )}
