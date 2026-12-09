@@ -16,6 +16,7 @@ import {
   FaPencil
 } from "react-icons/fa6";
 import { TaskGenre } from "../../types/taskTypes";
+import { useScrollLock } from "../../lib/scrollLock";
 
 interface GenresModalProps {
   hideModal: () => void;
@@ -34,13 +35,8 @@ export function GenresModal({ hideModal } : GenresModalProps) {
   const { genres, fetchGenres } = useData();
   const { showToast } = useToast();
 
-  // Remove scroll from main view
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
+  // Stop the page behind from scrolling while this is open
+  useScrollLock();
 
   // Keyboard input handler
   useEffect(() => {

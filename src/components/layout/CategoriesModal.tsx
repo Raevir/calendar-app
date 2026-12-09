@@ -12,6 +12,7 @@ import {
   FaTrash
 } from "react-icons/fa6";
 import { TaskCategory } from "../../types/taskTypes";
+import { useScrollLock } from "../../lib/scrollLock";
 
 interface CategoriesModalProps {
   hideModal: () => void;
@@ -29,13 +30,8 @@ export function CategoriesModal({
   const { categories, fetchCategories } = useData();
   const { showToast } = useToast();
 
-  // Remove scroll from main view
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
+  // Stop the page behind from scrolling while this is open
+  useScrollLock();
 
   // Keyboard input handler
   useEffect(() => {

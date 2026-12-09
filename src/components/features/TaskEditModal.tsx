@@ -11,6 +11,7 @@ import { Button } from "../ui/Button";
 import DurationInput from "../input/DurationInput";
 import { DateTimeField } from "../input/DateTimeField";
 import { iconUrl } from "../../api/images";
+import { useScrollLock } from "../../lib/scrollLock";
 
 /** What the form saves; dates are UTC ISO strings, null when unchanged. */
 export interface TaskEditValues {
@@ -88,11 +89,8 @@ export function TaskEditModal({
   const titleRef = useRef<HTMLInputElement>(null);
   useEffect(() => titleRef.current?.focus(), []);
 
-  // Stop the page behind from scrolling while the dialog is open
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
+  // Stop the page behind from scrolling while this is open
+  useScrollLock();
 
   const dueDate = parseLocalDateTime(due);
   const startDate = parseLocalDateTime(start);

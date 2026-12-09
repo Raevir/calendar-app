@@ -26,6 +26,8 @@ interface MobileNavProps {
   toggleTaskDisplayMode: () => void;
   showGenresModal: () => void;
   showCategoriesModal: () => void;
+  /** Turns Upcoming on or off; in Rae Hub through the address. Default: straight in DataContext. */
+  toggleUpcoming?: () => void;
 }
 
 /** How many filters differ from the defaults the Reset button restores. */
@@ -81,17 +83,20 @@ export function MobileNav({
   toggleTaskDisplayMode,
   showGenresModal,
   showCategoriesModal,
+  toggleUpcoming,
 }: MobileNavProps) {
   const [sheet, setSheet] = useState<'filters' | 'more' | null>(null);
   const { createTask, showUpcoming, setShowUpcoming, filters, isCreating } = useData();
+  const toggleShowUpcoming = toggleUpcoming ?? (() => setShowUpcoming(!showUpcoming));
   const showCreating = useShownWhile(isCreating);
   const closeSheet = () => setSheet(null);
   const filterCount = activeFilterCount(filters);
 
   return (
     <>
-      {/* Keeps the status bar readable over content scrolling under it. */}
-      <div className="sm:hidden fixed inset-x-0 top-0 h-(--safe-top) z-100 bg-[#020618]/85 backdrop-blur-md" />
+      {/* Keeps the status bar readable over content scrolling under it (in Rae Hub the hub's bar
+          does that, and --cal-safe-top is 0). */}
+      <div className="sm:hidden fixed inset-x-0 top-0 h-(--cal-safe-top) z-100 bg-[#020618]/85 backdrop-blur-md" />
 
       <nav className="sm:hidden fixed inset-x-0 bottom-0 z-100 pb-(--safe-bottom) bg-gray-950/85 backdrop-blur-md border-t border-white/10">
         <div className="h-(--bottom-nav-h) flex items-stretch">
@@ -102,7 +107,7 @@ export function MobileNav({
             {taskDisplayMode === 'grid' ? <FaCalendarDays /> : <FaTable />}
           </NavButton>
 
-          <NavButton label="Upcoming" active={showUpcoming} onClick={() => setShowUpcoming(!showUpcoming)}>
+          <NavButton label="Upcoming" active={showUpcoming} onClick={toggleShowUpcoming}>
             <TbCalendarRepeat />
           </NavButton>
 
@@ -143,7 +148,7 @@ export function MobileNav({
   );
 }
 
-/** The less used actions: in the phone's More sheet, and in the hub's toolbar (ModuleToolbar). */
+/** The less used actions, in the phone's More sheet. */
 export function MoreMenu({ onClose, showCategoriesModal, showGenresModal }: {
   onClose: () => void;
   showCategoriesModal: () => void;

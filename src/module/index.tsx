@@ -1,9 +1,9 @@
 // The calendar as a Rae Hub module: the hub imports this (see package.json "exports") and draws it
 // inside its frame. Standalone, the calendar starts from src/main.tsx instead.
 //
-// Module mode (rae-hub/TODO.md, phase 2): the hub's bar replaces the calendar's header and bottom
-// bar, a compact toolbar sits at the top of its content (ModuleToolbar), its views are addresses
-// (views.ts), and its fixed layers start below the hub's bar (`data-calendar-mode` in module.css).
+// Module mode (rae-hub/TODO.md, phase 2): the calendar keeps its pull-down header (desktop, below
+// the hub's bar) and its bottom bar (phones), its views are addresses (views.ts), and its fixed
+// layers start below the hub's bar (`data-calendar-mode` in module.css).
 // No service worker of its own: the hub's serves it. Toasts, sign-in and desktop notifications are
 // still the calendar's own until the later phases.
 import { useEffect, useMemo } from "react";

@@ -7,7 +7,6 @@ import { ActivityBar } from "./components/layout/ActivityBar";
 import TaskDisplay from "./components/layout/TaskDisplay";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
 import { GenresModal } from "./components/layout/GenresModal";
-import { ModuleToolbar } from "./components/layout/ModuleToolbar";
 import { useToast } from "./contexts/ToastContext";
 import { useData } from "./contexts/DataContext";
 import { describeError } from "./api/errors";
@@ -106,6 +105,7 @@ function App() {
 
   const showGenresModal = () => setIsGenresModalOpen(true);
   const showCategoriesModal = () => setIsCategoriesModalOpen(true);
+  const toggleHubUpcoming = () => hub!.host.navigate(viewPath({ mode: taskDisplayMode, upcoming: !showUpcoming }));
 
   return (
     // In Rae Hub: the room the hub's bar leaves (the hub's page is a column); on its own: the screen.
@@ -114,38 +114,29 @@ function App() {
 
       <ActivityBar />
 
-      {hub ? (
-        <ModuleToolbar
-          taskDisplayMode={taskDisplayMode}
-          setTaskDisplayMode={setTaskDisplayMode}
-          showUpcoming={showUpcoming}
-          toggleUpcoming={() => hub.host.navigate(viewPath({ mode: taskDisplayMode, upcoming: !showUpcoming }))}
-          showGenresModal={showGenresModal}
-          showCategoriesModal={showCategoriesModal}
-        />
-      ) : (
-        <>
-          <Header
-            showGenresModal={showGenresModal}
-            showCategoriesModal={showCategoriesModal}
-            taskDisplayMode={taskDisplayMode}
-            toggleTaskDisplayMode={toggleTaskDisplayMode}
-          />
+      {/* The same on its own and in Rae Hub: the pull-down header on desktop, the bottom bar on
+          phones (each hides itself at the other size). In Rae Hub the header sits below the hub's
+          bar, and Upcoming goes through the address. */}
+      <Header
+        showGenresModal={showGenresModal}
+        showCategoriesModal={showCategoriesModal}
+        taskDisplayMode={taskDisplayMode}
+        toggleTaskDisplayMode={toggleTaskDisplayMode}
+        toggleUpcoming={hub ? toggleHubUpcoming : undefined}
+      />
 
-          <MobileNav
-            showGenresModal={showGenresModal}
-            showCategoriesModal={showCategoriesModal}
-            taskDisplayMode={taskDisplayMode}
-            toggleTaskDisplayMode={toggleTaskDisplayMode}
-          />
-        </>
-      )}
+      <MobileNav
+        showGenresModal={showGenresModal}
+        showCategoriesModal={showCategoriesModal}
+        taskDisplayMode={taskDisplayMode}
+        toggleTaskDisplayMode={toggleTaskDisplayMode}
+        toggleUpcoming={hub ? toggleHubUpcoming : undefined}
+      />
 
-      {/* On its own: below the collapsed header; on phones clear of the status bar above and the
-          navigation bar below. In Rae Hub the toolbar is in the flow, and there's no bottom bar. */}
-      <main className={hub
-        ? "pt-4 pb-[calc(var(--safe-bottom)+1rem)]"
-        : "mt-8 max-sm:mt-0 max-sm:pt-(--safe-top) max-sm:pb-[calc(var(--bottom-nav-h)+var(--safe-bottom)+1rem)]"}>
+      {/* Below the collapsed header; on phones clear of the status bar above (on its own; in Rae Hub
+          the hub's bar is there) and of the bottom bar below. */}
+      <main className={`mt-8 max-sm:mt-0 max-sm:pb-[calc(var(--bottom-nav-h)+var(--safe-bottom)+1rem)]
+        ${hub ? "max-sm:pt-4" : "max-sm:pt-(--safe-top)"}`}>
 
         <TaskDisplay
           displayMode={taskDisplayMode}

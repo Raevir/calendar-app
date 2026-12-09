@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { FaXmark } from "react-icons/fa6";
 import { Task } from "../../types/taskTypes";
 import { TasksGrid } from "./TasksGrid";
+import { useScrollLock } from "../../lib/scrollLock";
 
 interface TasksModalProps {
   selectedDay: Date;
@@ -16,13 +17,8 @@ export function TasksModal({
   hideModal,
   readOnly = false,
 } : TasksModalProps) {
-  // Remove scroll from main view
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
+  // Stop the page behind from scrolling while this is open
+  useScrollLock();
 
   // Keyboard input handler
   useEffect(() => {

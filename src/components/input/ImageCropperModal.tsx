@@ -9,6 +9,7 @@ import { TaskCardView } from '../features/TaskCardView';
 import { encodeBackground, blobToDataUrl, dataUrlBytes, formatBytes } from "../../lib/imageEncode";
 import { useIsPhone } from "../../lib/useIsPhone";
 import { describeError } from "../../api/errors";
+import { useScrollLock } from "../../lib/scrollLock";
 
 interface ImageCropperModalProps {
   /** Called when the picker closes; `applied` is false when it was cancelled. */
@@ -64,13 +65,8 @@ export function ImageCropperModal({
     img.src = savedCroppedImage;
   }, [savedCroppedImage]);
 
-  // Remove scroll from main view
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
+  // Stop the page behind from scrolling while this is open
+  useScrollLock();
 
   const loadImageFromBlob = (blob: Blob) => {
     const img = new Image();

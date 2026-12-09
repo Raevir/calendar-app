@@ -22,11 +22,12 @@
 }
 
 /* In Rae Hub (set by src/module/index.tsx): the hub's bar is above, and already clears the status
-   bar (--hub-top includes it); no bottom bar. */
+   bar (--hub-top includes it). On phones the calendar keeps its bottom bar, and tells the hub its
+   height so the hub's toasts stay above it. */
 :root[data-calendar-mode="module"] {
   --cal-frame-top: var(--hub-top, 0px);
   --cal-safe-top: 0px;
-  --bottom-nav-h: 0px;
+  --module-bottom-bar: var(--bottom-nav-h);
 }
 
 @keyframes rotate {

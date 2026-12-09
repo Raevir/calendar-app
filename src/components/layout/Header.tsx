@@ -22,17 +22,25 @@ interface HeaderProps {
   showCategoriesModal: () => void;
   taskDisplayMode: 'grid' | 'calendar';
   toggleTaskDisplayMode: () => void;
+  /** Turns Upcoming on or off; in Rae Hub through the address. Default: straight in DataContext. */
+  toggleUpcoming?: () => void;
 }
 
+/**
+ * Desktop: a thin strip with a chevron that pulls down every control (F2 does the same). On its
+ * own it is at the top of the screen; in Rae Hub, right below the hub's bar (--cal-frame-top).
+ */
 export function Header({
   showGenresModal,
   showCategoriesModal,
   taskDisplayMode,
   toggleTaskDisplayMode,
+  toggleUpcoming,
 }: HeaderProps) {
   const [isHeaderExpanded, setIsHeaderExpanded] = useState<boolean>(false);
 
   const { createTask, showUpcoming, setShowUpcoming, isCreating } = useData();
+  const toggleShowUpcoming = toggleUpcoming ?? (() => setShowUpcoming(!showUpcoming));
   const showCreating = useShownWhile(isCreating);
   const { session, signOut } = useAuth();
 
@@ -54,7 +62,7 @@ export function Header({
   }, [isHeaderExpanded]);
 
   return (
-    <header className="max-sm:hidden fixed top-0 left-0 right-0 z-100 flex flex-col bg-black/50 backdrop-blur-sm border-b border-gray-800">
+    <header className="max-sm:hidden fixed top-(--cal-frame-top) left-0 right-0 z-100 flex flex-col bg-black/50 backdrop-blur-sm border-b border-gray-800">
       {/* Chevron Button */}
       <div className="relative h-8 flex justify-center">
         <button
@@ -100,7 +108,7 @@ export function Header({
             <Button
               color={showUpcoming ? 'secondary' : 'info'}
               onClick={() => {
-                setShowUpcoming(!showUpcoming);
+                toggleShowUpcoming();
                 setIsHeaderExpanded(false);
               }}
               className="mr-auto"
