@@ -120,9 +120,14 @@ async function fetchTask(id: number): Promise<Task> {
 
 export interface NewTask {
   title: string;
+  description?: string | null;
   due_datetime: string | null;
   category_id: number | null;
   genre_id: number | null;
+  /** When a recurring task's schedule starts (ISO UTC); left out, the database uses now. */
+  created_at?: string;
+  recurrence_type?: "days" | "month" | null;
+  recurrence_value?: number | null;
 }
 
 export async function createTask(task: NewTask): Promise<Task> {

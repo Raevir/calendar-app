@@ -1,4 +1,5 @@
 import { Task, TaskCategory, TaskGenre } from "./taskTypes"
+import type { TaskEditValues } from "../components/features/TaskEditModal"
 
 export interface FilterState {
   category_ids?: number[];
@@ -21,7 +22,13 @@ export interface DataContextType {
   refreshData: () => void;
   fetchCategories: () => void;
   fetchGenres: () => void;
+  /** Opens the new task form; nothing is saved until it's submitted. */
   createTask: () => void;
+  /** The task in the new task form, not saved yet; null when the form is closed. */
+  newTaskDraft: Task | null;
+  /** Creates the task from the new task form, with its picked image; false if it failed. */
+  saveNewTask: (values: TaskEditValues, image: string | null) => Promise<boolean>;
+  closeNewTask: () => void;
   now: number;
   showUpcoming: boolean;
   setShowUpcoming: React.Dispatch<React.SetStateAction<boolean>>;

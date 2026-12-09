@@ -10,6 +10,7 @@ import { getGenres, seedReferenceData } from "../api/genres";
 import { subscribeToChanges } from "../api/realtime";
 import { saveTimezone } from "../api/settings";
 import { describeError } from "../api/errors";
+import type { TaskEditValues } from "../components/features/TaskEditModal";
 
 /** Inserts a task where the backend would list it: by due date (no due date last), then newest first. */
 function insertInListOrder(tasks: Task[], task: Task): Task[] {
@@ -49,6 +50,8 @@ export const DataProvider = ({
   // Task list fetches in progress, and whether a new task is being created; shown on screen.
   const [listFetches, setListFetches] = useState(0);
   const [isCreating, setIsCreating] = useState(false);
+  // The task in the new task form, not saved yet; null when the form is closed.
+  const [newTaskDraft, setNewTaskDraft] = useState<Task | null>(null);
 
   /** Runs a list fetch, counted in `listFetches`. */
   const countFetch = async (fetch: () => Promise<void>) => {
@@ -122,27 +125,60 @@ export const DataProvider = ({
     }
   });
 
-  const createTask = async () => {
-    // Start of the selected day in local time, or a week from now; sent to the backend as UTC.
-    const dueDate = toApi(selectedDay
+  /**
+   * Opens the new task form (NewTaskModal) with a draft: nothing is saved until it's submitted.
+   * Due at the start of the selected day, or a week from now; in the filtered category and genre.
+   */
+  const createTask = () => {
+    const due = selectedDay
       ? new Date(selectedDay.getFullYear(), selectedDay.getMonth(), selectedDay.getDate())
-      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-    const newTask = {
+    setNewTaskDraft({
+      id: 0,
       title: "",
-      due_datetime: dueDate,
-      category_id: filters.category_ids?.[0] ?? null,
-      genre_id: filters.genre_ids?.[0] ?? null,
-    };
-  
+      created_at: toApi(new Date()),
+      due_datetime: toApi(due),
+      category: categories.find(c => c.id === filters.category_ids?.[0]),
+      genre: genres.find(g => g.id === filters.genre_ids?.[0]),
+    });
+  };
+
+  /**
+   * Creates the task from the new task form, then uploads its background (which is stored under
+   * the task's id). Returns false if it couldn't be created, so the form stays open.
+   */
+  const saveNewTask = async (values: TaskEditValues, image: string | null): Promise<boolean> => {
     setIsCreating(true);
     try {
-      const createdTask = await tasksApi.createTask(newTask);
+      let created = await tasksApi.createTask({
+        title: values.title,
+        description: values.description,
+        due_datetime: values.due_datetime,
+        category_id: values.category_id,
+        genre_id: values.genre_id,
+        created_at: values.created_at ?? undefined,
+        recurrence_type: values.recurrence_type || null,
+        recurrence_value: values.recurrence_type ? values.recurrence_value : null,
+      });
 
-      setTasks(prevTasks => [createdTask, ...prevTasks]);
-      showToast('Task created', { type: 'success' });
+      let imageFailed = false;
+      if (image) {
+        try {
+          created = await tasksApi.updateTask(created.id, { background_image: image });
+        } catch (error) {
+          imageFailed = true;
+          showToast(`Task created, but its image wasn't saved: ${describeError(error)}`, { type: 'error' });
+        }
+      }
+
+      setTasks(prevTasks => [created, ...prevTasks]);
+      if (!imageFailed) showToast('Task created', { type: 'success' });
+      setNewTaskDraft(null);
+      return true;
     } catch (error) {
       showToast(describeError(error), { type: 'error' });
+      return false;
     } finally {
       setIsCreating(false);
     }
@@ -318,6 +354,9 @@ export const DataProvider = ({
       fetchCategories,
       fetchGenres,
       createTask,
+      newTaskDraft,
+      saveNewTask,
+      closeNewTask: () => setNewTaskDraft(null),
       now,
       showUpcoming,
       setShowUpcoming,

@@ -44,3 +44,10 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #757575;
 }
+
+/* Touch screens: no scrollbars (scrolled with a finger; a bar only takes room). The same as the
+   hub's styles.css, which applies in Rae Hub. After the styling above, so this wins. */
+@media (pointer: coarse) {
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
+}

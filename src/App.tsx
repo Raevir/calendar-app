@@ -7,6 +7,7 @@ import { ActivityBar } from "./components/layout/ActivityBar";
 import TaskDisplay from "./components/layout/TaskDisplay";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
 import { GenresModal } from "./components/layout/GenresModal";
+import { NewTaskModal } from "./components/features/NewTaskModal";
 import { useToast } from "./contexts/ToastContext";
 import { useData } from "./contexts/DataContext";
 import { describeError } from "./api/errors";
@@ -147,6 +148,9 @@ function App() {
             hideModal={() => setIsCategoriesModalOpen(false)}
           />
         )}
+
+        {/* Open while creating a task (Create in the header or the bottom bar). */}
+        <NewTaskModal />
 
         {isGenresModalOpen && (
           <GenresModal

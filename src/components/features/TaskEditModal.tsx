@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 import { FaImage, FaTrash, FaXmark } from "react-icons/fa6";
-import { TbCalendarRepeat } from "react-icons/tb";
 import { Task, TaskCategory, TaskGenre } from "../../types/taskTypes";
 import { parseUtc, toApi, formatLocalDateTime, parseLocalDateTime } from "../../lib/time";
 import { nextOccurrence } from "../../lib/recurrence";
@@ -27,6 +26,8 @@ export interface TaskEditValues {
 }
 
 interface TaskEditModalProps {
+  /** Editing a saved task, or filling in a new one (a draft: no Delete; every field is sent). */
+  mode?: 'edit' | 'create';
   task: Task;
   categories: TaskCategory[];
   genres: TaskGenre[];
@@ -39,24 +40,49 @@ interface TaskEditModalProps {
   onPickImage: () => void;
   onSave: (values: TaskEditValues) => Promise<boolean>;
   onCancel: () => void;
-  onDelete: () => void;
+  /** Only when editing. */
+  onDelete?: () => void;
 }
 
 const inputClass =
   "w-full bg-gray-800/80 text-white text-sm px-3 py-2 rounded-md border border-white/15 " +
   "focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 placeholder:text-gray-500";
 
+const labelClass = "text-xs font-medium text-gray-300";
+
 function Field({ label, hint, children }: { label: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-gray-300">{label}</span>
+      <span className={labelClass}>{label}</span>
       {children}
       {hint && <span className="text-xs text-gray-400">{hint}</span>}
     </label>
   );
 }
 
+/** A small switch between a few choices, beside a field's label (Due, Repeat). */
+function Segmented<T extends string>({ label, value, options, onChange }: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex text-xs rounded-md border border-white/15 overflow-hidden">
+      {options.map(([option, text]) => (
+        <button key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
+          className={`px-2 py-0.5 max-sm:py-1.5 cursor-pointer whitespace-nowrap ${value === option ? 'bg-sky-700' : 'hover:bg-white/10'}`}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const REPEAT_OPTIONS: ['' | 'days' | 'month', string][] = [['', 'Never'], ['days', 'Every N days'], ['month', 'Monthly']];
+
 export function TaskEditModal({
+  mode = 'edit',
   task,
   categories,
   genres,
@@ -114,6 +140,15 @@ export function TaskEditModal({
 
   const canSave = title.trim().length > 0 && !repeatError && !dueInvalid && !startInvalid && !isSaving;
 
+  const isNew = mode === 'create';
+
+  /** Switching to monthly with a number that isn't a day of the month: the start date's day. */
+  const changeRepeat = (next: '' | 'days' | 'month') => {
+    if (next === 'month' && !(repeatValue >= 1 && repeatValue <= 31)) setRepeatValue(startDate?.getDate() ?? 1);
+    if (next === 'days' && !(repeatValue >= 1)) setRepeatValue(7);
+    setRepeat(next);
+  };
+
   const save = async () => {
     if (!canSave) return;
     setIsSaving(true);
@@ -122,8 +157,9 @@ export function TaskEditModal({
       description: description.trim() || null,
       category_id: categoryId,
       genre_id: genreId,
-      due_datetime: due !== initialDue && dueDate ? toApi(dueDate) : null,
-      created_at: start !== initialStart && startDate ? toApi(startDate) : null,
+      // Editing sends only what changed (null leaves a date as it is); a new task gets all of it.
+      due_datetime: (isNew || due !== initialDue) && dueDate ? toApi(dueDate) : null,
+      created_at: (isNew ? !!repeat : start !== initialStart) && startDate ? toApi(startDate) : null,
       recurrence_type: repeat,
       recurrence_value: repeat ? repeatValue : null,
     });
@@ -147,14 +183,16 @@ export function TaskEditModal({
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 top-(--cal-frame-top) z-[200] flex items-center justify-center bg-black/70 p-4 max-sm:p-2 max-sm:pt-[calc(var(--cal-safe-top)+0.5rem)] max-sm:pb-[calc(var(--safe-bottom)+0.5rem)]"
+      // Anchored at the top, not centred: when a switch (Due, Repeat) adds or removes a row, the
+      // form grows or shrinks at the bottom, and what's above stays where it is.
+      className="fixed inset-x-0 bottom-0 top-(--cal-frame-top) z-[200] flex items-start justify-center bg-black/70 p-4 pt-[8dvh] max-sm:p-2 max-sm:pt-[calc(var(--cal-safe-top)+0.5rem)] max-sm:pb-[calc(var(--safe-bottom)+0.5rem)]"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}
     >
       <GradientBorderWrapper padding="p-[6px]" colors={colors} className="w-full max-w-md">
         <form
           role="dialog"
-          aria-label="Edit task"
-          className="flex flex-col max-h-[calc(100dvh-var(--cal-frame-top)-4rem)] max-sm:max-h-[calc(100dvh-var(--cal-frame-top)-var(--cal-safe-top)-var(--safe-bottom)-1rem-14px)] rounded-lg border border-black bg-gray-950 text-white"
+          aria-label={isNew ? "New task" : "Edit task"}
+          className="flex flex-col max-h-[calc(92dvh-var(--cal-frame-top)-1rem-12px)] max-sm:max-h-[calc(100dvh-var(--cal-frame-top)-var(--cal-safe-top)-var(--safe-bottom)-1rem-14px)] rounded-lg border border-black bg-gray-950 text-white"
           onSubmit={(e) => { e.preventDefault(); save(); }}
         >
           {/* Header */}
@@ -162,7 +200,7 @@ export function TaskEditModal({
             {genre?.icon && (
               <img src={iconUrl(genre.icon)} alt="" className="w-8 h-8 border-2 border-black rounded object-contain" />
             )}
-            <h2 className="flex-1 text-lg font-bold">Edit task</h2>
+            <h2 className="flex-1 text-lg font-bold">{isNew ? "New task" : "Edit task"}</h2>
             <button type="button" onClick={onCancel} title="Close (Esc)"
               className="w-7 h-7 max-sm:w-11 max-sm:h-11 max-sm:-mr-2 flex items-center justify-center rounded hover:bg-white/10 cursor-pointer">
               <FaXmark />
@@ -199,16 +237,10 @@ export function TaskEditModal({
             </div>
 
             <div className="flex flex-col gap-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-gray-300">Due (YYYY-MM-DD HH:mm)</span>
-                <div className="flex text-xs rounded-md border border-white/15 overflow-hidden">
-                  {(['date', 'duration'] as const).map(mode => (
-                    <button key={mode} type="button" onClick={() => setDueMode(mode)}
-                      className={`px-2 py-0.5 cursor-pointer ${dueMode === mode ? 'bg-sky-700' : 'hover:bg-white/10'}`}>
-                      {mode === 'date' ? 'Date' : 'In…'}
-                    </button>
-                  ))}
-                </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className={labelClass}>Due (YYYY-MM-DD HH:mm)</span>
+                <Segmented label="Due as" value={dueMode} onChange={setDueMode}
+                  options={[['date', 'Date'], ['duration', 'In…']]} />
               </div>
               {dueMode === 'date' ? (
                 <DateTimeField className={inputClass} value={due} onChange={setDue} aria-label="Due date" />
@@ -221,34 +253,35 @@ export function TaskEditModal({
               )}
             </div>
 
-            <div className="flex flex-col gap-2 rounded-md border border-white/10 p-3">
-              <div className="flex items-center gap-2 text-xs font-medium text-gray-300">
-                <TbCalendarRepeat className="w-4 h-4" /> Repeat
-              </div>
-              <div className="flex items-center gap-2">
-                <select className={twMerge(inputClass, 'flex-1 min-w-0')} value={repeat}
-                  onChange={(e) => setRepeat(e.target.value as '' | 'days' | 'month')}>
-                  <option value="">Doesn't repeat</option>
-                  <option value="days">Every N days</option>
-                  <option value="month">Monthly, on day</option>
-                </select>
-                {repeat && (
-                  <input type="number" className={twMerge(inputClass, 'w-20 shrink-0')} value={Number.isNaN(repeatValue) ? '' : repeatValue}
-                    min={1} max={repeat === 'month' ? 31 : undefined}
-                    onChange={(e) => setRepeatValue(parseInt(e.target.value))}
-                    aria-label={repeat === 'days' ? 'Number of days' : 'Day of the month'} />
-                )}
+            {/* Repeat: laid out like Due, a label with a switch, then what the choice needs. */}
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className={labelClass}>Repeat</span>
+                <Segmented label="Repeat" value={repeat} onChange={changeRepeat} options={REPEAT_OPTIONS} />
               </div>
 
               {repeat && (
-                <Field
-                  label="Starts on (YYYY-MM-DD HH:mm)"
-                  hint={repeatError
-                    ? <span className="text-red-300">{repeatError}</span>
-                    : previewNext && <>Next copy: <span className="text-sky-200">{previewNext.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}</span></>}
-                >
-                  <DateTimeField className={inputClass} value={start} onChange={setStart} aria-label="Starts on" />
-                </Field>
+                <>
+                  {/* The rule as a sentence, the number in it. */}
+                  <div className="flex items-center gap-2 text-sm text-gray-200">
+                    <span>{repeat === 'days' ? 'Every' : 'On day'}</span>
+                    <input type="number" className={twMerge(inputClass, 'w-16 text-center')}
+                      value={Number.isNaN(repeatValue) ? '' : repeatValue}
+                      min={1} max={repeat === 'month' ? 31 : undefined}
+                      onChange={(e) => setRepeatValue(parseInt(e.target.value))}
+                      aria-label={repeat === 'days' ? 'Number of days' : 'Day of the month'} />
+                    <span>{repeat === 'days' ? (repeatValue === 1 ? 'day' : 'days') : 'of each month'}</span>
+                  </div>
+
+                  <Field
+                    label="Starting (YYYY-MM-DD HH:mm)"
+                    hint={repeatError
+                      ? <span className="text-red-300">{repeatError}</span>
+                      : previewNext && <>Next copy: <span className="text-sky-200">{previewNext.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}</span></>}
+                  >
+                    <DateTimeField className={inputClass} value={start} onChange={setStart} aria-label="Starting" />
+                  </Field>
+                </>
               )}
             </div>
 
@@ -266,17 +299,19 @@ export function TaskEditModal({
 
           {/* Actions */}
           <div className="flex items-center gap-2 px-5 py-3 border-t border-white/10">
-            <button type="button" onClick={onDelete}
-              className="flex items-center gap-1.5 text-sm text-red-300 px-2 py-1 rounded hover:bg-red-500/20 cursor-pointer">
-              <FaTrash className="w-3.5 h-3.5" /> Delete
-            </button>
+            {onDelete && !isNew && (
+              <button type="button" onClick={onDelete}
+                className="flex items-center gap-1.5 text-sm text-red-300 px-2 py-1 rounded hover:bg-red-500/20 cursor-pointer">
+                <FaTrash className="w-3.5 h-3.5" /> Delete
+              </button>
+            )}
             <div className="flex-1" />
             <Button type="button" onClick={onCancel} color="transparent" glass size="sm" className="rounded-md">
               Cancel
             </Button>
             <Button type="submit" disabled={!canSave} color="primary" size="sm" className="rounded-md"
-              title="Save (Ctrl+Enter)">
-              {isSaving ? 'Saving…' : 'Save'}
+              title={`${isNew ? 'Create' : 'Save'} (Ctrl+Enter)`}>
+              {isNew ? (isSaving ? 'Creating…' : 'Create') : (isSaving ? 'Saving…' : 'Save')}
             </Button>
           </div>
         </form>
