@@ -87,7 +87,7 @@ export function BottomSheet({ title, onClose, children }: BottomSheetProps) {
   const backdropOpacity = !shown ? 0 : dragging ? Math.max(0, 1 - dragY / height) : 1;
 
   return ReactDOM.createPortal(
-    <div className="fixed inset-x-0 bottom-0 top-(--cal-frame-top) z-150 flex flex-col justify-end">
+    <div className="fixed inset-x-0 bottom-0 top-0 z-150 flex flex-col justify-end">
       {/* touch-none: a drag on the backdrop doesn't scroll the page behind. */}
       <div
         className={`absolute inset-0 touch-none bg-black/60 ${dragging ? "" : "transition-opacity duration-200"}`}
@@ -98,7 +98,7 @@ export function BottomSheet({ title, onClose, children }: BottomSheetProps) {
         ref={panelRef}
         role="dialog"
         aria-label={title}
-        className={`relative flex flex-col max-h-[calc(100dvh-var(--cal-frame-top)-var(--cal-safe-top)-1rem)] rounded-t-2xl border-t border-white/10 bg-gray-900 text-gray-100
+        className={`relative flex flex-col max-h-[calc(100dvh-var(--safe-top)-1rem)] rounded-t-2xl border-t border-white/10 bg-gray-900 text-gray-100
           pb-(--safe-bottom) ${dragging ? "" : "transition-transform duration-200 ease-out"}`}
         style={{ transform }}
       >

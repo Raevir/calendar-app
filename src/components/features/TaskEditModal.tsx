@@ -185,14 +185,14 @@ export function TaskEditModal({
     <div
       // Anchored at the top, not centred: when a switch (Due, Repeat) adds or removes a row, the
       // form grows or shrinks at the bottom, and what's above stays where it is.
-      className="fixed inset-x-0 bottom-0 top-(--cal-frame-top) z-[200] flex items-start justify-center bg-black/70 p-4 pt-[8dvh] max-sm:p-2 max-sm:pt-[calc(var(--cal-safe-top)+0.5rem)] max-sm:pb-[calc(var(--safe-bottom)+0.5rem)]"
+      className="fixed inset-x-0 bottom-0 top-0 z-[200] flex items-start justify-center bg-black/70 p-4 pt-[8dvh] max-sm:p-2 max-sm:pt-[calc(var(--safe-top)+0.5rem)] max-sm:pb-[calc(var(--safe-bottom)+0.5rem)]"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}
     >
       <GradientBorderWrapper padding="p-[6px]" colors={colors} className="w-full max-w-md">
         <form
           role="dialog"
           aria-label={isNew ? "New task" : "Edit task"}
-          className="flex flex-col max-h-[calc(92dvh-var(--cal-frame-top)-1rem-12px)] max-sm:max-h-[calc(100dvh-var(--cal-frame-top)-var(--cal-safe-top)-var(--safe-bottom)-1rem-14px)] rounded-lg border border-black bg-gray-950 text-white"
+          className="flex flex-col max-h-[calc(92dvh-1rem-12px)] max-sm:max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-1rem-14px)] rounded-lg border border-black bg-gray-950 text-white"
           onSubmit={(e) => { e.preventDefault(); save(); }}
         >
           {/* Header */}
@@ -202,7 +202,8 @@ export function TaskEditModal({
             )}
             <h2 className="flex-1 text-lg font-bold">{isNew ? "New task" : "Edit task"}</h2>
             <button type="button" onClick={onCancel} title="Close (Esc)"
-              className="w-7 h-7 max-sm:w-11 max-sm:h-11 max-sm:-mr-2 flex items-center justify-center rounded hover:bg-white/10 cursor-pointer">
+              // Phones close it with Cancel below, or a tap outside.
+              className="w-7 h-7 max-sm:hidden flex items-center justify-center rounded hover:bg-white/10 cursor-pointer">
               <FaXmark />
             </button>
           </div>
@@ -297,19 +298,22 @@ export function TaskEditModal({
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="flex items-center gap-2 px-5 py-3 border-t border-white/10">
+          {/* Actions. On phones, finger-sized: Delete as an icon, Cancel and Save sharing the rest. */}
+          <div className="flex items-center gap-2 px-5 py-3 border-t border-white/10 max-sm:px-3">
             {onDelete && !isNew && (
-              <button type="button" onClick={onDelete}
-                className="flex items-center gap-1.5 text-sm text-red-300 px-2 py-1 rounded hover:bg-red-500/20 cursor-pointer">
-                <FaTrash className="w-3.5 h-3.5" /> Delete
+              <button type="button" onClick={onDelete} aria-label="Delete task"
+                className="flex items-center justify-center gap-1.5 text-sm text-red-300 px-2 py-1 rounded hover:bg-red-500/20 cursor-pointer
+                  max-sm:w-11 max-sm:h-11 max-sm:px-0 max-sm:rounded-md max-sm:border max-sm:border-red-400/30">
+                <FaTrash className="w-3.5 h-3.5 max-sm:w-4 max-sm:h-4" /> <span className="max-sm:hidden">Delete</span>
               </button>
             )}
-            <div className="flex-1" />
-            <Button type="button" onClick={onCancel} color="transparent" glass size="sm" className="rounded-md">
+            <div className="flex-1 max-sm:hidden" />
+            <Button type="button" onClick={onCancel} color="transparent" glass size="sm"
+              className="rounded-md max-sm:flex-1 max-sm:h-11 max-sm:text-base">
               Cancel
             </Button>
-            <Button type="submit" disabled={!canSave} color="primary" size="sm" className="rounded-md"
+            <Button type="submit" disabled={!canSave} color="primary" size="sm"
+              className="rounded-md max-sm:flex-1 max-sm:h-11 max-sm:text-base"
               title={`${isNew ? 'Create' : 'Save'} (Ctrl+Enter)`}>
               {isNew ? (isSaving ? 'Creating…' : 'Create') : (isSaving ? 'Saving…' : 'Save')}
             </Button>

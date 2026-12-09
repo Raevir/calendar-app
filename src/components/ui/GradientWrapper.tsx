@@ -53,6 +53,10 @@ export const GradientBorderWrapperRotate: React.FC<GradientBorderWrapperProps> =
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerDimensions, setContainerDimensions] = useState({ width: 0, height: 0 });
   const [backgroundSize, setBackgroundSize] = useState('0%')
+  // The rotating square is larger than the border it shows through. `overflow: hidden` with
+  // rounded corners doesn't always clip an animated layer (inside a scrolling panel, browsers
+  // may let its corners show past the rounding), so it's also clipped to the same rounded shape.
+  const [clipPath, setClipPath] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     const element = containerRef.current;
@@ -61,6 +65,8 @@ export const GradientBorderWrapperRotate: React.FC<GradientBorderWrapperProps> =
     const updateDimensions = () => {
       const { width, height } = element.getBoundingClientRect();
       setContainerDimensions({ width, height });
+      const radius = getComputedStyle(element).borderRadius;
+      setClipPath(radius && radius !== '0px' ? `inset(0 round ${radius})` : 'inset(0)');
     };
 
     updateDimensions();
@@ -105,7 +111,8 @@ export const GradientBorderWrapperRotate: React.FC<GradientBorderWrapperProps> =
   return (
     <div
       ref={containerRef}
-      className={`relative border border-black overflow-hidden ${padding} ${rounding} ${className}`}
+      className={`relative isolate border border-black overflow-hidden ${padding} ${rounding} ${className}`}
+      style={{ clipPath }}
     >
       <div
         className="absolute gradient-rotate"

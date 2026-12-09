@@ -12,12 +12,13 @@
   :root { --bottom-nav-h: 4rem; }
 }
 
-/* Where the calendar's fixed layers (overlays, sheets, the activity bar, toasts) may start:
+/* Where the calendar's fixed bars (the header, the activity bar, toasts) may start:
    --cal-frame-top: below whatever frame is drawn above the calendar (none on its own);
    --cal-safe-top: the status bar that the calendar itself still has to keep clear of.
    Their sum is the top of the room the calendar has.
-   --cal-frame-left: right of whatever frame is drawn beside it (none on its own); its bars keep
-   clear of it, its overlays may cover it. */
+   --cal-frame-left: right of whatever frame is drawn beside it (none on its own).
+   Overlays (dialogs, sheets) don't use these: they dim the whole screen, the hub's navigation too,
+   and keep their content clear of the status bar with --safe-top. */
 :root {
   --cal-frame-top: 0px;
   --cal-frame-left: 0px;
