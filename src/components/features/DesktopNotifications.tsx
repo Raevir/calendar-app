@@ -3,7 +3,7 @@ import { currentUserId, supabase } from "../../lib/supabase";
 import { getTasks } from "../../api/tasks";
 import { dueSummary } from "../../lib/dueSummary";
 
-type Notify = (title: string, body: string) => void;
+type Notify = (title: string, body?: string) => void;
 
 /** Native notifications through the Tauri plugin, asking for permission once if needed. */
 async function nativeNotifier(): Promise<Notify | null> {
@@ -18,15 +18,17 @@ async function nativeNotifier(): Promise<Notify | null> {
  * - while running (also hidden in the tray), the server's reminders and "task created"
  *   messages, received on the user's private Realtime channel (see broadcastToDesktop in
  *   Rae Hub's supabase/functions/tick/index.ts).
+ * In Rae Hub they go through the hub (`host.notify`, given as `notify`), which shows them natively
+ * and asks for permission itself; on its own the calendar calls the Tauri plugin.
  * Renders nothing; mounted only in the desktop app.
  */
-export function DesktopNotifications() {
+export function DesktopNotifications({ notify: hubNotify }: { notify?: Notify }) {
   useEffect(() => {
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let cancelled = false;
 
     (async () => {
-      const notify = await nativeNotifier();
+      const notify = hubNotify ?? await nativeNotifier();
       if (!notify || cancelled) return;
 
       getTasks({ completed: "incompleted" })
@@ -43,7 +45,7 @@ export function DesktopNotifications() {
         .channel(`notifications:${currentUserId()}`, { config: { private: true } })
         .on("broadcast", { event: "notification" }, ({ payload }) => {
           const { title, body } = payload as { title?: string; body?: string };
-          if (title) notify(title, body ?? "");
+          if (title) notify(title, body);
         })
         .subscribe();
     })().catch(error => console.error("Desktop notifications failed", error));
@@ -52,7 +54,7 @@ export function DesktopNotifications() {
       cancelled = true;
       if (channel) supabase.removeChannel(channel);
     };
-  }, []);
+  }, [hubNotify]);
 
   return null;
 }

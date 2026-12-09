@@ -22,8 +22,19 @@ export interface ModuleManifest {
 
 export type ToastType = "info" | "success" | "warning" | "error";
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface ToastOptions {
+  type?: ToastType;
+  action?: ToastAction;
+  persistent?: boolean;
+}
+
 export interface HostServices {
-  toast(message: string, type?: ToastType): void;
+  toast(message: string, options?: ToastType | ToastOptions): void;
   notify(title: string, body?: string): void;
   navigate(path: string): void;
   setBadge(count: number | null): void;

@@ -111,7 +111,7 @@ function App() {
   return (
     // In Rae Hub: the room the hub's bar leaves (the hub's page is a column); on its own: the screen.
     <div className={hub ? 'flex-1' : 'min-h-screen'}>
-      {isTauri() && <DesktopNotifications />}
+      {isTauri() && <DesktopNotifications notify={hub?.host.notify} />}
 
       <ActivityBar />
 

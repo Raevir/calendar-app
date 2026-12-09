@@ -35,7 +35,7 @@ interface ToastMessage {
   exiting?: boolean;
 }
 
-interface ToastOptions {
+export interface ToastOptions {
   type?: ToastType;
   position?: ToastPosition;
   durationMs?: number;

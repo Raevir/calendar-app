@@ -207,3 +207,14 @@ export async function deleteTask(id: number): Promise<void> {
   const { error } = await supabase.from("tasks").delete().eq("id", id);
   check(error, "Failed to delete task");
 }
+
+/** Open tasks whose due time has passed, counted on the server: the badge on the calendar in Rae Hub. */
+export async function countOverdueTasks(now = new Date()): Promise<number> {
+  const { count, error } = await supabase
+    .from("tasks")
+    .select("id", { count: "exact", head: true })
+    .is("completed_datetime", null)
+    .lt("due_datetime", now.toISOString());
+  check(error, "Failed to count overdue tasks");
+  return count ?? 0;
+}
