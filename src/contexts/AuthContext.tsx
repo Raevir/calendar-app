@@ -1,17 +1,18 @@
-import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { clearSignedUrls } from "../api/images";
 import { SignInScreen } from "../components/layout/SignInScreen";
+import type { Account } from "../module/hub";
 
 interface AuthContextType {
-  session: Session;
+  user: { id: string; email?: string };
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-/** Shows the sign-in screen until there is a session, then the app. */
+/** Standalone: shows the calendar's sign-in screen until there is a session, then the app. */
 export function AuthGate({ children }: { children: ReactNode }) {
   // undefined while the stored session is being read, so the sign-in screen doesn't flash.
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -33,15 +34,21 @@ export function AuthGate({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, signOut }}>
+    <AuthContext.Provider value={{ user: { id: session.user.id, email: session.user.email }, signOut }}>
       {/* Keyed by user, so nothing from one account's session carries over to another's. */}
       <div key={session.user.id} className="contents">{children}</div>
     </AuthContext.Provider>
   );
 }
 
+/** In Rae Hub: the hub has signed in already; signing out signs out of the whole hub. */
+export function HubAccount({ account, children }: { account: Account; children: ReactNode }) {
+  const value = useMemo(() => ({ user: account.user, signOut: account.signOut }), [account]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) throw new Error("useAuth must be used within AuthGate");
+  if (!context) throw new Error("useAuth must be used within AuthGate or HubAccount");
   return context;
 };

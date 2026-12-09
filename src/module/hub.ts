@@ -3,6 +3,7 @@
 // its own, and doesn't need to: TypeScript compares shapes, and the hub type-checks this module
 // against the real contract, so if they drift apart the hub's build fails.
 import type { ComponentType } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** The contract version this module was made for. */
 export const CONTRACT_VERSION = 1;
@@ -32,6 +33,17 @@ export interface ModuleProps {
   host: HostServices;
   /** The part of the hub's address after /m/calendar; "/" for the calendar's start. */
   path: string;
+  /** The account signed in to the hub: the hub signs in, not the calendar. */
+  account: Account;
+}
+
+export interface Account {
+  user: { id: string; email?: string };
+  /** The hub's Supabase client, used instead of the calendar's own (src/lib/supabase.ts). */
+  supabase: SupabaseClient;
+  signOut(): Promise<void>;
+  /** Each request the client sends, for the calendar's activity bar (src/lib/activity.ts). */
+  watchRequests(listener: (request: Promise<unknown>) => void): () => void;
 }
 
 export type ModuleScreen = ComponentType<ModuleProps>;

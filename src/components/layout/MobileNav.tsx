@@ -154,7 +154,7 @@ export function MoreMenu({ onClose, showCategoriesModal, showGenresModal }: {
   showCategoriesModal: () => void;
   showGenresModal: () => void;
 }) {
-  const { session, signOut } = useAuth();
+  const { user, signOut } = useAuth();
 
   return (
     <div className="flex flex-col">
@@ -163,7 +163,7 @@ export function MoreMenu({ onClose, showCategoriesModal, showGenresModal }: {
       <NotificationsButton variant="row" onDone={onClose} />
       <div className="border-t border-white/10 mt-2 pt-2">
         <SheetRow icon={<FaRightFromBracket />} label="Sign out" onClick={signOut} />
-        <p className="px-2 pt-1 text-xs text-gray-500 truncate">Signed in as {session.user.email}</p>
+        <p className="px-2 pt-1 text-xs text-gray-500 truncate">Signed in as {user.email}</p>
       </div>
     </div>
   );

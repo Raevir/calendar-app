@@ -42,7 +42,7 @@ export function Header({
   const { createTask, showUpcoming, setShowUpcoming, isCreating } = useData();
   const toggleShowUpcoming = toggleUpcoming ?? (() => setShowUpcoming(!showUpcoming));
   const showCreating = useShownWhile(isCreating);
-  const { session, signOut } = useAuth();
+  const { user, signOut } = useAuth();
 
   // Keyboard input handler
   useEffect(() => {
@@ -166,7 +166,7 @@ export function Header({
             <Button
               color='info'
               onClick={signOut}
-              title={`Signed in as ${session.user.email}`}
+              title={`Signed in as ${user.email}`}
             >
               <div className='flex items-center gap-2 whitespace-nowrap'>
                 <FaRightFromBracket />
