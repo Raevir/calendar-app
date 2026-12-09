@@ -35,12 +35,12 @@ start-with-Windows on / show its status / turn it off.
 |---|---|---|
 | Web app | `src/` (React, Vite) | The whole interface. Talks to Supabase directly (`src/api/`). |
 | Service worker | `src/sw.ts` | Makes the web app installable and work offline; shows push notifications. |
-| Database and files | `supabase/migrations/` | Postgres tables, Row Level Security (each user sees only their own data), Storage buckets for images and icons. |
-| Server job | `supabase/functions/tick/` | Runs every minute (`pg_cron`): creates recurring tasks, sends reminders as Web Push and to the desktop app. |
+| Backend | In Rae Hub (`supabase/`) | The database, file storage and the server job (recurring tasks, reminders): see the hub's README, "Backend (Supabase)". |
 | Desktop app | `src-tauri/` (Tauri 2, Rust) | A window around the web app, plus autostart, tray and Windows notifications. |
 | Module entry | `src/module/` | What Rae Hub imports: the manifest (`manifest.ts`) and the screen (`index.tsx`). |
 
-Recurrence rules shared by the app and the server job are in `supabase/functions/_shared/`.
+Recurrence rules and notification wording shared with the server job are copies in `src/shared/`
+(the originals are in the hub; see `src/shared/README.md`).
 
 ## Setup from scratch
 
@@ -60,54 +60,12 @@ cd calendar-app
 npm install
 ```
 
-### 2. Supabase project
+### 2. Backend
 
-1. Create a project at [supabase.com](https://supabase.com) (pick a region close to you). In
-   **Data access**: keep **Enable Data API** on, turn **Grant API access to new tables
-   automatically** off (the migrations grant access themselves), keep **Enable RLS on new
-   tables automatically** on.
-2. Link the repo to it and create the database (tables, access rules, storage, server-job
-   functions, schedule):
-   ```
-   npx supabase login
-   npx supabase link --project-ref <project ref>
-   npx supabase db push --remote
-   ```
-   The project ref is the `<ref>` in `https://<ref>.supabase.co`. Run `db push --remote` again
-   whenever a new file appears in `supabase/migrations/`.
-3. Create your account: **Authentication → Users → Add user** (email and password).
-4. Turn off sign-ups: **Authentication → Sign In / Providers → Allow new users to sign up** off.
-   Accounts are only created in the dashboard.
+The Supabase project (database, storage, server job) is set up and changed from **Rae Hub**:
+see the hub's README, "Backend (Supabase)". The calendar only needs its address and keys.
 
-### 3. Server job and notification keys
-
-1. Generate the Web Push keys and the secret the schedule uses to call the job:
-   ```
-   npm run secrets:tick -- --subject mailto:<your email>
-   ```
-   This writes `supabase/.env.functions` (git-ignored). **Keep this file**: new keys mean every
-   device has to turn reminders on again. It also prints the next steps, which are:
-2. Upload the job's secrets:
-   ```
-   npx supabase secrets set --env-file supabase/.env.functions
-   ```
-3. In the dashboard's **SQL Editor**, run the two lines it printed, which store the project
-   address and the job's secret for the schedule:
-   ```sql
-   select vault.create_secret('https://<project ref>.supabase.co', 'project_url');
-   select vault.create_secret('<TICK_SECRET from supabase/.env.functions>', 'tick_secret');
-   ```
-4. Deploy the job (`--use-api` bundles it on Supabase's side, so Docker isn't needed):
-   ```
-   npx supabase functions deploy tick --use-api --no-verify-jwt
-   ```
-5. Check that the schedule calls it, after a minute or two, in the SQL Editor:
-   ```sql
-   select status_code, content, created from net._http_response order by created desc limit 3;
-   ```
-   Expect `200` and something like `{"created":0,"reminded":0,"pushed":0,...}` every minute.
-
-### 4. App settings (`.env`)
+### 3. App settings (`.env`)
 
 Copy `.env.example` to `.env` and fill in:
 
@@ -115,12 +73,12 @@ Copy `.env.example` to `.env` and fill in:
 |---|---|
 | `VITE_SUPABASE_URL` | `https://<project ref>.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | **Project Settings → API**: the *publishable* key (`sb_publishable_…`) or the legacy *anon* key |
-| `VITE_VAPID_PUBLIC_KEY` | printed by `npm run secrets:tick` (also `VAPID_PUBLIC_KEY` in `supabase/.env.functions`) |
+| `VITE_VAPID_PUBLIC_KEY` | the same as Rae Hub's (`VAPID_PUBLIC_KEY` in the hub's `supabase/.env.functions`) |
 
 Everything starting with `VITE_` is built into the app and visible to anyone who loads it. These
 three are public by design; **never** put the secret / service_role key or a password here.
 
-### 5. Run it locally
+### 4. Run it locally
 
 ```
 npm run dev
@@ -129,13 +87,13 @@ npm run dev
 Open http://localhost:1420 and sign in. On the first sign-in the app creates default categories
 and activities.
 
-### 6. Hosting
+### 5. Hosting
 
 The calendar isn't hosted on its own any more: it's deployed as part of Rae Hub (Cloudflare),
 see the hub's README, "Hosting (Cloudflare)". Supabase's Site URL and Redirect URLs point at the
 hub's address.
 
-### 7. Phone and browser reminders
+### 6. Phone and browser reminders
 
 Reminders reach phones and browsers through **Rae Hub**, which is the installed app and has the
 service worker (see the hub's README, "Home Screen app"):
@@ -149,11 +107,11 @@ service worker (see the hub's README, "Home Screen app"):
 To test, create a task due in about 50 minutes; "🟠 …" with "Due in 50 min · today …" arrives
 within a minute.
 
-Notifications are worded alike everywhere (`supabase/functions/_shared/notificationText.ts`): a
+Notifications are worded alike everywhere (`src/shared/notificationText.ts`, from the hub): a
 coloured dot for how urgent the task is (🟡 later, 🟠 within the hour, 🔴 now, ⚫ overdue), 🔁 for
 a new occurrence of a recurring task and 📋 for the desktop app's start-up summary.
 
-### 8. Windows desktop app
+### 7. Windows desktop app
 
 ```
 npm run tauri build
@@ -169,7 +127,7 @@ while it runs. A reminder sent while the app isn't running isn't shown later.
 
 For development: `npm run tauri dev`.
 
-### 9. Data from the old desktop app
+### 8. Data from the old desktop app
 
 If you used the desktop app before it moved to Supabase, import its local data once: see
 [docs/supabase-migration.md](docs/supabase-migration.md).
@@ -179,8 +137,7 @@ If you used the desktop app before it moved to Supabase, import its local data o
 | Change | What to do |
 |---|---|
 | App code (`src/`) | Push, then update the submodule in Rae Hub (`git submodule update --remote modules/calendar`, commit); the hub's deploy carries it. Installed apps update on their next start. |
-| New migration (`supabase/migrations/`) | `npx supabase db push --remote` |
-| Server job (`supabase/functions/`) | `npx supabase functions deploy tick --use-api --no-verify-jwt` |
+| Database or server job | In Rae Hub: see its README, "Backend (Supabase)" |
 | Desktop shell (`src-tauri/`) | `npm run tauri build` and reinstall |
 
 ## Scripts
@@ -191,7 +148,6 @@ If you used the desktop app before it moved to Supabase, import its local data o
 | `npm run build` | Type check and production build into `dist/` |
 | `npm test` | Unit tests (Vitest): recurrence rules, timezones, search, notification texts |
 | `npm run tauri dev` / `npm run tauri build` | Desktop app: development / installer |
-| `npm run secrets:tick` | Generate the server job's secrets (once) |
 | `npm run import:sqlite` | One-time import from the old desktop app |
 
 ## Troubleshooting
@@ -199,7 +155,7 @@ If you used the desktop app before it moved to Supabase, import its local data o
 - **"Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY"** in the browser console: the build
   didn't have the variables. Locally, check `.env`; for the deployed app, check Rae Hub's
   Cloudflare *build* variables and start a new build.
-- **No reminders arrive**: run the `net._http_response` query from step 3.5. `403` means the
+- **No reminders arrive**: run the `net._http_response` query from Rae Hub's README ("Backend (Supabase)", step 8). `403` means the
   Vault `tick_secret` and `TICK_SECRET` differ; `404` means the job isn't deployed; `500` shows
   the error in `content`. If it is `200` but `pushed` stays 0, no device has turned reminders
   on. Function logs: **Edge Functions → tick → Logs**.

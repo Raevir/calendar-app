@@ -1,5 +1,6 @@
 // Recurrence helpers for the app: the rules shared with the server job
-// (supabase/functions/_shared/recurrenceRules.ts), applied in the browser's local time.
+// (src/shared/recurrenceRules.ts, a copy of Rae Hub's supabase/functions/_shared/recurrenceRules.ts),
+// applied in the browser's local time.
 import { Task } from "../types/taskTypes";
 import { parseUtc, toApi } from "./time";
 import {
@@ -9,7 +10,7 @@ import {
   latestStartedOccurrence,
   nextOccurrenceOf,
   parseRecurrence,
-} from "../../supabase/functions/_shared/recurrenceRules";
+} from "../shared/recurrenceRules";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

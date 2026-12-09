@@ -17,7 +17,7 @@ async function nativeNotifier(): Promise<Notify | null> {
  * - on start, a summary of overdue tasks and tasks due within a week;
  * - while running (also hidden in the tray), the server's reminders and "task created"
  *   messages, received on the user's private Realtime channel (see broadcastToDesktop in
- *   supabase/functions/tick/index.ts).
+ *   Rae Hub's supabase/functions/tick/index.ts).
  * Renders nothing; mounted only in the desktop app.
  */
 export function DesktopNotifications() {

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 // Service worker of the installed web app (built by vite-plugin-pwa, see vite.config.ts):
 // - keeps the app's files cached, so it opens without a connection;
-// - shows the push notifications sent by the server job (supabase/functions/tick), also while
+// - shows the push notifications sent by the server job (Rae Hub's supabase/functions/tick), also while
 //   the app is closed or the phone is locked;
 // - opens the app when a notification is tapped.
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching";
@@ -61,7 +61,7 @@ registerRoute(
   ({ request, url }) => cachedImage(request, url).catch(() => fetch(request)),
 );
 
-/** What the server sends (see sendPush in supabase/functions/tick/index.ts). */
+/** What the server sends (see sendPush in Rae Hub's supabase/functions/tick/index.ts). */
 interface PushPayload {
   title: string;
   body?: string;

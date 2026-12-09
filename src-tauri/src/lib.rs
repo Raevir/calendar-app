@@ -4,7 +4,7 @@
 //! - keep running in the tray when the window is closed;
 //! - show native notifications (the web app sends them through the notification plugin).
 //!
-//! Recurring tasks and reminders are worked out on the server (supabase/functions/tick); the
+//! Recurring tasks and reminders are worked out on the server (Rae Hub's supabase/functions/tick); the
 //! app shows the reminders it receives while running (src/components/features/DesktopNotifications.tsx).
 
 mod logging;

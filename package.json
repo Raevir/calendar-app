@@ -15,8 +15,7 @@
     "tauri": "tauri",
     "import:sqlite": "node --env-file=.env scripts/import-sqlite.mjs",
     "images:shrink": "node --env-file=.env scripts/shrink-images.mjs",
-    "test": "vitest run",
-    "secrets:tick": "node scripts/create-tick-secrets.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -1,5 +1,5 @@
 // The summary the desktop app shows when it starts, worded like the server's notifications
-// (supabase/functions/_shared/notificationText.ts):
+// (src/shared/notificationText.ts, a copy of Rae Hub's supabase/functions/_shared/notificationText.ts):
 //
 //   📋 3 tasks need attention
 //   ⚫ Submit report · overdue 2 h
@@ -8,7 +8,7 @@
 //
 // It lists open tasks that are overdue or due within the next 7 calendar days (local time).
 import { Task } from "../types/taskTypes";
-import { countTasks, listBody, listLine, SUMMARY } from "../../supabase/functions/_shared/notificationText";
+import { countTasks, listBody, listLine, SUMMARY } from "../shared/notificationText";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Due within this many calendar days counts. */

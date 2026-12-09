@@ -1,5 +1,5 @@
 // Web Push for this device: asks for permission, subscribes, and stores the subscription in
-// `push_subscriptions`, where the server job (supabase/functions/tick) sends reminders to.
+// `push_subscriptions`, where the server job (Rae Hub's supabase/functions/tick) sends reminders to.
 //
 // On iPhone and iPad, web apps can receive notifications only when installed (Safari → Share →
 // Add to Home Screen) and opened from the Home Screen, on iOS 16.4 or later.
