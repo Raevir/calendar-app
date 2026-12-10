@@ -34,7 +34,7 @@ start-with-Windows on / show its status / turn it off.
 | Part | Where | What it does |
 |---|---|---|
 | Web app | `src/` (React, Vite) | The whole interface. Talks to Supabase directly (`src/api/`). |
-| Service worker | `src/sw.ts` | Makes the web app installable and work offline; shows push notifications. |
+| Service worker | `src/sw.ts` | When it runs on its own: makes it installable and work offline, shows push notifications. Inside Rae Hub the hub's service worker does this. |
 | Backend | In Rae Hub (`supabase/`) | The database, file storage and the server job (recurring tasks, reminders): see the hub's README, "Backend (Supabase)". |
 | Desktop app | `src-tauri/` (Tauri 2, Rust) | A window around the web app, plus autostart, tray and Windows notifications. |
 | Module entry | `src/module/` | What Rae Hub imports: the manifest (`manifest.ts`) and the screen (`index.tsx`). |
@@ -87,6 +87,14 @@ npm run dev
 Open http://localhost:1420 and sign in. On the first sign-in the app creates default categories
 and activities.
 
+**Inside Rae Hub** (as it's deployed): run `npm run dev` in the hub's folder instead, open
+http://localhost:1430 and choose **Calendar** (`/m/calendar`). There it uses the hub's sign-in,
+toasts and navigation instead of its own (`src/module/`).
+
+**Working on it from the hub's `modules/calendar`**: git leaves a submodule on a commit, not a
+branch, so `git switch main` there first; commit and push here, then commit the updated submodule
+in the hub (see "Making changes").
+
 ### 5. Hosting
 
 The calendar isn't hosted on its own any more: it's deployed as part of Rae Hub (Cloudflare),
@@ -112,6 +120,9 @@ coloured dot for how urgent the task is (🟡 later, 🟠 within the hour, 🔴 
 a new occurrence of a recurring task and 📋 for the desktop app's start-up summary.
 
 ### 7. Windows desktop app
+
+Rae Hub has a desktop app of its own for all its modules (its `src-tauri/`, made from this one, not
+built yet). Until it replaces this one, this is the calendar's desktop app:
 
 ```
 npm run tauri build
