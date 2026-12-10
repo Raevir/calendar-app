@@ -31,7 +31,7 @@ Images uploaded since the image changes are already small and have a blurred pre
   128 px, WebP with transparency; SVG and ICO stay as they are; update `task_genres.icon`.
 - [x] `--dry-run`: convert and report (files, size before and after, problems) without writing
   anything to Supabase. Run it first.
-- [x] Skip files that are already small enough, so the script can be run again safely. One failing
+- [x] Skip files that are already small enough, so the pscript can be run again safely. One failing
   file is reported and the rest carry on.
 - [x] Delete old files and files no task uses any more (`--delete-unused`) at once.
 

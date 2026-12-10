@@ -138,11 +138,6 @@ while it runs. A reminder sent while the app isn't running isn't shown later.
 
 For development: `npm run tauri dev`.
 
-### 8. Data from the old desktop app
-
-If you used the desktop app before it moved to Supabase, import its local data once: see
-[docs/supabase-migration.md](docs/supabase-migration.md).
-
 ## Making changes
 
 | Change | What to do |
