@@ -65,3 +65,7 @@ Proposals that keep its feel (silver, lavender and violet, anime-style eyes):
 - [ ] Pick a direction and write a prompt for an image generator (proportions, a simplified small-size version, large size).
 - [ ] Generate every size the PWA (`public/pwa-192.png`, `pwa-512.png`, `apple-touch-icon.png`, maskable variant) and the Tauri app (`src-tauri/icons/`, e.g. with `npx tauri icon`) need.
 - [ ] Re-add the Home Screen bookmark on the iPhone, so iOS picks up the new icon.
+
+## 3. Reuse filter dropdowns in task creation
+
+- [ ] Calendar: use the same dropdown components and options from Filters in task creation.
