@@ -7,7 +7,7 @@ import { toApi } from "../../lib/time";
 import { describeError } from "../../api/errors";
 import { isTouch } from "../../lib/useIsPhone";
 import { useResumeCount } from "../../lib/resume";
-import { track } from "../../lib/activity";
+import { track } from "@reavir/ui";
 import { thumbHashUrl } from "../../lib/thumbhash";
 import { useNearViewport } from "../../lib/useNearViewport";
 import { Task } from "../../types/taskTypes";

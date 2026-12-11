@@ -3,7 +3,7 @@ import { isTauri } from "./lib/platform";
 import { DesktopNotifications } from "./components/features/DesktopNotifications";
 import { Header } from "./components/layout/Header";
 import { MobileNav } from "./components/layout/MobileNav";
-import { ActivityBar } from "./components/layout/ActivityBar";
+import { ActivityBar } from "@reavir/ui";
 import TaskDisplay from "./components/layout/TaskDisplay";
 import { CategoriesModal } from "./components/layout/CategoriesModal";
 import { GenresModal } from "./components/layout/GenresModal";
@@ -113,7 +113,9 @@ function App() {
     <div className={hub ? 'flex-1' : 'min-h-screen'}>
       {isTauri() && <DesktopNotifications notify={hub?.host.notify} />}
 
-      <ActivityBar />
+      {/* On its own: the loading line along the top (below the status bar on phones). In Rae Hub, the
+          hub draws it for every module. */}
+      {!hub && <ActivityBar className="inset-x-0 top-0 max-sm:top-(--cal-safe-top)" />}
 
       {/* The same on its own and in Rae Hub: the pull-down header on desktop, the bottom bar on
           phones (each hides itself at the other size). In Rae Hub the header sits below the hub's

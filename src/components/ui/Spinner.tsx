@@ -1,5 +1,5 @@
 import { FaSpinner } from "react-icons/fa6";
-import { useShownWhile } from "../../lib/activity";
+import { useShownWhile } from "@reavir/ui";
 import { useData } from "../../contexts/DataContext";
 
 /** A small turning spinner, e.g. inside a button that is saving. */

@@ -15,7 +15,7 @@ import { useState, useEffect } from "react";
 import { useData } from "../../contexts/DataContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { Spinner } from "../ui/Spinner";
-import { useShownWhile } from "../../lib/activity";
+import { useShownWhile } from "@reavir/ui";
 
 interface HeaderProps {
   showGenresModal: () => void;

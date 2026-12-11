@@ -20,7 +20,7 @@ import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { GlassBackground } from "../ui/GlassBackground";
 import { Button } from "../ui/Button";
 import { iconUrl } from "../../api/images";
-import { useShownWhile } from "../../lib/activity";
+import { useShownWhile } from "@reavir/ui";
 import { Spinner } from "../ui/Spinner";
 
 export interface TaskCardActions {

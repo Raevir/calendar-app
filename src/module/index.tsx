@@ -13,7 +13,6 @@ import App from "../App";
 import { DataProvider } from "../contexts/DataContext";
 import { HubAccount } from "../contexts/AuthContext";
 import { connectToHub } from "../lib/supabase";
-import { track } from "../lib/activity";
 import { onResume, retryBrokenImages } from "../lib/resume";
 import { HubContext } from "./HubContext";
 import { HubToasts } from "./HubToasts";
@@ -25,10 +24,6 @@ import "../module.css";
 export default function CalendarModule({ host, path, account }: ModuleProps) {
   // The hub's client and account, before anything below asks for data.
   connectToHub(account);
-
-  // The activity bar counts the calendar's requests through the hub's client too. (A failed request
-  // is the caller's to handle; here it only stops being counted.)
-  useEffect(() => account.watchRequests(request => { track(request).catch(() => {}); }), [account]);
 
   // Images cut off when the app was put away are never asked for again by the browser.
   useEffect(() => onResume(retryBrokenImages), []);

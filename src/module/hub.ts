@@ -53,7 +53,7 @@ export interface Account {
   /** The hub's Supabase client, used instead of the calendar's own (src/lib/supabase.ts). */
   supabase: SupabaseClient;
   signOut(): Promise<void>;
-  /** Each request the client sends, for the calendar's activity bar (src/lib/activity.ts). */
+  /** Each request the client sends (the hub counts them for its activity bar itself). */
   watchRequests(listener: (request: Promise<unknown>) => void): () => void;
 }
 

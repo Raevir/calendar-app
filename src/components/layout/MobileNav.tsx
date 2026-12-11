@@ -19,7 +19,7 @@ import { FilterBar } from "../features/FilterBar";
 import { NotificationsButton } from "../features/NotificationsButton";
 import { BottomSheet } from "@reavir/ui";
 import { Spinner } from "../ui/Spinner";
-import { useShownWhile } from "../../lib/activity";
+import { useShownWhile } from "@reavir/ui";
 
 interface MobileNavProps {
   taskDisplayMode: 'grid' | 'calendar';
