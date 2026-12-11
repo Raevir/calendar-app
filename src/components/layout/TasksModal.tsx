@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { FaXmark } from "react-icons/fa6";
 import { Task } from "../../types/taskTypes";
 import { TasksGrid } from "./TasksGrid";
-import { useScrollLock } from "../../lib/scrollLock";
+import { useScrollLock } from "@reavir/ui";
 
 interface TasksModalProps {
   selectedDay: Date;

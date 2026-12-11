@@ -17,7 +17,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { FilterState } from "../../types/filterTypes";
 import { FilterBar } from "../features/FilterBar";
 import { NotificationsButton } from "../features/NotificationsButton";
-import { BottomSheet } from "./BottomSheet";
+import { BottomSheet } from "@reavir/ui";
 import { Spinner } from "../ui/Spinner";
 import { useShownWhile } from "../../lib/activity";
 

@@ -6,13 +6,12 @@ import { Button } from "../ui/Button";
 import { DEFAULT_COLOR_GRADIENT } from "../../lib/colors";
 import { useToast } from "../../contexts/ToastContext";
 import {
-  FaPencil,
   FaPlus,
   FaXmark,
   FaTrash
 } from "react-icons/fa6";
 import { TaskCategory } from "../../types/taskTypes";
-import { useScrollLock } from "../../lib/scrollLock";
+import { EditButton, useScrollLock } from "@reavir/ui";
 
 interface CategoriesModalProps {
   hideModal: () => void;
@@ -251,13 +250,7 @@ export function CategoriesModal({
                   </div>
                   {/* Action buttons */}
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                    <button
-                      onClick={() => startEditing(category)}
-                      className="text-gray-400 hover:text-blue-500 p-1"
-                      title="Edit category"
-                    >
-                      <FaPencil className="w-3.5 h-3.5" />
-                    </button>
+                    <EditButton onClick={() => startEditing(category)} label="Edit category" />
                     <button
                       onClick={() => handleDeleteCategory(category.id)}
                       className="text-gray-400 hover:text-red-500 p-1"

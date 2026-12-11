@@ -12,11 +12,10 @@ import {
   FaXmark,
   FaTrash,
   FaPalette,
-  FaCirclePlus,
-  FaPencil
+  FaCirclePlus
 } from "react-icons/fa6";
 import { TaskGenre } from "../../types/taskTypes";
-import { useScrollLock } from "../../lib/scrollLock";
+import { EditButton, useScrollLock } from "@reavir/ui";
 
 interface GenresModalProps {
   hideModal: () => void;
@@ -412,13 +411,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                   
                   {/* Action buttons */}
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                    <button
-                      onClick={() => startEditing(genre)}
-                      className="text-gray-400 hover:text-blue-500 p-1"
-                      title="Edit genre"
-                    >
-                      <FaPencil className="w-3.5 h-3.5" />
-                    </button>
+                    <EditButton onClick={() => startEditing(genre)} label="Edit genre" />
                     <button
                       onClick={() => handleDeleteGenre(genre.id)}
                       className="text-gray-400 hover:text-red-500 p-1"

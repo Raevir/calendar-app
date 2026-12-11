@@ -1,6 +1,8 @@
 /* The standalone app's page-wide styles (imported by main.tsx). The calendar's own styles are in
    module.css, which the hub uses too; this file adds what only a whole page sets. */
 @import "tailwindcss";
+/* The components shared with the hub's other modules (@reavir/ui, in the hub's packages/). */
+@source "../../../packages/ui/src";
 @import "./module.css";
 
 /* Phones: the app runs full screen from the Home Screen, under the status bar and above the home

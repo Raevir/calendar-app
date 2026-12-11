@@ -2,7 +2,9 @@
 
 > **Part of [Rae Hub](https://gitlab.com/Reavir/rae-hub).** The calendar is deployed and installed
 > as a module of the hub (its `modules/calendar` submodule); it's no longer hosted on its own. On
-> its own it runs only locally (`npm run dev`), for testing it in isolation.
+> its own it runs only locally (`npm run dev`), for testing it in isolation, and only from the hub's
+> folder (`modules/calendar`): it uses components shared with the hub's other modules
+> (`@reavir/ui`, the hub's `packages/ui`), which a separate clone of this repository doesn't have.
 
 A task calendar for work, hobbies and everyday things. Tasks have categories, activities (genres),
 due dates, recurring schedules and background images, and can be shown as a grid or a monthly
@@ -79,6 +81,9 @@ Everything starting with `VITE_` is built into the app and visible to anyone who
 three are public by design; **never** put the secret / service_role key or a password here.
 
 ### 4. Run it locally
+
+From the hub's folder, with this repository in `modules/calendar` (a submodule): `npm install` in the
+hub (it links the shared `@reavir/ui`), then here:
 
 ```
 npm run dev

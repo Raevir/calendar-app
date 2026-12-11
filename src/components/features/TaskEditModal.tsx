@@ -10,7 +10,7 @@ import { Button } from "../ui/Button";
 import DurationInput from "../input/DurationInput";
 import { DateTimeField } from "../input/DateTimeField";
 import { iconUrl } from "../../api/images";
-import { useScrollLock } from "../../lib/scrollLock";
+import { useScrollLock } from "@reavir/ui";
 
 /** What the form saves; dates are UTC ISO strings, null when unchanged. */
 export interface TaskEditValues {
