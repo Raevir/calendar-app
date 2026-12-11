@@ -46,8 +46,8 @@ Recurrence rules and notification wording shared with the server job are copies 
 
 ## Setup from scratch
 
-Everything below uses free tiers: Supabase and GitLab (or GitHub). Commands are run
-in the project folder.
+Everything below uses free tiers: Supabase and GitLab (or GitHub). Commands are run in this
+folder, `modules/calendar` inside Rae Hub, unless they say otherwise.
 
 ### 1. Prerequisites
 
@@ -56,10 +56,15 @@ in the project folder.
   [Tauri prerequisites for Windows](https://v2.tauri.app/start/prerequisites/#windows)
   (Microsoft C++ Build Tools and WebView2).
 
+The calendar is set up as part of Rae Hub, not on its own (it uses the hub's shared packages):
+
 ```
-git clone <repository url>
-cd calendar-app
-npm install
+git clone https://gitlab.com/Reavir/rae-hub.git
+cd rae-hub
+git submodule update --init       # the modules, this one in modules/calendar
+npm install                       # the hub's and every module's packages
+cd modules/calendar
+git switch main                   # submodules check out without a branch
 ```
 
 ### 2. Backend
@@ -82,8 +87,7 @@ three are public by design; **never** put the secret / service_role key or a pas
 
 ### 4. Run it locally
 
-From the hub's folder, with this repository in `modules/calendar` (a submodule): `npm install` in the
-hub (it links the shared `@reavir/ui`), then here:
+On its own, for testing it in isolation (here, in `modules/calendar`):
 
 ```
 npm run dev
