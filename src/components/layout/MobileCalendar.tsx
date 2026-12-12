@@ -147,7 +147,7 @@ export function MobileCalendar({
         </div>
 
         {dayTasks.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-500">Nothing due. Tap + to add a task on this day.</p>
+          <p className="py-8 text-center text-sm text-gray-500">Nothing due.</p>
         ) : (
           <div className="-mx-3">
             <TasksGrid key={`${listKey}-${dateKey(day)}`} tasks={dayTasks} readOnly={readOnly} />

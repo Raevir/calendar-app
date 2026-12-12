@@ -38,7 +38,6 @@ export function DateTimeField({ value, onChange, className = '', ...rest }: Date
           type="text"
           inputMode="numeric"
           spellCheck={false}
-          placeholder="YYYY-MM-DD HH:mm"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => {
@@ -72,7 +71,7 @@ export function DateTimeField({ value, onChange, className = '', ...rest }: Date
           }}
         />
       </div>
-      {invalid && <span className="text-xs text-red-300">Use the format YYYY-MM-DD HH:mm, e.g. 2026-12-03 18:30</span>}
+      {invalid && <span className="text-xs text-red-300">Not a date</span>}
     </div>
   );
 }

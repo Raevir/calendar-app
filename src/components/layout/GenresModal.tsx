@@ -265,7 +265,6 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                         type="text"
                         value={color}
                         onChange={(e) => updateColor(index, e.target.value)}
-                        placeholder="#RRGGBB or oklch() or rgb()"
                         className="flex-1 bg-gray-700 text-white text-xs px-2 py-1.5 rounded-md border border-gray-600 focus:outline-none focus:border-blue-500 font-mono"
                       />
                       {formColors.length > 1 && (

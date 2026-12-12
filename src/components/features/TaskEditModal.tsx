@@ -201,7 +201,7 @@ export function TaskEditModal({
               <img src={iconUrl(genre.icon)} alt="" className="w-8 h-8 border-2 border-black rounded object-contain" />
             )}
             <h2 className="flex-1 text-lg font-bold">{isNew ? "New task" : "Edit task"}</h2>
-            <button type="button" onClick={onCancel} title="Close (Esc)"
+            <button type="button" onClick={onCancel} title="Close"
               // Phones close it with Cancel below, or a tap outside.
               className="w-7 h-7 max-sm:hidden flex items-center justify-center rounded hover:bg-white/10 cursor-pointer">
               <FaXmark />
@@ -212,12 +212,12 @@ export function TaskEditModal({
           <div className="flex flex-col gap-4 px-5 py-4 overflow-y-auto">
             <Field label="Title">
               <input ref={titleRef} className={inputClass} value={title}
-                onChange={(e) => setTitle(e.target.value)} placeholder="What needs doing?" />
+                onChange={(e) => setTitle(e.target.value)} />
             </Field>
 
             <Field label="Description">
               <textarea className={twMerge(inputClass, 'resize-none')} rows={3} value={description}
-                onChange={(e) => setDescription(e.target.value)} placeholder="Optional details" />
+                onChange={(e) => setDescription(e.target.value)} />
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
@@ -275,7 +275,7 @@ export function TaskEditModal({
                   </div>
 
                   <Field
-                    label="Starting (YYYY-MM-DD HH:mm)"
+                    label="Starting"
                     hint={repeatError
                       ? <span className="text-red-300">{repeatError}</span>
                       : previewNext && <>Next copy: <span className="text-sky-200">{previewNext.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}</span></>}
@@ -314,7 +314,7 @@ export function TaskEditModal({
             </Button>
             <Button type="submit" disabled={!canSave} color="primary" size="sm"
               className="rounded-md max-sm:flex-1 max-sm:h-11 max-sm:text-base"
-              title={`${isNew ? 'Create' : 'Save'} (Ctrl+Enter)`}>
+              title={isNew ? 'Create' : 'Save'}>
               {isNew ? (isSaving ? 'Creating…' : 'Create') : (isSaving ? 'Saving…' : 'Save')}
             </Button>
           </div>

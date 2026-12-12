@@ -7,15 +7,14 @@ import {
   FaGamepad,
   FaTable,
   FaCalendarDays,
-  FaChevronDown,
   FaRightFromBracket,
 } from "react-icons/fa6";
 import { TbCalendarRepeat } from "react-icons/tb";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useData } from "../../contexts/DataContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { Spinner } from "../ui/Spinner";
-import { useShownWhile } from "@reavir/ui";
+import { PullDownPanel, useShownWhile } from "@reavir/ui";
 
 interface HeaderProps {
   showGenresModal: () => void;
@@ -44,49 +43,8 @@ export function Header({
   const showCreating = useShownWhile(isCreating);
   const { user, signOut } = useAuth();
 
-  // Keyboard input handler
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F2') {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsHeaderExpanded(!isHeaderExpanded)
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown, true);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown, true);
-    };
-  }, [isHeaderExpanded]);
-
   return (
-    <header className="max-sm:hidden fixed top-(--cal-frame-top) left-(--cal-frame-left) right-0 z-100 flex flex-col bg-black/50 backdrop-blur-sm border-b border-gray-800">
-      {/* Chevron Button */}
-      <div className="relative h-8 flex justify-center">
-        <button
-          onClick={() => {setIsHeaderExpanded(!isHeaderExpanded)}}
-          className="absolute -bottom-4 group bg-gray-900/90 backdrop-blur-sm border border-gray-700 rounded-full p-2 hover:border-gray-500 transition-all duration-300 hover:scale-110 z-10"
-        >
-          <FaChevronDown 
-            className={`
-              w-4 h-4 text-gray-400 group-hover:text-white
-              transition-all duration-500 ease-in-out
-              ${isHeaderExpanded ? 'rotate-180' : 'rotate-0'}
-            `}
-          />
-        </button>
-      </div>
-
-      {/* Expandable */}
-      <div
-        className={`
-          overflow-hidden transition-all duration-500 ease-in-out
-          ${isHeaderExpanded ? 'max-h-[85dvh] overflow-y-auto opacity-100' : 'max-h-0 opacity-0'}
-        `}
-      >
-        <div className="px-6 py-4">
+    <PullDownPanel open={isHeaderExpanded} onOpenChange={setIsHeaderExpanded} className="top-(--cal-frame-top) left-(--cal-frame-left)" label="Controls and filters">
           {/* Upper Bar */}
           <div className="flex flex-wrap gap-2 sm:gap-3 justify-end items-center mt-2 mb-3">
             <Button
@@ -112,7 +70,6 @@ export function Header({
                 setIsHeaderExpanded(false);
               }}
               className="mr-auto"
-              title="Show the tasks that recurring tasks will create next"
             >
               <div className='flex items-center gap-2'>
                 <TbCalendarRepeat />
@@ -177,8 +134,6 @@ export function Header({
           
           {/* Lower Bar */}
           <FilterBar />
-        </div>
-      </div>
-    </header>
+    </PullDownPanel>
   );
 }

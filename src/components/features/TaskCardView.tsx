@@ -226,7 +226,6 @@ export function TaskCardView({ task, now, imageUrl = null, placeholderUrl = null
             {recurrenceText && (
               <div
                 className={`flex items-center gap-1.5 text-xs text-sky-200 w-fit ${hasImage ? 'bg-black/60 rounded px-2 py-1' : ''}`}
-                title="Repeats: a new copy is created on this schedule"
               >
                 <TbCalendarRepeat className="w-4 h-4 shrink-0" />
                 <span>
@@ -250,7 +249,7 @@ export function TaskCardView({ task, now, imageUrl = null, placeholderUrl = null
               {missing.length > 0 && actions && (
                 <button
                   onClick={actions.onEdit}
-                  title={`Missing ${missing.join(' and ')}. Click to edit.`}
+                  title={`Missing ${missing.join(' and ')}`}
                   className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-md border border-amber-400/70 bg-amber-500/20 text-amber-200 cursor-pointer hover:bg-amber-500/30"
                 >
                   <FaCircleExclamation className="w-3 h-3" /> Needs info

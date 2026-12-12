@@ -1,7 +1,8 @@
 import { useData } from "../../contexts/DataContext";
 import { FilterState } from "../../types/filterTypes";
 import { Button } from "../ui/Button";
-import CustomSelect, { SelectOption } from "../input/CustomSelect";
+import { CustomSelect, type SelectOption } from "@reavir/ui";
+import { iconUrl } from "../../api/images";
 import { ListRefreshing } from "../ui/Spinner";
 
 export function FilterBar() {
@@ -32,7 +33,7 @@ export function FilterBar() {
     gen => ({
       key: gen.id,
       name: gen.name,
-      icon: gen.icon
+      icon: gen.icon ? iconUrl(gen.icon) : undefined
     })
   );
 
@@ -75,7 +76,7 @@ export function FilterBar() {
           value={filters.category_ids}
           onChange={(val) => updateField("category_ids", val)}
           options={categoriesOptions}
-          placeholder="Select categories"
+          placeholder="Categories"
           className="col-span-2"
           multiple
         />
@@ -84,7 +85,7 @@ export function FilterBar() {
           value={filters.completed}
           onChange={(val) => updateField("completed", val)}
           options={statusOptions}
-          placeholder="Select status"
+          placeholder="Status"
           className="col-span-1"
         />
 
@@ -92,7 +93,7 @@ export function FilterBar() {
           value={filters.recurring}
           onChange={(val) => updateField("recurring", val)}
           options={recurringOptions}
-          placeholder="Select recurring"
+          placeholder="Recurring"
           className="col-span-1"
         />
 
@@ -100,7 +101,7 @@ export function FilterBar() {
           value={filters.genre_ids}
           onChange={(val) => updateField("genre_ids", val)}
           options={genresOptions}
-          placeholder="Select genres"
+          placeholder="Genres"
           className="col-span-2"
           multiple
         />
@@ -108,7 +109,7 @@ export function FilterBar() {
         <input
           value={filters.keyword}
           onChange={(e) => updateField("keyword", e.target.value)}
-          placeholder="Type keywords"
+          placeholder="Keywords"
           className="w-full col-span-2 h-12 text-gray-100 bg-gray-800 py-2 px-3 text-left border border-gray-600 focus-outline-none focus:ring-2 focus:ring-amber-500 sm-text-sm rounded-lg"
         />
       </div>

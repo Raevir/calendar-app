@@ -379,9 +379,8 @@ const handleImageClick = () => {
               </div>
             </div>
 
-            {/* How to use it, and the numbers */}
+            {/* The numbers */}
             <div className="flex flex-col gap-1 px-5 py-3 border-t border-white/10 text-xs text-gray-400">
-              <span>Point to place the crop box, then click or tap to crop.</span>
               <span className="text-gray-500">
                 Image {originalImageSize.width} × {originalImageSize.height} px · box at {overlayBoxPosition.x.toFixed(0)}, {overlayBoxPosition.y.toFixed(0)}
               </span>
@@ -445,7 +444,6 @@ const handleImageClick = () => {
                               backgroundPosition: 'center'
                             }}
                             onClick={() => setSavedCroppedImage(img)}
-                            title="Click to use this crop"
                           />
                         ))}
                       </div>
