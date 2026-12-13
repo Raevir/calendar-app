@@ -20,7 +20,8 @@ calendar. Data lives in Supabase, so the same tasks are on every device:
 - Create, edit, complete and delete tasks; descriptions, due dates and background images.
 - Recurring tasks: every N days, or on a day of the month. The next occurrence is created
   automatically when its period starts.
-- Reminders 24 h, 12 h, then every hour from 6 h to 1 h before a task is due.
+- Reminders 24 h, 12 h, then every hour from 6 h to 1 h before a task is due. A category can start
+  them later (the Dailies: 6 h); until then its recurring tasks' new copies don't notify either.
 - Categories and activities with colors and icons; filters by category, activity, status,
   recurrence and keywords (`title:`, `description:`, `genre:`, `category:` limit a word to one
   field).

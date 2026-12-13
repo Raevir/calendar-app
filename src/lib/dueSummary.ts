@@ -6,9 +6,10 @@
 //   🟠 Pay rent · in 45 min
 //   🟡 Dentist · tomorrow 10:00
 //
-// It lists open tasks that are overdue or due within the next 7 calendar days (local time).
+// It lists open tasks that are overdue or due within the next 7 calendar days (local time); those of a
+// category that notifies late (the Dailies) only from then on.
 import { Task } from "../types/taskTypes";
-import { countTasks, listBody, listLine, SUMMARY } from "../shared/notificationText";
+import { countTasks, isTooEarly, listBody, listLine, SUMMARY } from "../shared/notificationText";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Due within this many calendar days counts. */
@@ -28,8 +29,8 @@ export function dueSummary(
 ): { title: string; body: string } | null {
   const due = tasks
     .filter(t => t.due_datetime && !t.completed_datetime)
-    .map(t => ({ title: t.title, due: new Date(t.due_datetime!) }))
-    .filter(t => calendarDaysBetween(now, t.due) <= DAYS_AHEAD)
+    .map(t => ({ title: t.title, due: new Date(t.due_datetime!), reminderHours: t.category?.reminder_hours }))
+    .filter(t => calendarDaysBetween(now, t.due) <= DAYS_AHEAD && !isTooEarly(t.due, now, t.reminderHours))
     .sort((a, b) => a.due.getTime() - b.due.getTime());
   if (due.length === 0) return null;
 

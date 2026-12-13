@@ -23,7 +23,7 @@ interface TaskCardProps {
 }
 
 /** How long a card takes to fade out after it is completed. */
-const LEAVE_MS = 300;
+const LEAVE_MS = 200;
 /** On touch screens, how long a card that no longer matches the filter stays before leaving. */
 const TOUCH_LEAVE_DELAY_MS = 2000;
 /** Signed background URLs last a day (api/images.ts); a new one is asked for well before. */
@@ -72,14 +72,14 @@ export function TaskCard({
   const [isImageCropperModalOpen, setIsImageCropperModalOpen] = useState(false);
   // True when the image picker was opened from the card, not from the edit dialog
   const [isQuickImageChange, setIsQuickImageChange] = useState(false);
-  // Set when the task stops matching the filter (e.g. completed); the card leaves when the pointer does
-  const [leaveOnPointerExit, setLeaveOnPointerExit] = useState(false);
+  // Marked done or not done on this card, so it may have stopped matching the filter. (A completed
+  // card brought back with Ctrl+Z hasn't been, and stays.)
+  const [changedHere, setChangedHere] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [isSavingImage, setIsSavingImage] = useState(false);
-  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { categories, genres, setTasks, now, filters, removeFromView, undoComplete } = useData();
+  const { categories, genres, setTasks, now, filters, removeFromView, holdInView, undoComplete, duplicateTask } = useData();
   const { showToast } = useToast();
   const resumeCount = useResumeCount();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -88,12 +88,7 @@ export function TaskCard({
 
   // Take in the list's newer copy, e.g. refetched after a change on another device.
   // An undone completion (from the toast) arrives this way too: the card then stays.
-  useEffect(() => {
-    setTask(initialTask);
-    if (matchesCompletionFilter(initialTask, filters)) setLeaveOnPointerExit(false);
-  }, [initialTask]);
-
-  useEffect(() => () => { if (leaveTimer.current) clearTimeout(leaveTimer.current); }, []);
+  useEffect(() => { setTask(initialTask); }, [initialTask]);
 
   const updateLocalTask = (updated: Task) => {
     setTask(updated);
@@ -139,6 +134,12 @@ export function TaskCard({
     setIsEditing(false);
   };
 
+  // The copy opens in the new task form, in place of this one; this task stays as it was saved.
+  const handleDuplicate = (copy: Task) => {
+    duplicateTask(copy, savedCroppedImage);
+    handleCancel();
+  };
+
   const handleComplete = async () => {
     if (isCompleting) return;
     setIsCompleting(true);
@@ -146,7 +147,7 @@ export function TaskCard({
       const newCompletedValue = task.completed_datetime ? null : toApi(new Date());
       const updatedTask = await tasksApi.completeTask(task.id, newCompletedValue);
       updateLocalTask(updatedTask);
-      setLeaveOnPointerExit(!matchesCompletionFilter(updatedTask, filters));
+      setChangedHere(true);
 
       // Undoing shows on the card itself; completing may take the card away, so it can be undone here.
       if (newCompletedValue) {
@@ -162,20 +163,41 @@ export function TaskCard({
     }
   };
 
-  // Fade out, then take the card out of the list (Ctrl+Z brings it back).
-  const handlePointerLeave = () => {
-    if (!leaveOnPointerExit || isLeaving) return;
-    setIsLeaving(true);
-    leaveTimer.current = setTimeout(() => removeFromView(task), LEAVE_MS);
-  };
+  // A card that no longer matches the filter stays while the pointer is on it (or its dialogs are
+  // open), then fades out and is taken out of the list (Ctrl+Z brings it back).
+  const isOutdated = changedHere && !matchesCompletionFilter(task, filters);
+  const mayLeave = isOutdated && !isCompleting && !isEditing && !isImageCropperModalOpen;
 
-  // Touch screens have no pointer to move away, so the card leaves after a moment instead,
-  // leaving time to tap Undo.
+  // Until then, a refetched list (which no longer has it) doesn't take it away.
+  useEffect(() => (isOutdated ? holdInView(task.id) : undefined), [isOutdated, task.id]);
+
   useEffect(() => {
-    if (!leaveOnPointerExit || !isTouch()) return;
-    const timer = setTimeout(handlePointerLeave, TOUCH_LEAVE_DELAY_MS);
+    const card = cardRef.current;
+    if (!mayLeave || !card) return;
+    const leave = () => setIsLeaving(true);
+    // Back to staying, also halfway through the fade, e.g. when the completion is undone.
+    const stay = () => setIsLeaving(false);
+
+    // Touch screens have no pointer to move away, so the card leaves after a moment instead,
+    // leaving time to tap Undo.
+    if (isTouch()) {
+      const timer = setTimeout(leave, TOUCH_LEAVE_DELAY_MS);
+      return () => { clearTimeout(timer); stay(); };
+    }
+    // The pointer may have left already, while the change was being saved.
+    if (!card.matches(':hover')) {
+      leave();
+      return stay;
+    }
+    card.addEventListener('mouseleave', leave);
+    return () => { card.removeEventListener('mouseleave', leave); stay(); };
+  }, [mayLeave]);
+
+  useEffect(() => {
+    if (!isLeaving) return;
+    const timer = setTimeout(() => removeFromView(task), LEAVE_MS);
     return () => clearTimeout(timer);
-  }, [leaveOnPointerExit]);
+  }, [isLeaving]);
 
   // Image picked from the card's image button: saved straight away.
   const saveQuickImage = async (image: string) => {
@@ -240,8 +262,7 @@ export function TaskCard({
   return (
     <div
       ref={cardRef}
-      onMouseLeave={handlePointerLeave}
-      className="transition-all ease-out"
+      className="transition-[opacity,transform] ease-out"
       style={{
         transitionDuration: `${LEAVE_MS}ms`,
         opacity: isLeaving ? 0 : 1,
@@ -277,6 +298,7 @@ export function TaskCard({
             onSave={handleSave}
             onCancel={handleCancel}
             onDelete={handleDelete}
+            onDuplicate={handleDuplicate}
           />
         </PortalModal>
       )}

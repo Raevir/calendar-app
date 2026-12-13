@@ -13,7 +13,7 @@ import { uploadBackground } from "./images";
 const TASK_SELECT = `
   id, title, description, due_datetime, completed_datetime, recurrence_type, recurrence_value,
   background_image, background_thumbhash, created_at,
-  category:task_categories(id, name, color),
+  category:task_categories(id, name, color, reminder_hours),
   genre:task_genres(id, name, icon, colors)
 `;
 
@@ -66,10 +66,38 @@ export function isRecentLocalChange(id: number): boolean {
   return at !== undefined && Date.now() - at < LOCAL_CHANGE_MS;
 }
 
+/** Changes being saved, and how many there have been: a list fetched meanwhile may predate them. */
+const savingChanges = new Set<Promise<unknown>>();
+let changeCount = 0;
+
+/** Sends a change, counted above. */
+async function saveChange<T>(request: PromiseLike<T>): Promise<T> {
+  changeCount++;
+  const saving = Promise.resolve(request);
+  savingChanges.add(saving);
+  try {
+    return await saving;
+  } finally {
+    savingChanges.delete(saving);
+  }
+}
+
 // ---- Queries -------------------------------------------------------------------------------------
 
-/** Tasks matching the filter bar, by due date (no due date last), then newest first. */
+/**
+ * Tasks matching the filter bar, by due date (no due date last), then newest first. Asked for again
+ * if a task was changed here meanwhile, so an old list never undoes the change on screen.
+ */
 export async function getTasks(filters: FilterState): Promise<Task[]> {
+  while (true) {
+    await Promise.allSettled(savingChanges);
+    const changesBefore = changeCount;
+    const tasks = await queryTasks(filters);
+    if (changeCount === changesBefore) return tasks;
+  }
+}
+
+async function queryTasks(filters: FilterState): Promise<Task[]> {
   let query = supabase.from("tasks").select(TASK_SELECT);
 
   if (filters.category_ids?.length) query = query.in("category_id", filters.category_ids);
@@ -128,10 +156,13 @@ export interface NewTask {
   created_at?: string;
   recurrence_type?: "days" | "month" | null;
   recurrence_value?: number | null;
+  /** An image already uploaded (another task's), by path, and its ThumbHash. */
+  background_image?: string;
+  background_thumbhash?: string;
 }
 
 export async function createTask(task: NewTask): Promise<Task> {
-  const { data, error } = await supabase.from("tasks").insert(task).select(TASK_SELECT).single();
+  const { data, error } = await saveChange(supabase.from("tasks").insert(task).select(TASK_SELECT).single());
   check(error, "Failed to create task");
   const created = toTask(data as unknown as TaskRow);
   markLocalChange(created.id);
@@ -184,7 +215,7 @@ export async function updateTask(id: number, changes: TaskChanges): Promise<Task
   if (Object.keys(patch).length === 0) return fetchTask(id);
 
   markLocalChange(id);
-  const { data, error } = await supabase.from("tasks").update(patch).eq("id", id).select(TASK_SELECT).single();
+  const { data, error } = await saveChange(supabase.from("tasks").update(patch).eq("id", id).select(TASK_SELECT).single());
   check(error, "Failed to update task");
   return toTask(data as unknown as TaskRow);
 }
@@ -192,19 +223,19 @@ export async function updateTask(id: number, changes: TaskChanges): Promise<Task
 /** Marks a task done at `completedAt` (ISO UTC), or not done with null. */
 export async function completeTask(id: number, completedAt: string | null): Promise<Task> {
   markLocalChange(id);
-  const { data, error } = await supabase
+  const { data, error } = await saveChange(supabase
     .from("tasks")
     .update({ completed_datetime: completedAt })
     .eq("id", id)
     .select(TASK_SELECT)
-    .single();
+    .single());
   check(error, "Failed to update task");
   return toTask(data as unknown as TaskRow);
 }
 
 export async function deleteTask(id: number): Promise<void> {
   markLocalChange(id);
-  const { error } = await supabase.from("tasks").delete().eq("id", id);
+  const { error } = await saveChange(supabase.from("tasks").delete().eq("id", id));
   check(error, "Failed to delete task");
 }
 

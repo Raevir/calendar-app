@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useRef, useEffect, ReactNode } from "react";
 import { Task, TaskCategory, TaskGenre } from "../types/taskTypes";
-import { DataContextType, FilterState } from "../types/filterTypes";
+import { DataContextType, FilterState, NewTaskDraft } from "../types/filterTypes";
 import { useToast } from "./ToastContext";
 import { toApi } from "../lib/time";
 import { isTauri } from "../lib/platform";
@@ -51,7 +51,7 @@ export const DataProvider = ({
   const [listFetches, setListFetches] = useState(0);
   const [isCreating, setIsCreating] = useState(false);
   // The task in the new task form, not saved yet; null when the form is closed.
-  const [newTaskDraft, setNewTaskDraft] = useState<Task | null>(null);
+  const [newTaskDraft, setNewTaskDraft] = useState<NewTaskDraft | null>(null);
 
   /** Runs a list fetch, counted in `listFetches`. */
   const countFetch = async (fetch: () => Promise<void>) => {
@@ -70,13 +70,30 @@ export const DataProvider = ({
   // Cards taken out of view (e.g. after being completed), newest last; Ctrl+Z brings them back.
   const removedTasksRef = useRef<Task[]>([]);
 
+  // Ids of cards that no longer match the filter but are still shown (see holdInView).
+  const heldIdsRef = useRef(new Set<number>());
+  const latestFetchRef = useRef(0);
+
   const fetchTasks = (dto: FilterState) => countFetch(async () => {
+    const fetchNumber = ++latestFetchRef.current;
     try {
-      setTasks(await tasksApi.getTasks(dto));
+      const fetched = await tasksApi.getTasks(dto);
+      if (fetchNumber !== latestFetchRef.current) return; // a newer fetch has the current filters
+      const fetchedIds = new Set(fetched.map(t => t.id));
+      const heldIds = new Set(heldIdsRef.current);
+      setTasks(all => all
+        .filter(t => heldIds.has(t.id) && !fetchedIds.has(t.id))
+        .reduce(insertInListOrder, fetched));
     } catch (error) {
       showToast(describeError(error), { type: 'error' });
     }
   });
+
+  /** Keeps a card in the list through refetches until it has left; returns what lets go of it. */
+  const holdInView = (id: number) => {
+    heldIdsRef.current.add(id);
+    return () => { heldIdsRef.current.delete(id); };
+  };
 
   // Only this version of the task: if it changed meanwhile (e.g. completion undone), it stays.
   const removeFromView = (task: Task) => {
@@ -144,6 +161,17 @@ export const DataProvider = ({
     });
   };
 
+  /** Opens the new task form with a copy of a task: not done, and repeating (if it does) from now. */
+  const duplicateTask = (source: Task, image: string | null) => {
+    setNewTaskDraft({
+      ...source,
+      id: 0,
+      created_at: toApi(new Date()),
+      completed_datetime: undefined,
+      pickedImage: image,
+    });
+  };
+
   /**
    * Creates the task from the new task form, then uploads its background (which is stored under
    * the task's id). Returns false if it couldn't be created, so the form stays open.
@@ -160,6 +188,9 @@ export const DataProvider = ({
         created_at: values.created_at ?? undefined,
         recurrence_type: values.recurrence_type || null,
         recurrence_value: values.recurrence_type ? values.recurrence_value : null,
+        // A copy shares its source's image file (files are never changed or deleted).
+        background_image: newTaskDraft?.background_image,
+        background_thumbhash: newTaskDraft?.background_thumbhash,
       });
 
       let imageFailed = false;
@@ -354,6 +385,7 @@ export const DataProvider = ({
       fetchCategories,
       fetchGenres,
       createTask,
+      duplicateTask,
       newTaskDraft,
       saveNewTask,
       closeNewTask: () => setNewTaskDraft(null),
@@ -362,6 +394,7 @@ export const DataProvider = ({
       setShowUpcoming,
       upcomingTasks,
       removeFromView,
+      holdInView,
       undoComplete,
       isRefreshing: listFetches > 0,
       isCreating,

@@ -17,6 +17,7 @@ import { parseUtc, formatDisplay, getRelativeTime } from "../../lib/time";
 import { describeRecurrence, nextOccurrence, formatShortDate } from "../../lib/recurrence";
 import { parseColors, DEFAULT_COLOR_GRADIENT, RAINBOW_COLOR_GRADIENT } from "../../lib/colors";
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
+import { CategoryChip } from "../ui/CategoryChip";
 import { GlassBackground } from "../ui/GlassBackground";
 import { Button } from "../ui/Button";
 import { iconUrl } from "../../api/images";
@@ -236,11 +237,7 @@ export function TaskCardView({ task, now, imageUrl = null, placeholderUrl = null
             )}
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {task.category && (
-                <GlassBackground as="span" color={task.category.color} className="text-xs px-2 py-0.5 rounded-md">
-                  <span className="outline-black">{task.category.name}</span>
-                </GlassBackground>
-              )}
+              {task.category && <CategoryChip category={task.category} />}
               {task.genre && (
                 <GlassBackground as="span" color="info" className="text-xs px-2 py-0.5 rounded-md">
                   <span className="outline-black">{task.genre.name}</span>

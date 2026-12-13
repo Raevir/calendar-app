@@ -40,6 +40,14 @@ describe("dueSummary", () => {
     ]);
   });
 
+  it("leaves out a category that notifies late until then", () => {
+    const category = { id: 1, name: "Dailies", color: "#000000", reminder_hours: 6 };
+    const daily = (hour: number) => ({ ...task("Daily", at(10, hour)), category });
+    expect(dueSummary([daily(16)], now)).toBeNull(); // in 7 h
+    expect(dueSummary([daily(15)], now)).not.toBeNull(); // in 6 h
+    expect(dueSummary([daily(8)], now)).not.toBeNull(); // overdue
+  });
+
   it("includes day 7 but not day 8", () => {
     expect(dueSummary([task("Week", at(17))], now)).not.toBeNull();
     expect(dueSummary([task("Eight days", at(18))], now)).toBeNull();

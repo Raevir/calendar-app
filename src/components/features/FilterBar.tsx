@@ -2,7 +2,7 @@ import { useData } from "../../contexts/DataContext";
 import { FilterState } from "../../types/filterTypes";
 import { Button } from "../ui/Button";
 import { CustomSelect, type SelectOption } from "@reavir/ui";
-import { iconUrl } from "../../api/images";
+import { categoryOptions, genreOptions } from "../../lib/selectOptions";
 import { ListRefreshing } from "../ui/Spinner";
 
 export function FilterBar() {
@@ -21,21 +21,6 @@ export function FilterBar() {
       keyword: '',
     })
   }
-
-  const categoriesOptions: SelectOption<number>[] = categories.map(
-    cat => ({
-      key: cat.id,
-      name: cat.name
-    })
-  );
-
-  const genresOptions: SelectOption<number>[] = genres.map(
-    gen => ({
-      key: gen.id,
-      name: gen.name,
-      icon: gen.icon ? iconUrl(gen.icon) : undefined
-    })
-  );
 
   const statusOptions: SelectOption[] = [
     {
@@ -75,7 +60,7 @@ export function FilterBar() {
         <CustomSelect<number>
           value={filters.category_ids}
           onChange={(val) => updateField("category_ids", val)}
-          options={categoriesOptions}
+          options={categoryOptions(categories)}
           placeholder="Categories"
           className="col-span-2"
           multiple
@@ -100,7 +85,7 @@ export function FilterBar() {
         <CustomSelect<number>
           value={filters.genre_ids}
           onChange={(val) => updateField("genre_ids", val)}
-          options={genresOptions}
+          options={genreOptions(genres)}
           placeholder="Genres"
           className="col-span-2"
           multiple

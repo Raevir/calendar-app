@@ -3,7 +3,7 @@ import { describeError } from "../../api/errors";
 import { useData } from "../../contexts/DataContext";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/Button";
-import { DEFAULT_COLOR_GRADIENT } from "../../lib/colors";
+import { colorEnds, nextUnusedColor } from "../../lib/categoryColors";
 import { useToast } from "../../contexts/ToastContext";
 import {
   FaPlus,
@@ -11,7 +11,17 @@ import {
   FaTrash
 } from "react-icons/fa6";
 import { TaskCategory } from "../../types/taskTypes";
-import { EditButton, useScrollLock } from "@reavir/ui";
+import { CustomSelect, EditButton, useScrollLock, type SelectOption } from "@reavir/ui";
+import { DEFAULT_REMINDER_HOURS } from "../../shared/notificationText";
+
+/** When its tasks' notifications start: the times the server sends them (claim_due_reminders). */
+const REMINDER_OPTIONS: SelectOption<number>[] = [24, 12, 6, 5, 4, 3, 2, 1].map(h => ({ key: h, name: `${h} h before due` }));
+
+/** Only once the whole palette is used. */
+const FALLBACK_COLOR = '#3b82f6';
+
+/** A category's colour, or gradient, as a background. */
+const colorBackground = (color: string) => ({ background: `linear-gradient(to right, ${colorEnds(color).join(", ")})` });
 
 interface CategoriesModalProps {
   hideModal: () => void;
@@ -24,7 +34,8 @@ export function CategoriesModal({
   const [editingCategory, setEditingCategory] = useState<Partial<TaskCategory> | null>( null);
 
   const [formName, setFormName] = useState('');
-  const [formColor, setFormColor] = useState('#3B82F6');
+  const [formColor, setFormColor] = useState(FALLBACK_COLOR);
+  const [formReminderHours, setFormReminderHours] = useState(DEFAULT_REMINDER_HOURS);
 
   const { categories, fetchCategories } = useData();
   const { showToast } = useToast();
@@ -49,9 +60,12 @@ export function CategoriesModal({
     };
   }, []);
 
+  const usedColors = categories.filter(c => c.id !== editingCategory?.id).map(c => c.color);
+  const suggestedColor = nextUnusedColor(usedColors, formColor);
+
   const resetForm = () => {
     setFormName('');
-    setFormColor(DEFAULT_COLOR_GRADIENT[0]);
+    setFormReminderHours(DEFAULT_REMINDER_HOURS);
     setIsAdding(false);
     setEditingCategory(null);
   };
@@ -60,10 +74,12 @@ export function CategoriesModal({
     setEditingCategory({
       id: category.id,
       name: category.name,
-      color: category.color
+      color: category.color,
+      reminder_hours: category.reminder_hours
     });
     setFormName(category.name);
     setFormColor(category.color);
+    setFormReminderHours(category.reminder_hours);
     setIsAdding(false);
   };
 
@@ -73,11 +89,10 @@ export function CategoriesModal({
     try {
       await createCategory({
         name: formName.trim(),
-        color: formColor
+        color: formColor,
+        reminder_hours: formReminderHours
       });
-      setFormName('');
-      setFormColor('#3B82F6');
-      setIsAdding(false);
+      resetForm();
       fetchCategories();
     } catch (error) {
       showToast(describeError(error), { type: 'error' });
@@ -88,7 +103,7 @@ export function CategoriesModal({
     if (!editingCategory || !formName.trim()) return;
 
     try {
-      const changes: { name?: string; color?: string } = {};
+      const changes: Partial<Omit<TaskCategory, 'id'>> = {};
 
       if (formName !== editingCategory.name) {
         changes.name = formName.trim();
@@ -96,6 +111,10 @@ export function CategoriesModal({
 
       if (formColor !== editingCategory.color) {
         changes.color = formColor.trim();
+      }
+
+      if (formReminderHours !== editingCategory.reminder_hours) {
+        changes.reminder_hours = formReminderHours;
       }
 
       if (editingCategory.id !== undefined && Object.keys(changes).length > 0) {
@@ -137,6 +156,7 @@ export function CategoriesModal({
               size="xs"
               onClick={() => {
                 resetForm();
+                setFormColor(nextUnusedColor(categories.map(c => c.color)) ?? FALLBACK_COLOR);
                 setIsAdding(true);
               }}
               disabled={isEditing}
@@ -174,18 +194,36 @@ export function CategoriesModal({
               />
 
               {/* Color Section */}
-              <div className="flex justify-between">
-                {/* Color Selection */}
+              <div className="flex flex-wrap justify-between gap-x-6 gap-y-3">
+                {/* Color Selection: a picker for each end of a gradient */}
                 <div className="flex items-center gap-3">
                   <label className="text-xs text-gray-400">Color:</label>
-                  <input
-                    type="color"
-                    value={formColor}
-                    onChange={(e) => setFormColor(e.target.value)}
-                    className="w-8 h-8 rounded cursor-pointer bg-transparent"
-                  />
-                  <span className="text-xs text-gray-400">{formColor}</span>
+                  {formColor.split(',').map((color, index, ends) => (
+                    <input
+                      key={index}
+                      type="color"
+                      aria-label={ends.length > 1 ? (index === 0 ? 'Color from' : 'Color to') : 'Color'}
+                      value={color}
+                      onChange={(e) => setFormColor(ends.map((end, i) => (i === index ? e.target.value : end)).join(','))}
+                      className="w-8 h-8 max-sm:w-11 max-sm:h-11 rounded cursor-pointer bg-transparent"
+                    />
+                  ))}
+                  {!formColor.includes(',') && <span className="text-xs text-gray-400">{formColor}</span>}
                 </div>
+
+                {/* The next color no category has */}
+                {suggestedColor && (
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-gray-400">Unused:</span>
+                    <button
+                      type="button"
+                      onClick={() => setFormColor(suggestedColor)}
+                      aria-label="Use unused color"
+                      className="w-8 h-8 max-sm:w-11 max-sm:h-11 rounded border border-white/30 hover:border-white cursor-pointer"
+                      style={colorBackground(suggestedColor)}
+                    />
+                  </div>
+                )}
 
                 {/* Preview */}
                 <div className="flex items-center gap-3">
@@ -205,6 +243,18 @@ export function CategoriesModal({
                   </Button>
                 </div>
               </div>
+
+              {/* When reminders start */}
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-gray-400 whitespace-nowrap">Reminders from:</span>
+                <CustomSelect<number>
+                  label="Reminders from"
+                  value={formReminderHours}
+                  onChange={(hours) => setFormReminderHours(hours as number)}
+                  options={REMINDER_OPTIONS}
+                />
+              </div>
+
               {/* Form Actions */}
               <div className="flex gap-2">
                 <Button
@@ -243,7 +293,7 @@ export function CategoriesModal({
                     {/* Color */}
                     <div 
                       className="w-4 h-4 rounded-full" 
-                      style={{ backgroundColor: category.color }}
+                      style={colorBackground(category.color)}
                     />
                      {/* Name */}
                     <span className="text-sm text-white">{category.name}</span>

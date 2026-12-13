@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
-import { FaImage, FaTrash, FaXmark } from "react-icons/fa6";
+import { FaCopy, FaImage, FaTrash, FaXmark } from "react-icons/fa6";
 import { Task, TaskCategory, TaskGenre } from "../../types/taskTypes";
 import { parseUtc, toApi, formatLocalDateTime, parseLocalDateTime } from "../../lib/time";
 import { nextOccurrence } from "../../lib/recurrence";
@@ -10,7 +10,8 @@ import { Button } from "../ui/Button";
 import DurationInput from "../input/DurationInput";
 import { DateTimeField } from "../input/DateTimeField";
 import { iconUrl } from "../../api/images";
-import { useScrollLock } from "@reavir/ui";
+import { categoryOptions, genreOptions } from "../../lib/selectOptions";
+import { CustomSelect, useScrollLock } from "@reavir/ui";
 
 /** What the form saves; dates are UTC ISO strings, null when unchanged. */
 export interface TaskEditValues {
@@ -42,6 +43,8 @@ interface TaskEditModalProps {
   onCancel: () => void;
   /** Only when editing. */
   onDelete?: () => void;
+  /** Only when editing: starts a new task from the form as it is now. */
+  onDuplicate?: (copy: Task) => void;
 }
 
 const inputClass =
@@ -94,6 +97,7 @@ export function TaskEditModal({
   onSave,
   onCancel,
   onDelete,
+  onDuplicate,
 }: TaskEditModalProps) {
   // Date fields hold local "YYYY-MM-DD HH:mm" text; converted to UTC on save.
   const initialDue = task.due_datetime ? formatLocalDateTime(parseUtc(task.due_datetime)) : '';
@@ -166,6 +170,17 @@ export function TaskEditModal({
     if (!saved) setIsSaving(false);
   };
 
+  const duplicate = () => onDuplicate?.({
+    ...task,
+    title,
+    description: description || undefined,
+    category: categories.find(c => c.id === categoryId),
+    genre: genres.find(g => g.id === genreId),
+    due_datetime: dueDate ? toApi(dueDate) : undefined,
+    recurrence_type: repeat || undefined,
+    recurrence_value: repeat ? repeatValue : undefined,
+  });
+
   // Esc cancels, Ctrl+Enter saves
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -220,21 +235,18 @@ export function TaskEditModal({
                 onChange={(e) => setDescription(e.target.value)} />
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Category">
-                <select className={inputClass} value={categoryId ?? ''}
-                  onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : null)}>
-                  <option value="" disabled>Choose…</option>
-                  {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </Field>
-              <Field label="Activity">
-                <select className={inputClass} value={genreId ?? ''}
-                  onChange={(e) => setGenreId(e.target.value ? Number(e.target.value) : null)}>
-                  <option value="" disabled>Choose…</option>
-                  {genres.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-                </select>
-              </Field>
+            <div className="grid grid-cols-[2fr_3fr] gap-3 max-sm:grid-cols-1 max-sm:gap-4">
+              {/* Not a Field: its <label> would pass each click on to the dropdown a second time. */}
+              <div className="flex flex-col gap-1 min-w-0">
+                <span className={labelClass}>Category</span>
+                <CustomSelect<number> label="Category" placeholder="Choose…" value={categoryId}
+                  onChange={(id) => setCategoryId(id as number | null)} options={categoryOptions(categories)} />
+              </div>
+              <div className="flex flex-col gap-1 min-w-0">
+                <span className={labelClass}>Activity</span>
+                <CustomSelect<number> label="Activity" placeholder="Choose…" value={genreId}
+                  onChange={(id) => setGenreId(id as number | null)} options={genreOptions(genres)} />
+              </div>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -298,13 +310,20 @@ export function TaskEditModal({
             </div>
           </div>
 
-          {/* Actions. On phones, finger-sized: Delete as an icon, Cancel and Save sharing the rest. */}
+          {/* Actions. On phones, finger-sized: Delete and Duplicate as icons, Cancel and Save sharing the rest. */}
           <div className="flex items-center gap-2 px-5 py-3 border-t border-white/10 max-sm:px-3">
             {onDelete && !isNew && (
               <button type="button" onClick={onDelete} aria-label="Delete task"
                 className="flex items-center justify-center gap-1.5 text-sm text-red-300 px-2 py-1 rounded hover:bg-red-500/20 cursor-pointer
                   max-sm:w-11 max-sm:h-11 max-sm:px-0 max-sm:rounded-md max-sm:border max-sm:border-red-400/30">
                 <FaTrash className="w-3.5 h-3.5 max-sm:w-4 max-sm:h-4" /> <span className="max-sm:hidden">Delete</span>
+              </button>
+            )}
+            {onDuplicate && !isNew && (
+              <button type="button" onClick={duplicate} aria-label="Duplicate task"
+                className="flex items-center justify-center gap-1.5 text-sm text-gray-200 px-2 py-1 rounded hover:bg-white/10 cursor-pointer
+                  max-sm:w-11 max-sm:h-11 max-sm:px-0 max-sm:rounded-md max-sm:border max-sm:border-white/15">
+                <FaCopy className="w-3.5 h-3.5 max-sm:w-4 max-sm:h-4" /> <span className="max-sm:hidden">Duplicate</span>
               </button>
             )}
             <div className="flex-1 max-sm:hidden" />

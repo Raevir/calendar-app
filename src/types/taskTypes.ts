@@ -2,6 +2,8 @@ export interface TaskCategory {
   id: number;
   name: string;
   color: string;
+  /** Its tasks' notifications start this many hours before they are due (24: all of them). */
+  reminder_hours: number;
 }
 
 export interface TaskGenre {

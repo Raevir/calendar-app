@@ -7,7 +7,7 @@ const task: Task = {
   title: "Daily Login",
   description: "Claim the rewards",
   created_at: "2026-12-01T08:00:00.000Z",
-  category: { id: 1, name: "Leisure", color: "#000" },
+  category: { id: 1, name: "Leisure", color: "#000", reminder_hours: 24 },
   genre: { id: 2, name: "HSR", colors: [] },
 };
 

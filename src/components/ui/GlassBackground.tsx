@@ -1,6 +1,7 @@
 import { ElementType, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { PresetColor, isPresetColor } from "../../types/colorTypes";
+import { colorEnds } from "../../lib/categoryColors";
 
 interface GlassBackground<T extends ElementType> {
   as?: T;
@@ -63,13 +64,14 @@ export function GlassBackground<T extends ElementType = "div">({
     `,
   }
 
+  const [from, to] = colorEnds(color);
   const customStyle = !isPreset ? {
-    '--custom-from': color,
-    '--custom-to': color,
-    '--custom-hover-from': color,
-    '--custom-hover-to': color,
-    '--custom-border': color,
-    '--custom-hover-border': color,
+    '--custom-from': from,
+    '--custom-to': to,
+    '--custom-hover-from': from,
+    '--custom-hover-to': to,
+    '--custom-border': from,
+    '--custom-hover-border': from,
   } as React.CSSProperties : {};
 
   const colorClassName = isPreset
