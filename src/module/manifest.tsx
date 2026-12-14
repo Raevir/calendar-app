@@ -1,6 +1,7 @@
 // What Rae Hub shows before opening the calendar (its card and tab). Kept apart from the screen, so
 // the hub's start doesn't load the calendar's code.
 import { CONTRACT_VERSION, type ModuleManifest } from "./hub";
+import image from "./icon.svg";
 
 /** A calendar page: outline, 24 x 24, in the colour the hub gives it. */
 function CalendarIcon({ className }: { className?: string }) {
@@ -18,6 +19,7 @@ export const manifest: ModuleManifest = {
   name: "Calendar",
   description: "Tasks, reminders and recurring plans",
   icon: CalendarIcon,
+  image,
   accent: "#8b5cf6",
   contractVersion: CONTRACT_VERSION,
 };

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 152">
+  <!-- A stand-in until the calendar has its real icon: a calendar page as a chibi cat. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c4b5fd"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+    <linearGradient id="eye" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#312e81"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h152v152H0z"/>
+  <path fill="#fff" opacity=".7" d="m124 18 2.5 7.5L134 28l-7.5 2.5L124 38l-2.5-7.5L114 28l7.5-2.5zM20 112l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+  <path fill="#fff" stroke="#4c1d95" stroke-width="4" stroke-linejoin="round" d="m34 54 3-30 25 17zM118 54l-3-30-25 17z"/>
+  <path fill="#f9a8d4" d="m41 42 1-9 9 7zM111 42l-1-9-9 7z"/>
+  <rect x="27" y="39" width="98" height="92" rx="20" fill="#fff" stroke="#4c1d95" stroke-width="4"/>
+  <path fill="#f472b6" stroke="#4c1d95" stroke-width="4" d="M27 62v-3a20 20 0 0 1 20-20h58a20 20 0 0 1 20 20v3z"/>
+  <path stroke="#4c1d95" stroke-width="6" stroke-linecap="round" d="M56 33v13M96 33v13"/>
+  <ellipse cx="54" cy="89" rx="8.5" ry="11.5" fill="url(#eye)"/><ellipse cx="98" cy="89" rx="8.5" ry="11.5" fill="url(#eye)"/>
+  <circle cx="51" cy="84" r="3.5" fill="#fff"/><circle cx="95" cy="84" r="3.5" fill="#fff"/><circle cx="57" cy="94" r="1.8" fill="#fff"/><circle cx="101" cy="94" r="1.8" fill="#fff"/>
+  <ellipse cx="42" cy="105" rx="7" ry="4" fill="#f9a8d4"/><ellipse cx="110" cy="105" rx="7" ry="4" fill="#f9a8d4"/>
+  <path fill="none" stroke="#4c1d95" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M68 103q4 5 8 0q4 5 8 0"/>
+</svg>

@@ -16,6 +16,8 @@ export interface ModuleManifest {
   name: string;
   description?: string;
   icon?: ModuleIcon;
+  /** The address of its square picture on the hub's start screen. */
+  image?: string;
   accent?: string;
   contractVersion: number;
 }
