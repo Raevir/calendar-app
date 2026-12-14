@@ -1,25 +1,14 @@
-// The phone layout's navigation: a bar at the bottom of the screen, within thumb reach, in place
-// of the desktop header. Filters and the less used actions open in bottom sheets.
+// The phone layout's navigation, in place of the desktop header: the bar at the bottom of the screen
+// (@reavir/ui's BottomNav, as in every module). Calendar and Upcoming are lit while on. Filters and the less used actions open in bottom sheets.
 import { ReactNode, useState } from "react";
-import {
-  FaCalendarDays,
-  FaCirclePlus,
-  FaEllipsis,
-  FaFilter,
-  FaGamepad,
-  FaIcons,
-  FaRightFromBracket,
-  FaTable,
-} from "react-icons/fa6";
-import { TbCalendarRepeat } from "react-icons/tb";
+import { FaGamepad, FaIcons, FaRightFromBracket } from "react-icons/fa6";
 import { useData } from "../../contexts/DataContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { FilterState } from "../../types/filterTypes";
 import { FilterBar } from "../features/FilterBar";
 import { NotificationsButton } from "../features/NotificationsButton";
-import { BottomSheet } from "@reavir/ui";
+import { BottomNav, BottomSheet, FilterNavIcon, NavIcon, useShownWhile } from "@reavir/ui";
 import { Spinner } from "../ui/Spinner";
-import { useShownWhile } from "@reavir/ui";
 
 interface MobileNavProps {
   taskDisplayMode: 'grid' | 'calendar';
@@ -39,31 +28,6 @@ export function activeFilterCount(filters: FilterState) {
     filters.recurring !== 'all',
     filters.keyword?.trim(),
   ].filter(Boolean).length;
-}
-
-function NavButton({ label, active = false, badge, onClick, children }: {
-  label: string;
-  active?: boolean;
-  badge?: number;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      className={`relative flex-1 h-full flex flex-col items-center justify-center gap-1 text-[11px] font-medium
-        ${active ? 'text-sky-300' : 'text-gray-400'} active:bg-white/5`}
-    >
-      <span className="text-xl">{children}</span>
-      {label}
-      {!!badge && (
-        <span className="absolute top-1.5 left-1/2 ml-2 min-w-4 h-4 px-1 rounded-full bg-amber-500 text-black text-[10px] leading-4 font-bold">
-          {badge}
-        </span>
-      )}
-    </button>
-  );
 }
 
 export function SheetRow({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
@@ -98,40 +62,31 @@ export function MobileNav({
           does that, and --cal-safe-top is 0). */}
       <div className="sm:hidden fixed inset-x-0 top-0 h-(--cal-safe-top) z-100 bg-[#020618]/85 backdrop-blur-md" />
 
-      <nav className="sm:hidden fixed inset-x-0 bottom-0 z-100 pb-(--safe-bottom) bg-gray-950/85 backdrop-blur-md border-t border-white/10">
-        <div className="h-(--bottom-nav-h) flex items-stretch">
-          <NavButton
-            label={taskDisplayMode === 'grid' ? 'Calendar' : 'Tasks'}
-            onClick={toggleTaskDisplayMode}
-          >
-            {taskDisplayMode === 'grid' ? <FaCalendarDays /> : <FaTable />}
-          </NavButton>
-
-          <NavButton label="Upcoming" active={showUpcoming} onClick={toggleShowUpcoming}>
-            <TbCalendarRepeat />
-          </NavButton>
-
-          <div className="flex-1 flex items-center justify-center">
-            <button
-              onClick={() => createTask()}
-              disabled={isCreating}
-              aria-label={isCreating ? "Creating task" : "Create task"}
-              className="w-14 h-14 -mt-5 rounded-full flex items-center justify-center text-white text-2xl
-                bg-linear-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-900/50 border-4 border-[#020618] active:scale-95 transition-transform"
-            >
-              {showCreating ? <Spinner className="w-6 h-6" label="Creating task" /> : <FaCirclePlus />}
-            </button>
-          </div>
-
-          <NavButton label="Filters" badge={filterCount} active={sheet === 'filters'} onClick={() => setSheet('filters')}>
-            <FaFilter />
-          </NavButton>
-
-          <NavButton label="More" active={sheet === 'more'} onClick={() => setSheet('more')}>
-            <FaEllipsis />
-          </NavButton>
-        </div>
-      </nav>
+      <BottomNav
+        label="Calendar"
+        items={[
+          {
+            label: "Calendar",
+            active: taskDisplayMode === 'calendar',
+            onClick: toggleTaskDisplayMode,
+            icon: <NavIcon><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></NavIcon>,
+          },
+          {
+            label: "Upcoming",
+            active: showUpcoming,
+            onClick: toggleShowUpcoming,
+            icon: <NavIcon><path d="M17 3l3 3-3 3M4 11.5V10a4 4 0 0 1 4-4h12M7 21l-3-3 3-3M20 12.5V14a4 4 0 0 1-4 4H4" /></NavIcon>,
+          },
+          {
+            label: isCreating ? "Creating task" : "Create task",
+            disabled: isCreating,
+            onClick: () => createTask(),
+            icon: showCreating ? <Spinner className="size-6" label="Creating task" /> : <NavIcon><path d="M12 5v14M5 12h14" /></NavIcon>,
+          },
+          { label: "Filters", badge: filterCount, onClick: () => setSheet('filters'), icon: <FilterNavIcon /> },
+          { label: "More", onClick: () => setSheet('more'), icon: <NavIcon><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={2.5} /></NavIcon> },
+        ]}
+      />
 
       {sheet === 'filters' && (
         <BottomSheet title="Filters" onClose={closeSheet}>

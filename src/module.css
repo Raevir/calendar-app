@@ -2,14 +2,10 @@
    module in the hub (src/module/index.tsx imports this). No `@import "tailwindcss"` and no rules on
    html, body or inputs: in the hub, those are the hub's. */
 
-/* Height of the phone's bottom navigation bar, without the safe area under it (MobileNav). */
+/* Height of the phone's bottom navigation bar, without the safe area under it: the bar sets it while
+   it's shown (@reavir/ui's BottomNav). */
 :root {
   --bottom-nav-h: 0px;
-}
-
-/* Matches Tailwind's `max-sm` (below 640px), where the phone layout is used. */
-@media (width < 40rem) {
-  :root { --bottom-nav-h: 4rem; }
 }
 
 /* Where the calendar's fixed bars (the header, the activity bar, toasts) may start:
@@ -27,13 +23,11 @@
 
 /* In Rae Hub (set by src/module/index.tsx): the hub's navigation is above (phones: its bar, which
    already clears the status bar; --hub-top includes it) or beside (wider: its rail, --hub-left).
-   On phones the calendar keeps its bottom bar, and tells the hub its height so the hub's toasts
-   stay above it. */
+   On phones its bottom bar tells the hub its height itself, so the hub's toasts stay above it. */
 :root[data-calendar-mode="module"] {
   --cal-frame-top: var(--hub-top, 0px);
   --cal-frame-left: var(--hub-left, 0px);
   --cal-safe-top: 0px;
-  --module-bottom-bar: var(--bottom-nav-h);
 }
 
 @keyframes rotate {
