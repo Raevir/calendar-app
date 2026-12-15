@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rgbaToThumbHash } from "thumbhash";
-import { thumbHashUrl } from "./thumbhash";
+import { thumbHashUrl } from "@reavir/thumbhash";
 
 /** A 32 x 32 gradient, encoded as the app stores it. */
 function sampleHash(): string {

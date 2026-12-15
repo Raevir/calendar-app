@@ -10,7 +10,7 @@
 // service worker (src/sw.ts) keeps backgrounds and icons on the device.
 import { currentUserId, supabase } from "../lib/supabase";
 import { encodeIcon } from "../lib/imageEncode";
-import { thumbHashOf } from "../lib/thumbhash";
+import { thumbHashOf } from "@reavir/thumbhash";
 import { check } from "./errors";
 
 const ICON_EXTENSIONS = [".png", ".svg", ".ico", ".webp"];
