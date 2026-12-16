@@ -8,10 +8,9 @@ import { parseColors, DEFAULT_COLOR_GRADIENT } from "../../lib/colors";
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Button } from "../ui/Button";
 import DurationInput from "../input/DurationInput";
-import { DateTimeField } from "../input/DateTimeField";
 import { iconUrl } from "../../api/images";
 import { categoryOptions, genreOptions } from "../../lib/selectOptions";
-import { CustomSelect, useScrollLock } from "@reavir/ui";
+import { CustomSelect, DateField, Segmented, useScrollLock } from "@reavir/ui";
 
 /** What the form saves; dates are UTC ISO strings, null when unchanged. */
 export interface TaskEditValues {
@@ -63,24 +62,6 @@ function Field({ label, hint, children }: { label: string; hint?: React.ReactNod
   );
 }
 
-/** A small switch between a few choices, beside a field's label (Due, Repeat). */
-function Segmented<T extends string>({ label, value, options, onChange }: {
-  label: string;
-  value: T;
-  options: [T, string][];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex text-xs rounded-md border border-white/15 overflow-hidden">
-      {options.map(([option, text]) => (
-        <button key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
-          className={`px-2 py-0.5 max-sm:py-1.5 cursor-pointer whitespace-nowrap ${value === option ? 'bg-sky-700' : 'hover:bg-white/10'}`}>
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 const REPEAT_OPTIONS: ['' | 'days' | 'month', string][] = [['', 'Never'], ['days', 'Every N days'], ['month', 'Monthly']];
 
@@ -251,12 +232,12 @@ export function TaskEditModal({
 
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
-                <span className={labelClass}>Due (YYYY-MM-DD HH:mm)</span>
-                <Segmented label="Due as" value={dueMode} onChange={setDueMode}
+                <span className={labelClass}>Due</span>
+                <Segmented compact label="Due as" value={dueMode} onChange={setDueMode}
                   options={[['date', 'Date'], ['duration', 'In…']]} />
               </div>
               {dueMode === 'date' ? (
-                <DateTimeField className={inputClass} value={due} onChange={setDue} aria-label="Due date" />
+                <DateField withTime className={inputClass} value={due} onChange={setDue} aria-label="Due date" />
               ) : (
                 // DurationInput works with "YYYY-MM-DDTHH:mm"; convert to and from the text format
                 <DurationInput
@@ -270,7 +251,7 @@ export function TaskEditModal({
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <span className={labelClass}>Repeat</span>
-                <Segmented label="Repeat" value={repeat} onChange={changeRepeat} options={REPEAT_OPTIONS} />
+                <Segmented compact label="Repeat" value={repeat} onChange={changeRepeat} options={REPEAT_OPTIONS} />
               </div>
 
               {repeat && (
@@ -292,7 +273,7 @@ export function TaskEditModal({
                       ? <span className="text-red-300">{repeatError}</span>
                       : previewNext && <>Next copy: <span className="text-sky-200">{previewNext.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}</span></>}
                   >
-                    <DateTimeField className={inputClass} value={start} onChange={setStart} aria-label="Starting" />
+                    <DateField withTime className={inputClass} value={start} onChange={setStart} aria-label="Starting" />
                   </Field>
                 </>
               )}

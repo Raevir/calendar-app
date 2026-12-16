@@ -2,6 +2,7 @@
 // - The backend sends and receives UTC datetimes as ISO 8601 strings with a `Z`
 //   (e.g. "2026-12-03T10:00:00Z"). `new Date(iso)` parses them unambiguously.
 // - Local time is used only for display and for <input type="datetime-local"> values.
+import { formatLocalDate, parseLocalDate } from "@reavir/ui";
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -16,23 +17,13 @@ export function toApi(date: Date): string {
 }
 
 /** A Date as local "YYYY-MM-DD HH:mm" (24-hour), the format used by date fields. */
-export function formatLocalDateTime(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+export const formatLocalDateTime = (d: Date): string => formatLocalDate(d, true);
 
 /**
  * Parses local "YYYY-MM-DD HH:mm" (24-hour; a "T" separator is accepted too).
  * Returns null for anything else, including dates that don't exist (2026-02-30, 25:00).
  */
-export function parseLocalDateTime(text: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(text.trim());
-  if (!match) return null;
-  const [year, month, day, hours, minutes] = match.slice(1).map(Number);
-  const date = new Date(year, month - 1, day, hours, minutes);
-  const valid = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
-    && date.getHours() === hours && date.getMinutes() === minutes;
-  return valid ? date : null;
-}
+export const parseLocalDateTime = (text: string): Date | null => parseLocalDate(text, true);
 
 /** Formats a UTC ISO string as local date and time; the year is shown only if it isn't this year. */
 export function formatDisplay(isoUtc: string): string {

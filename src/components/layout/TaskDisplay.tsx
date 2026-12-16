@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useIsPhone } from "@reavir/ui";
 import { Button } from "../ui/Button";
 import { useData } from "../../contexts/DataContext";
 import { Task } from "../../types/taskTypes";
@@ -10,7 +11,6 @@ import {
 import { TasksModal } from "./TasksModal";
 import { TasksGrid } from "./TasksGrid";
 import { iconUrl } from "../../api/images";
-import { useIsPhone } from "../../lib/useIsPhone";
 import { MobileCalendar } from "./MobileCalendar";
 
 interface TaskDisplayProps {

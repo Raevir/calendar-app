@@ -9,9 +9,8 @@ import { useToast } from "../../contexts/ToastContext";
 import { useData } from "../../contexts/DataContext";
 import { TaskCardView } from '../features/TaskCardView';
 import { encodeBackground, blobToDataUrl, dataUrlBytes, formatBytes } from "../../lib/imageEncode";
-import { useIsPhone } from "../../lib/useIsPhone";
 import { describeError } from "../../api/errors";
-import { useScrollLock } from "@reavir/ui";
+import { useIsPhone, useScrollLock } from "@reavir/ui";
 
 const labelClass = "text-xs font-medium text-gray-300";
 
