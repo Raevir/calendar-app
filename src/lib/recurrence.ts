@@ -5,7 +5,10 @@ import { Task } from "../types/taskTypes";
 import { parseUtc, toApi } from "./time";
 import {
   Occurrence,
+  Recurrence,
   WallTime,
+  addDays,
+  addMonths,
   compareWallTime,
   latestStartedOccurrence,
   nextOccurrenceOf,
@@ -50,6 +53,26 @@ export function nextOccurrence(task: Task, nowMs: number): Date | null {
 }
 
 /**
+ * When the period after this one starts, that is when its copy is made: the rule applied once,
+ * without skipping periods that already started. Null if the task doesn't recur.
+ */
+export function nextCopyOf(task: Task): Date | null {
+  const rule = parseRecurrence(task.recurrence_type, task.recurrence_value);
+  if (!rule || !task.created_at) return null;
+  return fromWallTime(nextOccurrenceOf(rule, currentOccurrence(task)).start);
+}
+
+/**
+ * The start of the period whose next copy is made at `copy`: the rule counted back once. For a
+ * monthly rule `copy` is on the rule's day (clamped to its month), so the start is on that day
+ * a month earlier, clamped the same way.
+ */
+export function startBefore(rule: Recurrence, copy: Date): Date {
+  const t = toWallTime(copy);
+  return fromWallTime(rule.kind === 'days' ? addDays(t, -rule.days) : addMonths({ ...t, day: rule.day }, -1));
+}
+
+/**
  * The task a recurring task will create next (nothing is saved). The preview keeps the source
  * task's id. Null for tasks that don't recur.
  */
@@ -71,7 +94,8 @@ export function previewNextTask(task: Task, nowMs: number): Task | null {
   };
 }
 
-const ordinal = (n: number) => {
+/** 1st, 2nd, 3rd, 11th, 22nd. */
+export const ordinal = (n: number) => {
   const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
   return `${n}${suffix}`;
 };

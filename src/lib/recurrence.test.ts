@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextOccurrence, previewNextTask } from "./recurrence";
+import { nextCopyOf, nextOccurrence, previewNextTask, startBefore } from "./recurrence";
 import { Task } from "../types/taskTypes";
 
 const local = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min);
@@ -31,6 +31,40 @@ describe("previewNextTask", () => {
 
   it("is null for tasks that don't recur", () => {
     expect(previewNextTask(recurring({ recurrence_type: undefined, recurrence_value: undefined }), Date.now())).toBeNull();
+  });
+});
+
+describe("nextCopyOf", () => {
+  it("is the next period's start, even when it has passed", () => {
+    expect(nextCopyOf(recurring())).toEqual(local(2026, 1, 8, 10));
+  });
+
+  it("is null for tasks that don't recur", () => {
+    expect(nextCopyOf(recurring({ recurrence_type: undefined, recurrence_value: undefined }))).toBeNull();
+  });
+});
+
+describe("startBefore", () => {
+  it("counts days back, so the next copy is made at the given time", () => {
+    const rule = { kind: "days", days: 42 } as const;
+    const start = startBefore(rule, local(2026, 12, 28, 4));
+    expect(start).toEqual(local(2026, 11, 16, 4));
+    expect(nextCopyOf(recurring({ created_at: start.toISOString(), recurrence_value: 42 })))
+      .toEqual(local(2026, 12, 28, 4));
+  });
+
+  it("goes back a month to the rule's day, clamped to that month", () => {
+    expect(startBefore({ kind: "month", day: 31 }, local(2027, 3, 31, 9))).toEqual(local(2027, 2, 28, 9));
+    expect(startBefore({ kind: "month", day: 31 }, local(2027, 2, 28, 9))).toEqual(local(2027, 1, 31, 9));
+    expect(startBefore({ kind: "month", day: 5 }, local(2027, 1, 5, 9))).toEqual(local(2026, 12, 5, 9));
+  });
+
+  it("gives the start whose next copy is the given time, for monthly rules too", () => {
+    for (const [day, copy] of [[31, local(2027, 2, 28, 9)], [31, local(2027, 3, 31, 9)], [15, local(2027, 1, 15, 9)]] as const) {
+      const start = startBefore({ kind: "month", day }, copy);
+      expect(nextCopyOf(recurring({ created_at: start.toISOString(), recurrence_type: "month", recurrence_value: day })))
+        .toEqual(copy);
+    }
   });
 });
 

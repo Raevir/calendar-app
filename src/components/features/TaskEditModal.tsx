@@ -3,7 +3,8 @@ import { twMerge } from "tailwind-merge";
 import { FaCopy, FaImage, FaTrash, FaXmark } from "react-icons/fa6";
 import { Task, TaskCategory, TaskGenre } from "../../types/taskTypes";
 import { parseUtc, toApi, formatLocalDateTime, parseLocalDateTime } from "../../lib/time";
-import { nextOccurrence } from "../../lib/recurrence";
+import { nextCopyOf, ordinal, previewNextTask, startBefore } from "../../lib/recurrence";
+import { parseRecurrence } from "../../shared/recurrenceRules";
 import { parseColors, DEFAULT_COLOR_GRADIENT } from "../../lib/colors";
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
 import { Button } from "../ui/Button";
@@ -52,18 +53,27 @@ const inputClass =
 
 const labelClass = "text-xs font-medium text-gray-300";
 
-function Field({ label, hint, children }: { label: string; hint?: React.ReactNode; children: React.ReactNode }) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
       <span className={labelClass}>{label}</span>
       {children}
-      {hint && <span className="text-xs text-gray-400">{hint}</span>}
     </label>
   );
 }
 
 
 const REPEAT_OPTIONS: ['' | 'days' | 'month', string][] = [['', 'Never'], ['days', 'Every N days'], ['month', 'Monthly']];
+
+/**
+ * When a recurring task's next copy is made: when this one is due (back to back, the period is
+ * the whole interval), or at a time of its own after that (the due is shorter than the interval).
+ */
+type CopyAt = 'due' | 'after';
+const COPY_AT_OPTIONS: [CopyAt, string][] = [['due', 'At due'], ['after', 'After due']];
+
+const formatCopyTime = (d: Date) =>
+  d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 
 export function TaskEditModal({
   mode = 'edit',
@@ -93,8 +103,18 @@ export function TaskEditModal({
   const [repeat, setRepeat] = useState<'' | 'days' | 'month'>(
     task.recurrence_type === 'days' || task.recurrence_type === 'month' ? task.recurrence_type : ''
   );
-  const [repeatValue, setRepeatValue] = useState<number>(task.recurrence_value ?? 7);
-  const [start, setStart] = useState(initialStart);
+  // The number of days of an "Every N days" rule; a monthly rule's day comes from the next copy.
+  const [repeatValue, setRepeatValue] = useState<number>(
+    task.recurrence_type === 'days' ? task.recurrence_value ?? 7 : 7
+  );
+  const isNew = mode === 'create';
+  // A recurring task's next copy as saved; for one that doesn't recur yet, its due.
+  const savedNextCopy = nextCopyOf(task);
+  const initialNextCopy = savedNextCopy ? formatLocalDateTime(savedNextCopy) : initialDue;
+  const [copyAt, setCopyAt] = useState<CopyAt>(
+    !initialDue ? 'after' : !savedNextCopy || isNew || initialNextCopy === initialDue ? 'due' : 'after'
+  );
+  const [nextCopy, setNextCopy] = useState(initialNextCopy);
   const [isSaving, setIsSaving] = useState(false);
 
   const titleRef = useRef<HTMLInputElement>(null);
@@ -104,34 +124,54 @@ export function TaskEditModal({
   useScrollLock();
 
   const dueDate = parseLocalDateTime(due);
-  const startDate = parseLocalDateTime(start);
   const dueInvalid = due.trim() !== '' && !dueDate;
-  const startInvalid = !!repeat && !startDate;
+
+  // When the next copy is made: when this one is due, or at its own time.
+  const copyText = copyAt === 'due' ? due : nextCopy;
+  const copyDate = parseLocalDateTime(copyText);
+  // A monthly rule's day is the next copy's. A saved day past a month's end (31 when the copy
+  // is on Feb 28) stays while the copy does.
+  const monthDay = task.recurrence_type === 'month' && task.recurrence_value && copyText === initialNextCopy
+    ? task.recurrence_value
+    : copyDate?.getDate() ?? null;
+  const rule = repeat ? parseRecurrence(repeat, repeat === 'days' ? repeatValue : monthDay) : null;
+  const recurrenceValue = rule ? (rule.kind === 'days' ? rule.days : rule.day) : null;
+  // The task's period starts one interval before its next copy: that is what's saved.
+  const startDate = rule && copyDate ? startBefore(rule, copyDate) : null;
 
   const repeatError =
+    !repeat ? null :
     repeat === 'days' && !(repeatValue >= 1) ? 'Enter a number of days (1 or more).' :
-    repeat === 'month' && !(repeatValue >= 1 && repeatValue <= 31) ? 'Enter a day of the month (1–31).' :
+    copyAt === 'due' && !dueDate ? 'Set a due date.' :
+    !copyDate ? 'Set the next copy.' :
+    copyAt === 'after' && dueDate && copyDate < dueDate ? 'The next copy is before the due date.' :
     null;
 
-  // Live preview of when the next copy will be created
-  const previewNext = repeat && !repeatError
-    ? nextOccurrence({
+  // The copy saving makes next, worked out as the server does: if its time has passed, now.
+  const copyPreview = rule && startDate && !repeatError
+    ? previewNextTask({
         ...task,
         recurrence_type: repeat,
-        recurrence_value: repeatValue,
-        created_at: startDate ? toApi(startDate) : task.created_at,
+        recurrence_value: recurrenceValue ?? undefined,
+        created_at: toApi(startDate),
+        due_datetime: dueDate ? toApi(dueDate) : undefined,
       }, now)
     : null;
+  const copyMadeNow = !!copyPreview && parseUtc(copyPreview.created_at).getTime() <= now;
 
-  const canSave = title.trim().length > 0 && !repeatError && !dueInvalid && !startInvalid && !isSaving;
+  const canSave = title.trim().length > 0 && !repeatError && !dueInvalid && !isSaving;
 
-  const isNew = mode === 'create';
-
-  /** Switching to monthly with a number that isn't a day of the month: the start date's day. */
+  /** Turning Repeat on: the next copy at the due, if there is one. */
   const changeRepeat = (next: '' | 'days' | 'month') => {
-    if (next === 'month' && !(repeatValue >= 1 && repeatValue <= 31)) setRepeatValue(startDate?.getDate() ?? 1);
     if (next === 'days' && !(repeatValue >= 1)) setRepeatValue(7);
+    if (!repeat && next) setCopyAt(dueDate ? 'due' : 'after');
     setRepeat(next);
+  };
+
+  /** Choosing "After due" with no time of its own yet: it starts at the due. */
+  const changeCopyAt = (next: CopyAt) => {
+    if (next === 'after' && !parseLocalDateTime(nextCopy)) setNextCopy(due);
+    setCopyAt(next);
   };
 
   const save = async () => {
@@ -144,9 +184,9 @@ export function TaskEditModal({
       genre_id: genreId,
       // Editing sends only what changed (null leaves a date as it is); a new task gets all of it.
       due_datetime: (isNew || due !== initialDue) && dueDate ? toApi(dueDate) : null,
-      created_at: (isNew ? !!repeat : start !== initialStart) && startDate ? toApi(startDate) : null,
+      created_at: repeat && startDate && (isNew || formatLocalDateTime(startDate) !== initialStart) ? toApi(startDate) : null,
       recurrence_type: repeat,
-      recurrence_value: repeat ? repeatValue : null,
+      recurrence_value: repeat ? recurrenceValue : null,
     });
     if (!saved) setIsSaving(false);
   };
@@ -159,7 +199,7 @@ export function TaskEditModal({
     genre: genres.find(g => g.id === genreId),
     due_datetime: dueDate ? toApi(dueDate) : undefined,
     recurrence_type: repeat || undefined,
-    recurrence_value: repeat ? repeatValue : undefined,
+    recurrence_value: recurrenceValue ?? undefined,
   });
 
   // Esc cancels, Ctrl+Enter saves
@@ -256,25 +296,44 @@ export function TaskEditModal({
 
               {repeat && (
                 <>
-                  {/* The rule as a sentence, the number in it. */}
-                  <div className="flex items-center gap-2 text-sm text-gray-200">
-                    <span>{repeat === 'days' ? 'Every' : 'On day'}</span>
-                    <input type="number" className={twMerge(inputClass, 'w-16 text-center')}
-                      value={Number.isNaN(repeatValue) ? '' : repeatValue}
-                      min={1} max={repeat === 'month' ? 31 : undefined}
-                      onChange={(e) => setRepeatValue(parseInt(e.target.value))}
-                      aria-label={repeat === 'days' ? 'Number of days' : 'Day of the month'} />
-                    <span>{repeat === 'days' ? (repeatValue === 1 ? 'day' : 'days') : 'of each month'}</span>
+                  {/* The rule as a sentence: the number of days in it, or the day of the month,
+                      which is the next copy's. As tall as the number field either way. */}
+                  <div className="flex items-center gap-2 min-h-10 text-sm text-gray-200">
+                    {repeat === 'days' ? (
+                      <>
+                        <span>Every</span>
+                        <input type="number" className={twMerge(inputClass, 'w-16 h-10 text-center')}
+                          value={Number.isNaN(repeatValue) ? '' : repeatValue} min={1}
+                          onChange={(e) => setRepeatValue(parseInt(e.target.value))}
+                          aria-label="Number of days" />
+                        <span>{repeatValue === 1 ? 'day' : 'days'}</span>
+                      </>
+                    ) : (
+                      <span>{monthDay ? `On the ${ordinal(monthDay)} of each month` : 'Monthly'}</span>
+                    )}
                   </div>
 
-                  <Field
-                    label="Starting"
-                    hint={repeatError
-                      ? <span className="text-red-300">{repeatError}</span>
-                      : previewNext && <>Next copy: <span className="text-sky-200">{previewNext.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}</span></>}
-                  >
-                    <DateField withTime className={inputClass} value={start} onChange={setStart} aria-label="Starting" />
-                  </Field>
+                  {/* The two kinds: the next copy when this one is due (back to back), or later. */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={labelClass}>Next copy</span>
+                    <Segmented compact label="Next copy" value={copyAt} onChange={changeCopyAt} options={COPY_AT_OPTIONS} />
+                  </div>
+                  {copyAt === 'after' && (
+                    <DateField withTime className={inputClass} value={nextCopy} onChange={setNextCopy} aria-label="Next copy" />
+                  )}
+
+                  {/* What saving makes next, or what's wrong; the line keeps its place. */}
+                  <p className="min-h-4 text-xs leading-4 text-gray-400">
+                    {repeatError ? <span className="text-red-300">{repeatError}</span>
+                      : copyPreview && <>
+                        Made <span className={copyMadeNow ? 'text-amber-300' : 'text-sky-200'}>
+                          {copyMadeNow ? 'now' : formatCopyTime(parseUtc(copyPreview.created_at))}
+                        </span>
+                        {copyPreview.due_datetime && <>
+                          {' · due '}<span className="text-sky-200">{formatCopyTime(parseUtc(copyPreview.due_datetime))}</span>
+                        </>}
+                      </>}
+                  </p>
                 </>
               )}
             </div>
