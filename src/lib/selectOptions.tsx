@@ -8,5 +8,6 @@ import { TaskCategory, TaskGenre } from "../types/taskTypes";
 export const categoryOptions = (categories: TaskCategory[]): SelectOption<number>[] =>
   categories.map(c => ({ key: c.id, name: c.name, content: <CategoryChip category={c} className="text-sm" /> }));
 
+/** Not those of a game turned off in the hub's settings. */
 export const genreOptions = (genres: TaskGenre[]): SelectOption<number>[] =>
-  genres.map(g => ({ key: g.id, name: g.name, icon: g.icon ? iconUrl(g.icon) : undefined }));
+  genres.filter(g => !g.hidden).map(g => ({ key: g.id, name: g.name, icon: g.icon ? iconUrl(g.icon) : undefined }));

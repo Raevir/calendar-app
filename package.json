@@ -19,6 +19,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@reavir/games": "*",
     "@reavir/thumbhash": "*",
     "@reavir/ui": "*",
     "@supabase/supabase-js": "^2.120.0",

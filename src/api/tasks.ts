@@ -98,7 +98,8 @@ export async function getTasks(filters: FilterState): Promise<Task[]> {
 }
 
 async function queryTasks(filters: FilterState): Promise<Task[]> {
-  let query = supabase.from("tasks").select(TASK_SELECT);
+  // Not the tasks of a game turned off in the hub's settings (worked out by the database).
+  let query = supabase.from("tasks").select(TASK_SELECT).is("genre_hidden", false);
 
   if (filters.category_ids?.length) query = query.in("category_id", filters.category_ids);
   if (filters.genre_ids?.length) query = query.in("genre_id", filters.genre_ids);
@@ -244,6 +245,7 @@ export async function countOverdueTasks(now = new Date()): Promise<number> {
   const { count, error } = await supabase
     .from("tasks")
     .select("id", { count: "exact", head: true })
+    .is("genre_hidden", false)
     .is("completed_datetime", null)
     .lt("due_datetime", now.toISOString());
   check(error, "Failed to count overdue tasks");

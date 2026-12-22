@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useRef, useEffect, ReactNode } from "react";
+import { onHiddenGamesChange } from "@reavir/games";
 import { Task, TaskCategory, TaskGenre } from "../types/taskTypes";
 import { DataContextType, FilterState, NewTaskDraft } from "../types/filterTypes";
 import { useToast } from "./ToastContext";
@@ -225,7 +226,11 @@ export const DataProvider = ({
 
   const fetchGenres = async () => {
     try {
-      setGenres(await getGenres());
+      const fetched = await getGenres();
+      setGenres(fetched);
+      // A genre whose game was turned off leaves the filter too (it's out of the select).
+      const hidden = new Set(fetched.filter(g => g.hidden).map(g => g.id));
+      setFilters(f => (f.genre_ids?.some(id => hidden.has(id)) ? { ...f, genre_ids: f.genre_ids.filter(id => !hidden.has(id)) } : f));
     } catch (error) {
       showToast(describeError(error), { type: 'error' });
     }
@@ -333,6 +338,9 @@ export const DataProvider = ({
       categories: debounced('categories', () => { fetchCategories(); refetchTasks(); }),
       genres: debounced('genres', () => { fetchGenres(); refetchTasks(); }),
     });
+    // A game turned off or on in the hub's settings: its genre leaves or joins the selects, its
+    // tasks the lists.
+    const stopGames = onHiddenGamesChange(debounced('genres', () => { fetchGenres(); refetchTasks(); }));
 
     // Changes made while the page was hidden or offline never arrive: phones (iOS above all) freeze
     // background web apps and drop the Realtime connection. Opening the app again, e.g. from a
@@ -343,6 +351,7 @@ export const DataProvider = ({
 
     return () => {
       unsubscribe();
+      stopGames();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('online', refetchAll);
       timers.forEach(clearTimeout);

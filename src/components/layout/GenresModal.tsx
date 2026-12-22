@@ -15,7 +15,8 @@ import {
   FaCirclePlus
 } from "react-icons/fa6";
 import { TaskGenre } from "../../types/taskTypes";
-import { EditButton, useScrollLock } from "@reavir/ui";
+import { CustomSelect, EditButton, useScrollLock } from "@reavir/ui";
+import { GAMES, gameInfo, type GameId } from "@reavir/games";
 
 interface GenresModalProps {
   hideModal: () => void;
@@ -28,6 +29,8 @@ export function GenresModal({ hideModal } : GenresModalProps) {
   const [formName, setFormName] = useState('');
   const [formColors, setFormColors] = useState<string[]>(DEFAULT_COLOR_GRADIENT);
   const [formIcon, setFormIcon] = useState<string>('');
+  // The game it is (@reavir/games): turned off in the hub's settings, the genre and its tasks go.
+  const [formGame, setFormGame] = useState<GameId | null>(null);
 
   const [availableIcons, setAvailableIcons] = useState<string[]>([]);
 
@@ -63,6 +66,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
     setFormName('');
     setFormColors(DEFAULT_COLOR_GRADIENT);
     setFormIcon(availableIcons[0] || '');
+    setFormGame(null);
     setIsAdding(false);
     setEditingGenre(null);
   };
@@ -72,9 +76,11 @@ export function GenresModal({ hideModal } : GenresModalProps) {
       id: genre.id,
       name: genre.name,
       colors: parseColors(genre.colors),
-      icon: genre.icon
+      icon: genre.icon,
+      game: genre.game
     });
     setFormName(genre.name);
+    setFormGame(genre.game ?? null);
     setFormColors(parseColors(genre.colors));
     setFormIcon(genre.icon || availableIcons[0] || '');
     setIsAdding(false);
@@ -127,7 +133,8 @@ export function GenresModal({ hideModal } : GenresModalProps) {
       await createGenre({
         name: formName.trim(),
         colors: formColors,
-        icon: formIcon || null
+        icon: formIcon || null,
+        game: formGame
       });
       resetForm();
       fetchGenres();
@@ -140,7 +147,7 @@ export function GenresModal({ hideModal } : GenresModalProps) {
     if (!editingGenre || !formName.trim()) return;
 
     try {
-      const changes: { name?: string; colors?: string[]; icon?: string | null } = {};
+      const changes: { name?: string; colors?: string[]; icon?: string | null; game?: GameId | null } = {};
 
       if (formName !== editingGenre.name) {
         changes.name = formName.trim();
@@ -152,6 +159,10 @@ export function GenresModal({ hideModal } : GenresModalProps) {
 
       if (formIcon !== editingGenre.icon) {
         changes.icon = formIcon || null;
+      }
+
+      if (formGame !== (editingGenre.game ?? null)) {
+        changes.game = formGame;
       }
 
       if (editingGenre.id !== undefined && Object.keys(changes).length > 0) {
@@ -177,6 +188,12 @@ export function GenresModal({ hideModal } : GenresModalProps) {
   };
 
   const isEditing = editingGenre !== null;
+  // A game is one genre at most: not those another genre is already.
+  const gameOptions = [
+    { key: 'none', name: 'None' },
+    ...GAMES.filter(g => !genres.some(other => other.game === g.id && other.id !== editingGenre?.id))
+      .map(g => ({ key: g.id, name: g.name, icon: g.icon })),
+  ];
   const formTitle = isEditing ? 'Edit Genre' : 'New Genre';
   const saveAction = isEditing ? handleUpdateGenre : handleAddGenre;
 
@@ -228,6 +245,16 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                 className="w-full bg-gray-700 text-white text-sm px-3 py-2 rounded-md border border-gray-600 focus:outline-none focus:border-blue-500"
                 autoFocus
               />
+
+              <div className="space-y-2">
+                <label className="text-xs text-gray-400">Game:</label>
+                <CustomSelect
+                  value={formGame ?? 'none'}
+                  onChange={key => setFormGame(key === 'none' || key === null ? null : key as GameId)}
+                  options={gameOptions}
+                  label="Game"
+                />
+              </div>
               
               {/* Colors Section */}
               <div className="space-y-2">
@@ -406,6 +433,10 @@ export function GenresModal({ hideModal } : GenresModalProps) {
                     <span className="flex-1 text-sm rounded-lg text-white">
                       {genre.name}
                     </span>
+                    {genre.game && (
+                      <span className="text-xs text-gray-400">{gameInfo(genre.game).short}</span>
+                    )}
+                    {genre.hidden && <span className="rounded bg-white/[0.06] px-1.5 text-xs text-gray-400">Off</span>}
                   </div>
                   
                   {/* Action buttons */}

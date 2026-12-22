@@ -1,3 +1,5 @@
+import type { GameId } from "@reavir/games";
+
 export interface TaskCategory {
   id: number;
   name: string;
@@ -11,6 +13,10 @@ export interface TaskGenre {
   name: string;
   colors: string[];
   icon?: string;
+  /** The game it is (@reavir/games), if it's one. */
+  game?: GameId;
+  /** Its game is turned off in the hub's settings: left out of the selects, its tasks out of the lists. */
+  hidden?: boolean;
 }
 
 export interface Task {
