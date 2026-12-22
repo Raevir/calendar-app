@@ -60,3 +60,9 @@ export interface Account {
 }
 
 export type ModuleScreen = ComponentType<ModuleProps>;
+
+/** What the calendar's background task receives (src/module/background.ts). */
+export interface BackgroundProps {
+  host: HostServices;
+  account: Account;
+}

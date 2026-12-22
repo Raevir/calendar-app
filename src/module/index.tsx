@@ -6,8 +6,9 @@
 // layers keep clear of the hub's navigation (`data-calendar-mode` in module.css).
 // No service worker of its own: the hub's serves it. Sign-in is the hub's too: the calendar uses
 // the hub's Supabase client and account. So are toasts (HubToasts: host.toast) and the desktop
-// app's notifications (DesktopNotifications: host.notify); the calendar sets its card's badge to
-// the number of overdue tasks (OverdueBadge).
+// app's notifications (host.notify), which the hub starts once, whichever screen is open
+// (module/background.ts); the calendar sets its card's badge to the number of overdue tasks
+// (OverdueBadge).
 import { useEffect, useMemo } from "react";
 import App from "../App";
 import { DataProvider } from "../contexts/DataContext";

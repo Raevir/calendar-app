@@ -111,7 +111,8 @@ function App() {
   return (
     // In Rae Hub: the room the hub's bar leaves (the hub's page is a column); on its own: the screen.
     <div className={hub ? 'flex-1' : 'min-h-screen'}>
-      {isTauri() && <DesktopNotifications notify={hub?.host.notify} />}
+      {/* On its own; in Rae Hub the hub starts them (module/background.ts). */}
+      {isTauri() && !hub && <DesktopNotifications />}
 
       {/* On its own: the loading line along the top (below the status bar on phones). In Rae Hub, the
           hub draws it for every module. */}
