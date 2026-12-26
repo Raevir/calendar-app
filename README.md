@@ -1,6 +1,6 @@
 # Calendar App
 
-> **Part of [Rae Hub](https://gitlab.com/Reavir/rae-hub).** The calendar is deployed and installed
+> **Part of [Rae Hub](https://github.com/Raevir/rae-hub).** The calendar is deployed and installed
 > as a module of the hub (its `modules/calendar` submodule); it's no longer hosted on its own. On
 > its own it runs only locally (`npm run dev`), for testing it in isolation, and only from the hub's
 > folder (`modules/calendar`): it uses components shared with the hub's other modules
@@ -47,7 +47,7 @@ Recurrence rules and notification wording shared with the server job are copies 
 
 ## Setup from scratch
 
-Everything below uses free tiers: Supabase and GitLab (or GitHub). Commands are run in this
+Everything below uses free tiers: Supabase and GitHub. Commands are run in this
 folder, `modules/calendar` inside Rae Hub, unless they say otherwise.
 
 ### 1. Prerequisites
@@ -60,7 +60,7 @@ folder, `modules/calendar` inside Rae Hub, unless they say otherwise.
 The calendar is set up as part of Rae Hub, not on its own (it uses the hub's shared packages):
 
 ```
-git clone https://gitlab.com/Reavir/rae-hub.git
+git clone https://github.com/Raevir/rae-hub.git
 cd rae-hub
 git submodule update --init       # the modules, this one in modules/calendar
 npm install                       # the hub's and every module's packages

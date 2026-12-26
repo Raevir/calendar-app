@@ -1,5 +1,5 @@
 // The parts of Rae Hub's module contract the calendar uses, copied from the hub's
-// packages/module-contract (gitlab.com/Reavir/rae-hub). The calendar can't install that package on
+// packages/module-contract (github.com/Raevir/rae-hub). The calendar can't install that package on
 // its own, and doesn't need to: TypeScript compares shapes, and the hub type-checks this module
 // against the real contract, so if they drift apart the hub's build fails.
 import type { ComponentType } from "react";
