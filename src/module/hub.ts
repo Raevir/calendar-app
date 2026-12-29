@@ -14,7 +14,6 @@ export type ModuleIcon = ComponentType<{ className?: string }> | string;
 export interface ModuleManifest {
   id: string;
   name: string;
-  description?: string;
   icon?: ModuleIcon;
   /** The address of its square picture on the hub's start screen. */
   image?: string;

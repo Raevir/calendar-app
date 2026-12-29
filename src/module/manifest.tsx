@@ -3,13 +3,13 @@
 import { CONTRACT_VERSION, type ModuleManifest } from "./hub";
 import image from "./icon.svg";
 
-/** A calendar page: outline, 24 x 24, in the colour the hub gives it. */
+/** A calendar page as a cat: outline, 24 x 24, in the colour the hub gives it. */
 function CalendarIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
-      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-      <path d="M8 3v4M16 3v4M3.5 10h17" />
-      <path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" strokeWidth={2.25} />
+      <path d="M4 9.5V4l4.5 3.2h7L20 4v14a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18ZM4 11.2h16" />
+      <path d="M9 14.6h.01M15 14.6h.01" strokeWidth={2.25} />
+      <path d="M10.6 17c.5.6 1 .6 1.4 0 .4.6.9.6 1.4 0" />
     </svg>
   );
 }
@@ -17,7 +17,6 @@ function CalendarIcon({ className }: { className?: string }) {
 export const manifest: ModuleManifest = {
   id: "calendar",
   name: "Calendar",
-  description: "Tasks, reminders and recurring plans",
   icon: CalendarIcon,
   image,
   accent: "#8b5cf6",
