@@ -146,7 +146,7 @@ export function CategoriesModal({
   return (
     <div className="fixed inset-x-0 bottom-0 top-0 bg-black/95 flex justify-center z-50">
       {/* Content */}
-      <div className="mt-16 mx-2 md:mx-0 bg-gray-900 rounded-lg border border-gray-800 w-full max-w-125 h-fit max-h-[min(43.75rem,calc(100dvh-5rem))] max-sm:mt-[calc(var(--safe-top)+3.5rem)] max-sm:max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-4.5rem)] overflow-hidden flex flex-col">
+      <div role="dialog" aria-label="Categories" className="mt-16 mx-2 md:mx-0 bg-gray-900 rounded-lg border border-gray-800 w-full max-w-125 h-fit max-h-[min(43.75rem,calc(100dvh-5rem))] max-sm:mt-[calc(var(--safe-top)+3.5rem)] max-sm:max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-4.5rem)] overflow-hidden flex flex-col">
         {/* Fixed Header - doesn't move */}
         <div className="shrink-0 px-4 py-3 border-b border-gray-800">
           <div className="flex justify-between items-center">

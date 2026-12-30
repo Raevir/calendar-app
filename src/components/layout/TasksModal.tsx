@@ -41,7 +41,7 @@ export function TasksModal({
   return (
     <div className="fixed inset-x-0 bottom-0 top-0 bg-black/95 flex justify-center z-50">
       {/* Content */}
-      <div className="mt-16 mx-2 md:mx-0 bg-gray-900 rounded-lg border border-gray-800 w-full max-w-180 h-fit max-h-[min(43.75rem,calc(100dvh-5rem))] overflow-hidden flex flex-col items-center">
+      <div role="dialog" aria-label="Tasks" className="mt-16 mx-2 md:mx-0 bg-gray-900 rounded-lg border border-gray-800 w-full max-w-180 h-fit max-h-[min(43.75rem,calc(100dvh-5rem))] overflow-hidden flex flex-col items-center">
         {/* Fixed Header */}
         <div className="px-4 py-3 border-b border-gray-800">
           <span className="font-semibold text-2xl font-mono">
