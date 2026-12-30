@@ -3,10 +3,11 @@ import * as tasksApi from "../../api/tasks";
 import { backgroundUrl } from "../../api/images";
 import { useData } from "../../contexts/DataContext";
 import { useToast } from "../../contexts/ToastContext";
+import { isPressing } from "../../lib/due";
 import { toApi } from "../../lib/time";
 import { describeError } from "../../api/errors";
 import { useResumeCount } from "../../lib/resume";
-import { isTouch, track } from "@reavir/ui";
+import { framedFloor, isTouch, track, urgentFloor } from "@reavir/ui";
 import { thumbHashUrl } from "@reavir/thumbhash";
 import { useNearViewport } from "../../lib/useNearViewport";
 import { Task } from "../../types/taskTypes";
@@ -261,6 +262,8 @@ export function TaskCard({
   return (
     <div
       ref={cardRef}
+      {...framedFloor(7)}
+      {...(isPressing(task, now) && urgentFloor(`${task.id} ${task.due_datetime}`))}
       className="transition-[opacity,transform] ease-out"
       style={{
         transitionDuration: `${LEAVE_MS}ms`,

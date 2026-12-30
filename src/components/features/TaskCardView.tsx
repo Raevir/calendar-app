@@ -13,7 +13,8 @@ import {
   FaTriangleExclamation,
 } from "react-icons/fa6";
 import { Task } from "../../types/taskTypes";
-import { parseUtc, formatDisplay, getRelativeTime } from "../../lib/time";
+import { isDueSoon, isNear, isOverdue } from "../../lib/due";
+import { formatDisplay, getRelativeTime } from "../../lib/time";
 import { describeRecurrence, nextOccurrence, formatShortDate } from "../../lib/recurrence";
 import { parseColors, DEFAULT_COLOR_GRADIENT, RAINBOW_COLOR_GRADIENT } from "../../lib/colors";
 import { GradientBorderWrapper } from "../ui/GradientWrapper";
@@ -84,7 +85,6 @@ const LAYOUT_CLASSES = {
   },
 } satisfies Record<string, Record<CardLayout, string>>;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const STATUS_STYLES: Record<string, string> = {
   success: 'bg-green-600/30 border-green-500/70 text-green-100',
@@ -117,13 +117,12 @@ function IconButton({ title, onClick, layout, disabled = false, children }: {
 
 export function TaskCardView({ task, now, imageUrl = null, placeholderUrl = null, actions, badge, layout = 'auto' }: TaskCardViewProps) {
   const completed = !!task.completed_datetime;
-  const dueMs = task.due_datetime ? parseUtc(task.due_datetime).getTime() : null;
-  const pastDue = !completed && dueMs !== null && dueMs < now;
-  const soonDue = !completed && dueMs !== null && dueMs >= now && dueMs - now <= 3 * DAY_MS;
+  const pastDue = isOverdue(task, now);
+  const soonDue = isDueSoon(task, now);
   const missing = [!task.category && 'category', !task.genre && 'activity'].filter(Boolean);
 
-  // Urgent dates start as "in 4h", others as an exact date; clicking the status switches.
-  const [relative, setRelative] = useState(pastDue || soonDue);
+  // Near dates start as "in 4h", others as an exact date; clicking the status switches.
+  const [relative, setRelative] = useState(pastDue || isNear(task, now));
 
   const status = (() => {
     if (completed) {

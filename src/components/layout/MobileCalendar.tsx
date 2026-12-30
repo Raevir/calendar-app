@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa6";
 import { useData } from "../../contexts/DataContext";
 import { Task } from "../../types/taskTypes";
-import { dateKey, parseUtc } from "../../lib/time";
+import { isDueSoon, isOverdue } from "../../lib/due";
+import { dateKey } from "../../lib/time";
 import { TasksGrid } from "./TasksGrid";
 import { ListRefreshing } from "../ui/Spinner";
 
@@ -23,14 +24,12 @@ interface MobileCalendarProps {
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const MAX_DOTS = 4;
 const SWIPE_PX = 50;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Dot colour: done, overdue, due within 3 days, or later. */
+/** Dot colour: done, overdue, due soon, or later. */
 function dotClass(task: Task, now: number) {
   if (task.completed_datetime) return "bg-green-400";
-  const due = parseUtc(task.due_datetime!).getTime();
-  if (due < now) return "bg-red-500";
-  if (due - now <= 3 * DAY_MS) return "bg-amber-400";
+  if (isOverdue(task, now)) return "bg-red-500";
+  if (isDueSoon(task, now)) return "bg-amber-400";
   return "bg-sky-300";
 }
 
